@@ -156,7 +156,7 @@ export const en = {
     },
     offer: "{price} · 10% off with {code}, already applied · Ships in the US",
     offerAbroad: "{price} · Sold in the US only. Family or friends there? Send them a pair, with 10% off ({code}).",
-    shop: "See {name}",
+    shop: "Wear today's lucky colour",
     hide: "Hide for a week",
     hidden: "Hidden for a week.",
     credit: "Astrya stays free thanks to {brand} · Pilates socks, sold in the US only",
