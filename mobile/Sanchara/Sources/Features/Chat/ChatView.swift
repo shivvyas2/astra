@@ -120,6 +120,8 @@ struct ChatView: View {
                 if !chat.conversations.isEmpty {
                     recentReadings
                 }
+
+                SponsorCardView(placement: "ask_ios")
             }
             .padding(.horizontal, 20)
             .padding(.top, 24)

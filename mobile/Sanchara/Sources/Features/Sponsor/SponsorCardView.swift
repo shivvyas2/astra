@@ -41,9 +41,7 @@ struct SponsorPayload: Decodable, Equatable {
 }
 
 enum SponsorAPI {
-    static let placement = "today_ios"
-
-    static func load() async -> SponsorPayload? {
+    static func load(_ placement: String) async -> SponsorPayload? {
         guard var req = try? await SancharaAPI.request("api/sponsor", method: "GET") else { return nil }
         req.url = req.url.flatMap { URL(string: $0.absoluteString + "?placement=\(placement)") }
         guard let (data, response) = try? await URLSession.shared.data(for: req),
@@ -51,7 +49,7 @@ enum SponsorAPI {
         return try? JSONDecoder().decode(SponsorPayload.self, from: data)
     }
 
-    static func send(_ path: String, _ body: [String: Any]) async {
+    static func send(_ path: String, _ body: [String: Any], placement: String) async {
         guard var req = try? await SancharaAPI.request(path, method: "POST") else { return }
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: body.merging(["placement": placement]) { a, _ in a })
@@ -60,6 +58,8 @@ enum SponsorAPI {
 }
 
 struct SponsorCardView: View {
+    /// Which screen it is on, for the counts: today_ios, ask_ios, kundli_ios.
+    var placement = "today_ios"
     @State private var payload: SponsorPayload?
     @State private var done: String?
     @State private var showWhy = false
@@ -80,7 +80,7 @@ struct SponsorCardView: View {
                 }
             }
         }
-        .task { payload = await SponsorAPI.load() }
+        .task { payload = await SponsorAPI.load(placement) }
     }
 
     private func tag(_ text: SponsorPayload.Words) -> some View {
@@ -117,7 +117,7 @@ struct SponsorCardView: View {
                 if let offer = text.offer { Text(offer).font(.brutBody(11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
                 if let shop = text.shop, let url = card.url.flatMap(URL.init(string:)) {
                     Button(shop) {
-                        Task { await SponsorAPI.send("api/sponsor/click", ["product": card.product?.id ?? ""]) }
+                        Task { await SponsorAPI.send("api/sponsor/click", ["product": card.product?.id ?? ""], placement: placement) }
                         openURL(url)
                     }
                     .buttonStyle(BrutButtonStyle(kind: .primary))
@@ -127,7 +127,7 @@ struct SponsorCardView: View {
                 HStack(spacing: 16) {
                     Button(text.hide) {
                         done = text.hidden
-                        Task { await SponsorAPI.send("api/sponsor/feedback", ["hide": true]) }
+                        Task { await SponsorAPI.send("api/sponsor/feedback", ["hide": true], placement: placement) }
                     }
                     Button(text.why) { showWhy.toggle() }
                 }
@@ -150,7 +150,7 @@ struct SponsorCardView: View {
                     if let label {
                         BrutChip(text: label, active: false) {
                             done = rating == "annoying" ? text.quiet : text.thanks
-                            Task { await SponsorAPI.send("api/sponsor/feedback", ["rating": rating]) }
+                            Task { await SponsorAPI.send("api/sponsor/feedback", ["rating": rating], placement: placement) }
                         }
                     }
                 }
@@ -165,7 +165,7 @@ struct SponsorCardView: View {
         HStack(spacing: 8) {
             tag(text)
             Button(text.title) {
-                Task { await SponsorAPI.send("api/sponsor/click", ["product": "site"]) }
+                Task { await SponsorAPI.send("api/sponsor/click", ["product": "site"], placement: placement) }
                 if let url = card.url.flatMap(URL.init(string:)) { openURL(url) }
             }
             .font(.brutBody(13))

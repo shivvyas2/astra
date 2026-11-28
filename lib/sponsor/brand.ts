@@ -37,7 +37,7 @@ export const DAY_PRODUCT: Record<number, { product: string; planet: string; colo
   7: { product: "latte", planet: "Sun", colour: "warm" },
 };
 
-export const PLACEMENTS = ["today", "today_ios", "tool", "profile"] as const;
+export const PLACEMENTS = ["today", "today_ios", "home", "ask", "ask_ios", "kundli_ios", "tool", "profile"] as const;
 export type Placement = (typeof PLACEMENTS)[number];
 export const isPlacement = (v: unknown): v is Placement => (PLACEMENTS as readonly unknown[]).includes(v);
 

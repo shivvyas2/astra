@@ -143,6 +143,11 @@ struct KundliView: View {
         }
         planetTable
         footer
+        // Where someone new goes first to see their chart.
+        if embedded {
+            SponsorCardView(placement: "kundli_ios")
+                .padding(.top, 24)
+        }
     }
 
     /// Into Ask with the question waiting, to edit or send. Only as a tab:

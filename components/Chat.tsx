@@ -1,4 +1,5 @@
 "use client";
+import { SponsorCard } from "@/components/SponsorCard";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
@@ -261,6 +262,8 @@ export function Chat({
               <div className="mb-3">{modeBar}</div>
               {composer}
             </div>
+            {/* Below the question box, never inside an answer. */}
+            <SponsorCard placement="ask" className="w-full" />
           </div>
         </div>
       ) : (

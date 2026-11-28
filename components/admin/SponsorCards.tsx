@@ -3,7 +3,7 @@ import { Bars, Stat } from "@/components/admin/Figures";
 import { fmtInt, fmtPct } from "@/lib/admin/format";
 import type { SponsorStats } from "@/lib/admin/types";
 
-const PLACE: Record<string, string> = { today: "Today (web)", today_ios: "Today (iPhone)", tool: "Free tools", profile: "Profile" };
+const PLACE: Record<string, string> = { today: "Today (web)", today_ios: "Today (iPhone)", home: "Home (web)", ask: "Ask (web)", ask_ios: "Ask (iPhone)", kundli_ios: "Kundli (iPhone)", tool: "Free tools", profile: "Profile" };
 const PRODUCT: Record<string, string> = { espresso: "The Espresso", latte: "The Latte", milk: "The Milk", fullroast: "The Full Roast", site: "Brand site", credit: "Thank-you line" };
 
 /** The sponsor: who saw it, who went to the shop, and whether it bothers anyone. */

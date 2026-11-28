@@ -4,6 +4,7 @@ import { getBirthProfile } from "@/lib/data/birthProfile";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { AccuracyCard } from "@/components/AccuracyCard";
 import { MoodCheckin } from "@/components/MoodCheckin";
+import { SponsorCard } from "@/components/SponsorCard";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { loadPredictions } from "@/lib/memory/store";
 import { scorecard } from "@/lib/memory/scorecard";
@@ -120,6 +121,9 @@ export default async function AppHome() {
             <FeatureCard key={f.href} f={f} t={t} />
           ))}
         </div>
+
+        {/* Where someone who just signed up lands. */}
+        <SponsorCard placement="home" className="mt-10" />
       </div>
     </div>
   );
