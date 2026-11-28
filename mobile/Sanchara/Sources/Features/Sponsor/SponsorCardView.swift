@@ -66,7 +66,9 @@ struct SponsorCardView: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        Group {
+        // A real container, not Group: on an empty Group the .task below is
+        // attached to nothing and never runs, so the card never loads.
+        VStack(alignment: .leading, spacing: 0) {
             if let done {
                 Text(done)
                     .font(.brutBody(13))
