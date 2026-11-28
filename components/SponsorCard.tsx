@@ -6,11 +6,13 @@ import type { Placement, SponsorCard as Card } from "@/lib/sponsor/brand";
 type Rating = "useful" | "fine" | "annoying";
 /** A card sent from the dashboard arrives as a product card with its words. */
 type Wire = Card | { kind: "product"; campaign: true; brand: string; url: string; product: { id: string; image: string } };
-type Words = { title?: string; day?: string; product?: string; shop?: string };
+type Words = { title?: string; day?: string; product?: string; offer?: string; shop?: string };
 
 /**
  * The sponsor that keeps Astrya free: a product card where they deliver, a
  * thank-you line everywhere else, and once in a while a question in its place.
+ * The words come from the server with the card, so wording changed in
+ * /admin/sponsor shows here too; the dictionary is only the fallback.
  * Always labelled. Asked for only once it is on screen, so nothing is counted
  * that nobody saw.
  */
@@ -58,7 +60,7 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
       <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
         {tag}
         <a href={go("site")} target="_blank" rel="sponsored noopener" className="underline underline-offset-2 hover:text-fg">
-          {f(s.credit, { brand: card.brand })}
+          {words?.title ?? f(s.credit, { brand: card.brand })}
         </a>
       </p>
     );
@@ -121,17 +123,17 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
           <div className="min-w-0 flex-1 p-4">
             <div className="flex flex-wrap items-center gap-2">
               {tag}
-              <span className="text-xs text-muted">{s.colourTitle} · {card.brand}</span>
+              <span className="text-xs text-muted">{words?.title ?? `${s.colourTitle} · ${card.brand}`}</span>
             </div>
-            <p className="mt-2 text-[15px]">{s.day[card.planet as keyof typeof s.day]}</p>
+            <p className="mt-2 text-[15px]">{words?.day ?? s.day[card.planet as keyof typeof s.day]}</p>
             <p className="mt-1 text-sm text-muted">
               <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle ring-1 ring-line" style={{ background: p.swatch }} aria-hidden />
-              {p.name}, {p.roast.toLowerCase()} Pilates grip socks
+              {words?.product ?? `${p.name}, ${p.roast.toLowerCase()} Pilates grip socks`}
             </p>
-            <p className="mt-1 text-xs text-muted">{f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code })}</p>
+            <p className="mt-1 text-xs text-muted">{words?.offer ?? f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code })}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <a href={go(p.id)} target="_blank" rel="sponsored noopener" className="brut-btn brut-btn-primary brut-btn-arrow min-h-[44px] px-4 text-sm">
-                {f(s.shop, { name: p.name })}
+                {words?.shop ?? f(s.shop, { name: p.name })}
               </a>
               {signedIn && (
                 <button type="button" onClick={() => void send({ hide: true }, s.hidden)} className="min-h-[44px] text-xs text-muted underline underline-offset-2 hover:text-fg">

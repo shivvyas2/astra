@@ -20,6 +20,12 @@ All notable changes to Sanchara are recorded here. The format follows
 
 ### Added
 
+- **The daily sponsor card's wording can be changed from the dashboard.**
+  /admin/sponsor has a "Daily card wording" section: the button, the titles,
+  the offer lines, the Profile thank-you and each weekday's line, in English,
+  Hindi and Gujarati, with a preview. An empty line uses the built-in words.
+  Changes reach the website and the iPhone app within a minute, with no deploy
+  and no app update. Needs migration 0024 (sponsor_copy).
 - **Readings arrive at 7 and 8, wherever you live.** The job now runs every
   hour (GitHub Actions, since Vercel's Hobby plan allows one run a day per
   cron) and each person is handled on their own clock: the morning reading
