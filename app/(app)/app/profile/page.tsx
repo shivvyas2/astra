@@ -10,6 +10,7 @@ import { saveIntake } from "../intake/actions";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ChartNamesPicker } from "@/components/ChartNamesPicker";
+import { SponsorCard } from "@/components/SponsorCard";
 import { loadReadingLanguage } from "@/lib/astrology/language";
 import { getI18n } from "@/lib/i18n/server";
 
@@ -62,6 +63,7 @@ export default async function ProfilePage() {
           />
         </div>
         <KnowledgeList initial={facts} summaries={memories} predictions={predictions} />
+        <SponsorCard placement="profile" className="mt-8" />
       </div>
     </div>
   );

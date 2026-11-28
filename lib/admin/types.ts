@@ -80,6 +80,22 @@ export type Pulse = {
   flags: { offTopic7: number; instructions7: number; abuse7: number; users: Flagged[] };
 };
 
+/** The sponsor card, for the web admin. */
+export type SponsorStats = {
+  days: number;
+  views: number;
+  viewers: number;
+  clicks: number;
+  clickers: number;
+  ctr: number | null;
+  hides: number;
+  feedback: { useful: number; fine: number; annoying: number };
+  byPlacement: { key: string; views: number; clicks: number }[];
+  byProduct: { key: string; views: number; clicks: number }[];
+  byCountry: { key: string; views: number; clicks: number }[];
+  series: { day: string; views: number; clicks: number }[];
+};
+
 export type AdminUserRow = {
   id: string;
   email: string;

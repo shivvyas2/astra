@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getI18n } from "@/lib/i18n/server";
 import { TOOLS, TOOL_LOCALES, toolPath, type Tool, type ToolLocale } from "@/lib/tools/paths";
 import { LOCALE_LABEL } from "@/lib/i18n/config";
+import { SponsorCard } from "@/components/SponsorCard";
 
 /** The frame every free tool shares: where you are, the others, the language, and the way in. */
 export async function ToolPage({ tool, locale, children }: { tool: Tool; locale: ToolLocale; children: React.ReactNode }) {
@@ -32,6 +33,7 @@ export async function ToolPage({ tool, locale, children }: { tool: Tool; locale:
             <a href="https://apps.apple.com/app/id6805243295" className="text-sm underline underline-offset-2">{x.cta.app}</a>
           </div>
         </section>
+        <SponsorCard placement="tool" signedIn={false} className="mt-6" />
         <nav aria-label={x.language} className="mt-8 flex flex-wrap items-center gap-3 text-sm text-muted">
           <span>{x.language}:</span>
           {TOOL_LOCALES.map((l) => (

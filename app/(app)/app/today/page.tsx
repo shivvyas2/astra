@@ -4,6 +4,7 @@ import { requireBirthProfile } from "@/lib/data/requireProfile";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { WebPushControls } from "@/components/WebPushControls";
+import { SponsorCard } from "@/components/SponsorCard";
 import { getI18n } from "@/lib/i18n/server";
 import type { I18n } from "@/lib/i18n/core";
 
@@ -39,6 +40,8 @@ export default async function TodayPage() {
         <div className="mt-8">
           <WebPushControls publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />
         </div>
+
+        <SponsorCard placement="today" className="mt-8" />
 
         <section className="mt-10">
           <h2 className="eyebrow">{t.today.readings}</h2>

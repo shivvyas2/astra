@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { DAY_PRODUCT, shopUrl, SPONSOR } from "./brand";
+import { decide, type SponsorEvent } from "./store";
+
+const NOW = new Date("2026-11-28T18:00:00Z");
+const at = (hoursAgo: number) => new Date(NOW.getTime() - hoursAgo * 3_600_000).toISOString();
+const ev = (kind: SponsorEvent["kind"], hoursAgo: number, rating: string | null = null): SponsorEvent => ({ kind, created_at: at(hoursAgo), rating, day: at(hoursAgo).slice(0, 10) });
+const card = (events: SponsorEvent[], country: string | null = "US", placement: "today" | "tool" | "profile" | "today_ios" = "today", weekday = 6) => decide({ events, country, weekday, placement, now: NOW });
+
+describe("what someone sees", () => {
+  it("is the day's product where it ships, with the code applied", () => {
+    const c = card([]);
+    expect(c?.kind).toBe("product");
+    if (c?.kind !== "product") return;
+    expect(c.product.id).toBe("espresso");
+    expect(c.planet).toBe("Saturn");
+    expect(c.url).toContain("/discount/NEW10");
+    expect(decodeURIComponent(c.url)).toContain("/products/espresso?utm_source=astrya");
+  });
+  it("is a thank-you line where it does not ship, and in Profile", () => {
+    expect(card([], "IN")?.kind).toBe("credit");
+    expect(card([], null)?.kind).toBe("credit");
+    expect(card([], "US", "profile")?.kind).toBe("credit");
+  });
+  it("names a real product for every day", () => {
+    for (let d = 1; d <= 7; d++) expect(SPONSOR.products.some((p) => p.id === DAY_PRODUCT[d].product)).toBe(true);
+  });
+  it("goes for a week when hidden, and a month when called annoying", () => {
+    expect(card([ev("hide", 24 * 6)])).toBeNull();
+    expect(card([ev("hide", 24 * 8)])?.kind).toBe("product");
+    expect(card([ev("feedback", 24 * 29, "annoying")])).toBeNull();
+    expect(card([ev("feedback", 24 * 31, "annoying")])?.kind).toBe("product");
+    expect(card([ev("feedback", 1, "useful")])?.kind).toBe("product");
+  });
+  it("asks once, after a tap and a little while", () => {
+    expect(card([ev("click", 0.2)])?.kind).toBe("product");
+    expect(card([ev("click", 1)])).toEqual({ kind: "ask", brand: "BeanSocks", clicked: true });
+    expect(card([ev("click", 1), ev("feedback", 0.5, "fine")])?.kind).toBe("product");
+  });
+  it("asks once after a week of seeing it, never on a public page", () => {
+    const week = Array.from({ length: 7 }, (_, i) => ev("view", 24 * i + 1));
+    expect(card(week)).toMatchObject({ kind: "ask", clicked: false });
+    expect(card(week.slice(1))?.kind).toBe("product");
+    expect(card([ev("click", 5)], "US", "tool")?.kind).toBe("product");
+    expect(card(week, "IN")?.kind).toBe("ask");
+  });
+});
+
+it("sends the whole shop when there is no product", () => {
+  expect(decodeURIComponent(shopUrl(null, "tool"))).toContain("redirect=/?utm_source=astrya");
+});

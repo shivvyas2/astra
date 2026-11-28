@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HEAVY_USE } from "@/lib/admin/stats";
-import type { Overview, Pulse } from "@/lib/admin/types";
+import type { Overview, Pulse, SponsorStats } from "@/lib/admin/types";
+import { SponsorCards } from "@/components/admin/SponsorCards";
 import { PulseCards } from "@/components/admin/PulseCards";
 import type { LimitsState } from "@/lib/admin/limits";
 import { LimitsCard } from "@/components/admin/LimitsCard";
@@ -22,7 +23,7 @@ const KIND_LABEL: Record<string, string> = {
   other: "Other",
 };
 
-export function OverviewView({ o, pulse, limits, limitsStatus }: { o: Overview; pulse?: Pulse; limits?: LimitsState; limitsStatus?: string }) {
+export function OverviewView({ o, pulse, sponsor, limits, limitsStatus }: { o: Overview; pulse?: Pulse; sponsor?: SponsorStats; limits?: LimitsState; limitsStatus?: string }) {
   const days = o.days;
   const t = o.totals;
   const sum = (k: "readings" | "signups" | "costUsd") => o.series.reduce((s, d) => s + d[k], 0);
@@ -75,6 +76,7 @@ export function OverviewView({ o, pulse, limits, limitsStatus }: { o: Overview; 
       )}
 
       {pulse && <PulseCards p={pulse} />}
+      {sponsor && <SponsorCards s={sponsor} />}
 
       {/* headline strip */}
       <section className="adm-card adm-card--white mb-4" aria-label="Headline numbers">

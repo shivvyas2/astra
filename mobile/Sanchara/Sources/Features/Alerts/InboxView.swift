@@ -36,6 +36,8 @@ struct InboxView: View {
                                 .padding(.bottom, 24)
                             MoodCheckinCard()
                                 .padding(.bottom, 24)
+                            SponsorCardView()
+                                .padding(.bottom, 24)
                         }
                         picker
                             .padding(.bottom, 20)

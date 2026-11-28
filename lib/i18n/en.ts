@@ -140,6 +140,34 @@ export const en = {
     },
   },
 
+  sponsor: {
+    label: "Sponsored",
+    why: "Why am I seeing this?",
+    whyText: "{brand} pays for the servers that keep Astrya free. We count how often this card is seen and tapped, never what you buy.",
+    colourTitle: "Today's colour",
+    day: {
+      Moon: "Monday is the Moon's day, and its colour is white.",
+      Mars: "Tuesday is Mars's day, a day for strength.",
+      Mercury: "Wednesday is Mercury's day: the everyday order.",
+      Jupiter: "Thursday is Jupiter's day: warm, golden tones.",
+      Venus: "Friday belongs to Venus, who wears soft white.",
+      Saturn: "Saturday is Saturn's day: deep, dark colours.",
+      Sun: "Sunday is the Sun's day: warm tones.",
+    },
+    offer: "{price} · 10% off with {code}, already applied · Ships in the US",
+    shop: "See {name}",
+    hide: "Hide for a week",
+    hidden: "Hidden for a week.",
+    credit: "Astrya stays free thanks to {brand}",
+    askClicked: "You looked at {brand} earlier. Was that useful?",
+    askSeen: "Quick question about the {brand} card. How does it feel?",
+    useful: "Useful",
+    fine: "Don't mind it",
+    annoying: "Annoying",
+    thanks: "Thank you. That helps.",
+    quiet: "Got it. You won't see it for a month.",
+  },
+
   language: {
     label: "Language",
     helper:
