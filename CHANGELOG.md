@@ -131,6 +131,10 @@ All notable changes to Sanchara are recorded here. The format follows
 
 ### Changed
 
+- **The sponsor card's button invites instead of pointing.** It read "See The
+  Latte" and now reads "Wear today's lucky colour" (and its Hindi and Gujarati
+  equivalents), which matches the card's own idea: each weekday has its planet
+  and colour. It is a server string, so the iPhone app shows it with no update.
 - **A new look, twice.** First a dark neo-brutalist pass on both platforms:
   flat fills, 2pt bone borders, hard offset shadows, heavy headings,
   monospaced labels and three flat accents (orange, violet, yellow), with the
