@@ -2,6 +2,7 @@ import "server-only";
 import { DateTime } from "luxon";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isMissingRelation } from "@/lib/usage/record";
+import { isAdminId } from "@/lib/admin/api";
 import { DAY_PRODUCT, shopUrl, SPONSOR, type Placement, type SponsorCard } from "./brand";
 
 type Kind = "view" | "click" | "hide" | "feedback";
@@ -75,6 +76,7 @@ export const weekdayFor = (country: string | null) => DateTime.now().setZone(cou
 
 /** The card for a request, counted as seen. */
 export async function cardFor(args: { userId: string | null; country: string | null; placement: Placement }): Promise<SponsorCard | null> {
+  if (!SPONSOR.live && !(args.userId && (await isAdminId(createAdminSupabase(), args.userId)))) return null;
   const card = decide({ events: await eventsOf(args.userId), country: args.country, weekday: weekdayFor(args.country), placement: args.placement });
   if (card && card.kind !== "ask") await recordSponsor({ kind: "view", placement: args.placement, product: card.kind === "product" ? card.product.id : null, userId: args.userId, country: args.country });
   return card;
