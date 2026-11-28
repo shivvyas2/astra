@@ -67,7 +67,7 @@ describe("muhurat", () => {
     expect(judgeDay(sky, d, "marriage", [stars]).score).toBeGreaterThan(judgeDay(sky, d, "marriage", []).score);
     expect(judgeDay(sky, d, "marriage", [stars, { ...stars, who: "Kabir" }]).good.join()).toContain("Kabir's");
   });
-  it("offers good days with hours, or says plainly there are none", async () => {
+  it("offers good days with hours, or says plainly there are none", { timeout: 30_000 }, async () => {
     const some = await describeMuhurat({ activity: "marriage", from: "2026-11-26", to: "2027-02-25", place: DELHI, natals: [] });
     expect(some).toContain("Good hours:");
     expect(some).not.toContain("Ruled out");

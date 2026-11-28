@@ -39,6 +39,7 @@ export function IntakeForm({
   submitLabel,
   lastNameOptional = false,
   someoneElse = false,
+  anyAge = false,
 }: {
   action: (fd: FormData) => void;
   initial?: IntakeInitial;
@@ -48,6 +49,8 @@ export function IntakeForm({
   lastNameOptional?: boolean;
   /** Words the time toggle about "their" birth time rather than "my". */
   someoneElse?: boolean;
+  /** No lower age: a free kundli may be for a child. */
+  anyAge?: boolean;
 }) {
   const i18n = useI18n();
   const { t, f } = i18n;
@@ -63,7 +66,7 @@ export function IntakeForm({
 
   // MIN_AGE in lib/profiles/birth.ts: the account's own profile only.
   const latest = new Date();
-  latest.setFullYear(latest.getFullYear() - (someoneElse ? 0 : 13));
+  latest.setFullYear(latest.getFullYear() - (someoneElse || anyAge ? 0 : 13));
   const latestBirth = latest.toISOString().slice(0, 10);
 
   const prettyDate = birthDate

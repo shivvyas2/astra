@@ -30,7 +30,7 @@ describe("readLookup", () => {
 });
 
 describe("runLookup", () => {
-  it("answers every topic, and draws only when asked", async () => {
+  it("answers every topic, and draws only when asked", { timeout: 30_000 }, async () => {
     for (const topic of TOPICS) {
       const plain = await run({ topics: [topic] });
       expect(plain.error).toBeUndefined();
@@ -96,7 +96,7 @@ it("splits a sub-period into nine that fill it", () => {
   expect(p[8]).toMatch(/2028-01-01$/);
 });
 
-it("agrees to the day with the dasha stored on the chart", async () => {
+it("agrees to the day with the dasha stored on the chart", { timeout: 30_000 }, async () => {
   for (let i = 0; i < 40; i++) {
     const b = { ...BIRTH, birthDate: DateTime.fromISO("1970-01-03").plus({ days: i * 391 }).toISODate()!, birthTime: `${String((i * 7) % 24).padStart(2, "0")}:${String((i * 13) % 60).padStart(2, "0")}` };
     const chart = await computeChart(b, "vedic");

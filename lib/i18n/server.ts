@@ -5,6 +5,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { isReadingLanguage, type ReadingLanguage } from "@/lib/astrology/language";
 import { isNameScript, NAMES_COOKIE, scriptForLanguage, type NameScript } from "@/lib/astrology/nameScript";
 import { languageForLocale, LOCALE_COOKIE, resolveLocale, type Locale } from "./config";
+import { TOOL_PATHS } from "@/lib/tools/paths";
 import type { I18n } from "./core";
 import { i18nFor, LEGAL } from "./dictionaries";
 
@@ -37,7 +38,12 @@ const storedLanguage = cache(async (): Promise<ReadingLanguage | null> => {
 /** The active locale, worked out once per request. */
 export const getLocale = cache(async (): Promise<Locale> => {
   const [jar, head] = await Promise.all([cookies(), headers()]);
-  if (head.get(PATH_HEADER)?.startsWith("/admin")) return "en";
+  const path = head.get(PATH_HEADER) ?? "";
+  if (path.startsWith("/admin")) return "en";
+  // The free tools have a page per language, so search engines can find each.
+  const prefixed = /^\/(hi|gu)(\/|$)/.exec(path)?.[1];
+  if (prefixed) return prefixed as Locale;
+  if (TOOL_PATHS.some((p) => path === p)) return "en";
   // Only a request with a session can have a stored language; skip the
   // query for every signed-out visitor.
   const stored = hasSession(jar.getAll().map((c) => c.name)) ? await storedLanguage() : null;
