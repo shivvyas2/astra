@@ -88,7 +88,7 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
               <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle ring-1 ring-line" style={{ background: p.swatch }} aria-hidden />
               {p.name}, {p.roast.toLowerCase()} Pilates grip socks
             </p>
-            <p className="mt-1 text-xs text-muted">{f(s.offer, { price: p.price, code: card.code })}</p>
+            <p className="mt-1 text-xs text-muted">{f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code })}</p>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <a href={go(p.id)} target="_blank" rel="sponsored noopener" className="brut-btn brut-btn-primary brut-btn-arrow min-h-[44px] px-4 text-sm">
                 {f(s.shop, { name: p.name })}

@@ -155,6 +155,7 @@ export const en = {
       Sun: "Sunday is the Sun's day: warm tones.",
     },
     offer: "{price} · 10% off with {code}, already applied · Ships in the US",
+    offerAbroad: "{price} · Sold in the US only. Family or friends there? Send them a pair, with 10% off ({code}).",
     shop: "See {name}",
     hide: "Hide for a week",
     hidden: "Hidden for a week.",

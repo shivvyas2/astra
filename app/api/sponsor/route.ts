@@ -31,7 +31,7 @@ function wordsFor(card: SponsorCard, { t, f }: I18n) {
     title: `${s.colourTitle} · ${card.brand}`,
     day: s.day[card.planet as keyof typeof s.day],
     product: `${p.name}, ${p.roast.toLowerCase()} Pilates grip socks`,
-    offer: f(s.offer, { price: p.price, code: card.code }),
+    offer: f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code }),
     shop: f(s.shop, { name: p.name }),
   };
 }

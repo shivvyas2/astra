@@ -49,7 +49,7 @@ export function SponsorCards({ s }: { s: SponsorStats }) {
           />
         </div>
       </div>
-      <p className="adm-label mt-4">Only the US sees products (BeanSocks ships there); everyone else sees a thank-you line. Sales are counted by BeanSocks in Shopify, not here.</p>
+      <p className="adm-label mt-4">Everyone sees the socks; outside the US the card says they ship to the US only. Location is where people are now, not their birthplace. Sales are counted by BeanSocks in Shopify, not here.</p>
     </section>
   );
 }

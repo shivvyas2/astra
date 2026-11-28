@@ -13,7 +13,7 @@ export const SPONSOR = {
   code: "NEW10",
   /** False: only admins see it, to check it before it goes out. Live since 28 Nov 2026. */
   live: true,
-  /** Where they deliver: the product card shows only here; everyone else sees the thank-you line. */
+  /** Where they deliver. Everyone sees the socks; elsewhere the card says plainly that they ship only here. */
   ships: ["US"],
   products: [
     { id: "espresso", name: "The Espresso", roast: "Dark roast", price: "$13.99", handle: "espresso", image: "https://beansocksco.vercel.app/img/cutouts/espresso.webp", swatch: "#33241b" },
@@ -43,7 +43,7 @@ export const isPlacement = (v: unknown): v is Placement => (PLACEMENTS as readon
 
 /** What the card shows. "ask" is the one-time question in its place. */
 export type SponsorCard =
-  | { kind: "product"; product: SponsorProduct; weekday: number; planet: string; colour: string; url: string; code: string; brand: string }
+  | { kind: "product"; product: SponsorProduct; weekday: number; planet: string; colour: string; url: string; code: string; brand: string; shipsHere: boolean }
   | { kind: "credit"; brand: string; url: string }
   | { kind: "ask"; brand: string; clicked: boolean };
 

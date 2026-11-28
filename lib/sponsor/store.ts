@@ -46,11 +46,13 @@ export function decide(args: { events: SponsorEvent[]; country: string | null; w
     if (!click && days >= ASK.afterViewDays) return { kind: "ask", brand: SPONSOR.name, clicked: false };
   }
 
-  const ships = (SPONSOR.ships as readonly string[]).includes((args.country ?? "").toUpperCase());
-  if (!ships || args.placement === "profile") return { kind: "credit", brand: SPONSOR.name, url: SPONSOR.site };
+  // Where they are now, from their connection: someone born in India who
+  // lives in the US can buy, and is told so.
+  const shipsHere = (SPONSOR.ships as readonly string[]).includes((args.country ?? "").toUpperCase());
+  if (args.placement === "profile") return { kind: "credit", brand: SPONSOR.name, url: SPONSOR.site };
   const day = DAY_PRODUCT[args.weekday] ?? DAY_PRODUCT[7];
   const product = SPONSOR.products.find((p) => p.id === day.product) ?? SPONSOR.products[0];
-  return { kind: "product", product, weekday: args.weekday, planet: day.planet, colour: day.colour, url: shopUrl(product, args.placement), code: SPONSOR.code, brand: SPONSOR.name };
+  return { kind: "product", product, weekday: args.weekday, planet: day.planet, colour: day.colour, url: shopUrl(product, args.placement), code: SPONSOR.code, brand: SPONSOR.name, shipsHere };
 }
 
 /** One person's history with the card. Empty when signed out or before the migration. */

@@ -17,9 +17,10 @@ describe("what someone sees", () => {
     expect(c.url).toContain("/discount/NEW10");
     expect(decodeURIComponent(c.url)).toContain("/products/espresso?utm_source=astrya");
   });
-  it("is a thank-you line where it does not ship, and in Profile", () => {
-    expect(card([], "IN")?.kind).toBe("credit");
-    expect(card([], null)?.kind).toBe("credit");
+  it("is the socks for everyone, saying where they ship, by where people are now", () => {
+    expect(card([], "US")).toMatchObject({ kind: "product", shipsHere: true });
+    expect(card([], "IN")).toMatchObject({ kind: "product", shipsHere: false });
+    expect(card([], null)).toMatchObject({ kind: "product", shipsHere: false });
     expect(card([], "US", "profile")?.kind).toBe("credit");
   });
   it("names a real product for every day", () => {
