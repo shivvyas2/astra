@@ -158,7 +158,7 @@ export const en = {
     shop: "See {name}",
     hide: "Hide for a week",
     hidden: "Hidden for a week.",
-    credit: "Astrya stays free thanks to {brand}",
+    credit: "Astrya stays free thanks to {brand} · Pilates socks, sold in the US only",
     askClicked: "You looked at {brand} earlier. Was that useful?",
     askSeen: "Quick question about the {brand} card. How does it feel?",
     useful: "Useful",

@@ -145,7 +145,7 @@ export const gu: Messages = {
     shop: "{name} જુઓ",
     hide: "એક અઠવાડિયા માટે છુપાવો",
     hidden: "એક અઠવાડિયા માટે છુપાવ્યું.",
-    credit: "{brand}ની મદદથી Astrya મફત છે",
+    credit: "{brand}ની મદદથી Astrya મફત છે · પિલાટેસ મોજાં, ફક્ત અમેરિકામાં ઉપલબ્ધ",
     askClicked: "તમે પહેલાં {brand} જોયું હતું. શું તે કામનું હતું?",
     askSeen: "{brand} કાર્ડ વિશે એક નાનો સવાલ. તે કેવું લાગે છે?",
     useful: "કામનું",
