@@ -11,8 +11,8 @@ export const SPONSOR = {
   site: "https://www.beansocks.co",
   shop: "https://shop.beansocks.co",
   code: "NEW10",
-  /** False: only admins see it, to check it before it goes out. */
-  live: false,
+  /** False: only admins see it, to check it before it goes out. Live since 28 Nov 2026. */
+  live: true,
   /** Where they deliver: the product card shows only here; everyone else sees the thank-you line. */
   ships: ["US"],
   products: [
