@@ -43,6 +43,7 @@ export const isPlacement = (v: unknown): v is Placement => (PLACEMENTS as readon
 
 /** What the card shows. "ask" is the one-time question in its place. */
 export type SponsorCard =
+  | { kind: "campaign"; id: string; brand: string; headline: string; body: string | null; button: string; url: string; image: string | null }
   | { kind: "product"; product: SponsorProduct; weekday: number; planet: string; colour: string; url: string; code: string; brand: string; shipsHere: boolean }
   | { kind: "credit"; brand: string; url: string }
   | { kind: "ask"; brand: string; clicked: boolean };

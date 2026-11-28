@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Campaign } from "./campaign";
 import { DAY_PRODUCT, shopUrl, SPONSOR } from "./brand";
 import { decide, type SponsorEvent } from "./store";
 
@@ -49,4 +50,23 @@ describe("what someone sees", () => {
 
 it("sends the whole shop when there is no product", () => {
   expect(decodeURIComponent(shopUrl(null, "tool"))).toContain("redirect=/?utm_source=astrya");
+});
+
+describe("a card sent from the dashboard", () => {
+  const campaign: Campaign = { id: "11111111-1111-1111-1111-111111111111", brand: "BeanSocks", headline: "The Milk is back", body: null, button: "Shop", link: "https://shop.beansocks.co/", image: "https://x.test/a.webp", audience: "everyone", live: true, ends_at: null, created_at: "2026-11-28T00:00:00Z" };
+  const with_ = (events: SponsorEvent[], country: string | null, c = campaign, placement: "today" | "profile" = "today") => decide({ events, country, weekday: 6, placement, now: NOW, campaign: c });
+  it("replaces the daily card for everyone", () => {
+    expect(with_([], "IN")).toMatchObject({ kind: "campaign", headline: "The Milk is back", url: "https://shop.beansocks.co/" });
+    expect(with_([], "US")?.kind).toBe("campaign");
+  });
+  it("reaches only the US when sent to the US", () => {
+    const us = { ...campaign, audience: "us" as const };
+    expect(with_([], "US", us)?.kind).toBe("campaign");
+    expect(with_([], "IN", us)?.kind).toBe("product");
+  });
+  it("still respects hide, annoying and Profile", () => {
+    expect(with_([ev("hide", 1)], "US")).toBeNull();
+    expect(with_([ev("feedback", 1, "annoying")], "US")).toBeNull();
+    expect(with_([], "US", campaign, "profile")?.kind).toBe("credit");
+  });
 });

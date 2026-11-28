@@ -15,13 +15,23 @@ export async function GET(request: Request) {
   const db = await createRouteSupabase(request);
   const { data: { user } } = await db.auth.getUser();
   const card = await cardFor({ userId: user?.id ?? null, country: request.headers.get("x-vercel-ip-country"), placement });
-  return Response.json({ card, text: card ? wordsFor(card, await routeI18n(request, db)) : null }, { headers: { "cache-control": "private, no-store" } });
+  const text = card ? wordsFor(card, await routeI18n(request, db)) : null;
+  return Response.json({ card: card?.kind === "campaign" ? asProduct(card) : card, text }, { headers: { "cache-control": "private, no-store" } });
+}
+
+/**
+ * A dashboard card in the shape the iPhone already draws (a product card whose
+ * words all come from the server), so every build since 1.2.1 (40) shows it.
+ */
+function asProduct(c: Extract<SponsorCard, { kind: "campaign" }>) {
+  return { kind: "product", campaign: true, brand: c.brand, url: c.url, product: { id: `c:${c.id}`, image: c.image ?? "", swatch: "#f6f1e8" } };
 }
 
 function wordsFor(card: SponsorCard, { t, f }: I18n) {
   const s = t.sponsor;
   const common = { label: s.label, hide: s.hide, hidden: s.hidden, why: s.why, whyText: f(s.whyText, { brand: card.brand }) };
   if (card.kind === "credit") return { ...common, title: f(s.credit, { brand: card.brand }) };
+  if (card.kind === "campaign") return { ...common, title: card.brand, day: card.headline, product: card.body ?? undefined, shop: card.button };
   if (card.kind === "ask") {
     return { ...common, title: f(card.clicked ? s.askClicked : s.askSeen, { brand: card.brand }), useful: s.useful, fine: s.fine, annoying: s.annoying, thanks: s.thanks, quiet: s.quiet };
   }

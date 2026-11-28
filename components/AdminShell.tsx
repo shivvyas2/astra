@@ -23,6 +23,7 @@ export function AdminShell({
   const nav = [
     { href: "/admin", label: "Overview", icon: <IconOverview />, on: path === "/admin" },
     { href: "/admin/users", label: "Users", icon: <IconUsers />, on: path.startsWith("/admin/users") || path.startsWith("/admin/conversations") },
+    { href: "/admin/sponsor", label: "Sponsor", icon: <IconStar />, on: path.startsWith("/admin/sponsor") },
   ];
 
   return (

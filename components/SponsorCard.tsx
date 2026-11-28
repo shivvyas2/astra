@@ -4,6 +4,9 @@ import { useI18n } from "@/lib/i18n/client";
 import type { Placement, SponsorCard as Card } from "@/lib/sponsor/brand";
 
 type Rating = "useful" | "fine" | "annoying";
+/** A card sent from the dashboard arrives as a product card with its words. */
+type Wire = Card | { kind: "product"; campaign: true; brand: string; url: string; product: { id: string; image: string } };
+type Words = { title?: string; day?: string; product?: string; shop?: string };
 
 /**
  * The sponsor that keeps Astrya free: a product card where they deliver, a
@@ -15,7 +18,8 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
   const { t, f } = useI18n();
   const s = t.sponsor;
   const ref = useRef<HTMLDivElement>(null);
-  const [card, setCard] = useState<Card | null>(null);
+  const [card, setCard] = useState<Wire | null>(null);
+  const [words, setWords] = useState<Words | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [why, setWhy] = useState(false);
 
@@ -29,7 +33,10 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
       io.disconnect();
       void fetch(`/api/sponsor?placement=${placement}`)
         .then((r) => (r.ok ? r.json() : null))
-        .then((j: { card: Card | null } | null) => setCard(j?.card ?? null))
+        .then((j: { card: Wire | null; text: Words | null } | null) => {
+          setCard(j?.card ?? null);
+          setWords(j?.text ?? null);
+        })
         .catch(() => {});
     });
     io.observe(el);
@@ -66,6 +73,39 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
               {s[r]}
             </button>
           ))}
+        </div>
+      </div>
+    );
+  } else if (card?.kind === "product" && "campaign" in card) {
+    body = (
+      <div className="brut-card overflow-hidden">
+        <div className="flex items-stretch">
+          <div className="flex w-32 shrink-0 items-center justify-center bg-[#f6f1e8] p-2 sm:w-40" aria-hidden>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={card.product.image} alt="" className="max-h-32 w-auto object-contain" loading="lazy" />
+          </div>
+          <div className="min-w-0 flex-1 p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              {tag}
+              <span className="text-xs text-muted">{card.brand}</span>
+            </div>
+            <p className="mt-2 text-[15px]">{words?.day}</p>
+            {words?.product && <p className="mt-1 text-sm text-muted">{words.product}</p>}
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <a href={go(card.product.id)} target="_blank" rel="sponsored noopener" className="brut-btn brut-btn-primary brut-btn-arrow min-h-[44px] px-4 text-sm">
+                {words?.shop}
+              </a>
+              {signedIn && (
+                <button type="button" onClick={() => void send({ hide: true }, s.hidden)} className="min-h-[44px] text-xs text-muted underline underline-offset-2 hover:text-fg">
+                  {s.hide}
+                </button>
+              )}
+              <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className="min-h-[44px] text-xs text-muted underline underline-offset-2 hover:text-fg">
+                {s.why}
+              </button>
+            </div>
+            {why && <p className="mt-2 text-xs text-muted">{f(s.whyText, { brand: card.brand })}</p>}
+          </div>
         </div>
       </div>
     );

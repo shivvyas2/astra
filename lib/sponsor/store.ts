@@ -3,6 +3,8 @@ import { DateTime } from "luxon";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isMissingRelation } from "@/lib/usage/record";
 import { isAdminId } from "@/lib/admin/api";
+import { liveCampaign } from "./campaigns";
+import type { Campaign } from "./campaign";
 import { DAY_PRODUCT, shopUrl, SPONSOR, type Placement, type SponsorCard } from "./brand";
 
 type Kind = "view" | "click" | "hide" | "feedback";
@@ -29,7 +31,7 @@ export const QUIET_DAYS = { hide: 7, annoying: 30 } as const;
 export type SponsorEvent = { kind: Kind; created_at: string; rating: string | null; day: string };
 
 /** What one person sees now. Null when they asked not to see it. */
-export function decide(args: { events: SponsorEvent[]; country: string | null; weekday: number; placement: Placement; now?: Date }): SponsorCard | null {
+export function decide(args: { events: SponsorEvent[]; country: string | null; weekday: number; placement: Placement; now?: Date; campaign?: Campaign | null }): SponsorCard | null {
   const now = (args.now ?? new Date()).getTime();
   const ago = (iso: string) => (now - Date.parse(iso)) / 86_400_000;
   const last = (kind: Kind) => args.events.filter((e) => e.kind === kind).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
@@ -50,6 +52,11 @@ export function decide(args: { events: SponsorEvent[]; country: string | null; w
   // lives in the US can buy, and is told so.
   const shipsHere = (SPONSOR.ships as readonly string[]).includes((args.country ?? "").toUpperCase());
   if (args.placement === "profile") return { kind: "credit", brand: SPONSOR.name, url: SPONSOR.site };
+  // A card an admin sent from the dashboard takes the daily one's place.
+  const c = args.campaign;
+  if (c && (c.audience === "everyone" || (args.country ?? "").toUpperCase() === "US")) {
+    return { kind: "campaign", id: c.id, brand: c.brand, headline: c.headline, body: c.body, button: c.button, url: c.link, image: c.image };
+  }
   const day = DAY_PRODUCT[args.weekday] ?? DAY_PRODUCT[7];
   const product = SPONSOR.products.find((p) => p.id === day.product) ?? SPONSOR.products[0];
   return { kind: "product", product, weekday: args.weekday, planet: day.planet, colour: day.colour, url: shopUrl(product, args.placement), code: SPONSOR.code, brand: SPONSOR.name, shipsHere };
@@ -79,7 +86,9 @@ export const weekdayFor = (country: string | null) => DateTime.now().setZone(cou
 /** The card for a request, counted as seen. */
 export async function cardFor(args: { userId: string | null; country: string | null; placement: Placement }): Promise<SponsorCard | null> {
   if (!SPONSOR.live && !(args.userId && (await isAdminId(createAdminSupabase(), args.userId)))) return null;
-  const card = decide({ events: await eventsOf(args.userId), country: args.country, weekday: weekdayFor(args.country), placement: args.placement });
-  if (card && card.kind !== "ask") await recordSponsor({ kind: "view", placement: args.placement, product: card.kind === "product" ? card.product.id : null, userId: args.userId, country: args.country });
+  const [events, campaign] = await Promise.all([eventsOf(args.userId), liveCampaign()]);
+  const card = decide({ events, country: args.country, weekday: weekdayFor(args.country), placement: args.placement, campaign });
+  const product = card?.kind === "product" ? card.product.id : card?.kind === "campaign" ? `c:${card.id}` : null;
+  if (card && card.kind !== "ask") await recordSponsor({ kind: "view", placement: args.placement, product, userId: args.userId, country: args.country });
   return card;
 }
