@@ -2,6 +2,8 @@ import { createRouteSupabase } from "@/lib/supabase/route";
 import { routeI18n } from "@/lib/i18n/route";
 import { isPlacement, type SponsorCard } from "@/lib/sponsor/brand";
 import { cardFor } from "@/lib/sponsor/store";
+import { withCopy, type Copy } from "@/lib/sponsor/copy";
+import { readCopy } from "@/lib/sponsor/copyStore";
 import type { I18n } from "@/lib/i18n/core";
 
 /**
@@ -15,7 +17,12 @@ export async function GET(request: Request) {
   const db = await createRouteSupabase(request);
   const { data: { user } } = await db.auth.getUser();
   const card = await cardFor({ userId: user?.id ?? null, country: request.headers.get("x-vercel-ip-country"), placement });
-  const text = card ? wordsFor(card, await routeI18n(request, db)) : null;
+  let text = null;
+  if (card) {
+    const i18n = await routeI18n(request, db);
+    // A dashboard card carries its own words, so only the daily card reads the saved wording.
+    text = wordsFor(card, i18n, card.kind === "campaign" ? {} : await readCopy(i18n.locale));
+  }
   return Response.json({ card: card?.kind === "campaign" ? asProduct(card) : card, text }, { headers: { "cache-control": "private, no-store" } });
 }
 
@@ -27,8 +34,8 @@ function asProduct(c: Extract<SponsorCard, { kind: "campaign" }>) {
   return { kind: "product", campaign: true, brand: c.brand, url: c.url, product: { id: `c:${c.id}`, image: c.image ?? "", swatch: "#f6f1e8" } };
 }
 
-function wordsFor(card: SponsorCard, { t, f }: I18n) {
-  const s = t.sponsor;
+function wordsFor(card: SponsorCard, { t, f }: I18n, copy: Copy) {
+  const s = withCopy(t.sponsor, copy);
   const common = { label: s.label, hide: s.hide, hidden: s.hidden, why: s.why, whyText: f(s.whyText, { brand: card.brand }) };
   if (card.kind === "credit") return { ...common, title: f(s.credit, { brand: card.brand }) };
   if (card.kind === "campaign") return { ...common, title: card.brand, day: card.headline, product: card.body ?? undefined, shop: card.button };
@@ -40,7 +47,7 @@ function wordsFor(card: SponsorCard, { t, f }: I18n) {
     ...common,
     title: `${s.colourTitle} · ${card.brand}`,
     day: s.day[card.planet as keyof typeof s.day],
-    product: `${p.name}, ${p.roast.toLowerCase()} Pilates grip socks`,
+    product: f(s.productLine, { name: p.name, roast: p.roast.toLowerCase() }),
     offer: f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code }),
     shop: f(s.shop, { name: p.name }),
   };

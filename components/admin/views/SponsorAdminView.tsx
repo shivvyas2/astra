@@ -4,6 +4,9 @@ import { AdminShell } from "@/components/AdminShell";
 import { deleteCampaign, goLive, saveCampaign, stopCampaign } from "@/app/admin/sponsor/actions";
 import { fmtInt } from "@/lib/admin/format";
 import type { CampaignRow } from "@/lib/sponsor/campaigns";
+import { SponsorCopyEditor } from "@/components/admin/SponsorCopyEditor";
+import type { Copy } from "@/lib/sponsor/copy";
+import type { Locale } from "@/lib/i18n/config";
 
 const FIELDS = { brand: "BeanSocks", headline: "", body: "", button: "Shop now", link: "https://shop.beansocks.co/discount/NEW10?redirect=/", image: "" };
 
@@ -28,7 +31,7 @@ function Preview({ v }: { v: typeof FIELDS }) {
   );
 }
 
-export function SponsorAdminView({ rows, ready, status }: { rows: CampaignRow[]; ready: boolean; status: Record<string, string | undefined> }) {
+export function SponsorAdminView({ rows, ready, status, copy, copyReady, defaults }: { rows: CampaignRow[]; ready: boolean; status: Record<string, string | undefined>; copy: Record<Locale, Copy>; copyReady: boolean; defaults: Record<Locale, Copy> }) {
   const [v, setV] = useState(FIELDS);
   const live = rows.find((r) => r.live && (!r.ends_at || Date.parse(r.ends_at) > Date.now()));
   const field = (k: keyof typeof FIELDS, label: string, hint: string, max: number, long = false) => (
@@ -41,7 +44,7 @@ export function SponsorAdminView({ rows, ready, status }: { rows: CampaignRow[];
       )}
     </label>
   );
-  const note = status.error ?? (status.saved ? "Saved as a draft. Press Go live to send it to everyone." : status.live ? "Live. Everyone sees it now, on the website and the iPhone app." : status.stopped ? "Stopped. People see the daily BeanSocks card again." : status.deleted ? "Deleted." : null);
+  const note = status.error ?? (status.saved ? "Saved as a draft. Press Go live to send it to everyone." : status.live ? "Live. Everyone sees it now, on the website and the iPhone app." : status.stopped ? "Stopped. People see the daily BeanSocks card again." : status.deleted ? "Deleted." : status.copy ? "Wording saved. The website and the iPhone app show it within a minute." : null);
 
   return (
     <AdminShell title="Sponsor">
@@ -55,6 +58,8 @@ export function SponsorAdminView({ rows, ready, status }: { rows: CampaignRow[];
         </p>
         <p className="adm-muted mt-1 text-xs">It appears on Today, Ask and Kundli in the app, and on the website’s home, Ask, Today and free tool pages. Hide-for-a-week, “annoying” and the one-time question still apply.</p>
       </section>
+
+      <SponsorCopyEditor copy={copy} defaults={defaults} ready={copyReady} startLocale={status.lang} />
 
       <section className="adm-card mb-4">
         <h2 className="adm-card-title">New card</h2>
