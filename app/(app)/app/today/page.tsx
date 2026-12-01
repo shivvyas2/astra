@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { requireBirthProfile } from "@/lib/data/requireProfile";
@@ -41,13 +42,12 @@ export default async function TodayPage() {
           <WebPushControls publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? null} />
         </div>
 
-        <SponsorCard placement="today" className="mt-8" />
-
         <section className="mt-10">
           <h2 className="eyebrow">{t.today.readings}</h2>
           {(readings as Reading[] | null)?.length ? (
-            (readings as Reading[]).map((r) => (
-              <details key={r.id} className="group border-b border-rule py-4">
+            (readings as Reading[]).map((r, i) => (
+              <Fragment key={r.id}>
+              <details className="group border-b border-rule py-4">
                 <summary className="flex cursor-pointer list-none items-start justify-between gap-4 [&::-webkit-details-marker]:hidden">
                   <span>
                     <span className="block text-sm text-muted">
@@ -62,9 +62,15 @@ export default async function TodayPage() {
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{r.detail}</ReactMarkdown>
                 </div>
               </details>
+              {/* After the person's own reading, never before it. */}
+              {i === 0 && <SponsorCard placement="today" className="py-4" />}
+              </Fragment>
             ))
           ) : (
-            <p className="mt-3 text-[15px] text-muted">{t.today.noReadings}</p>
+            <>
+              <p className="mt-3 text-[15px] text-muted">{t.today.noReadings}</p>
+              <SponsorCard placement="today" className="mt-6" />
+            </>
           )}
         </section>
 

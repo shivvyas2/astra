@@ -36,8 +36,6 @@ struct InboxView: View {
                                 .padding(.bottom, 24)
                             MoodCheckinCard()
                                 .padding(.bottom, 24)
-                            SponsorCardView()
-                                .padding(.bottom, 24)
                         }
                         picker
                             .padding(.bottom, 20)
@@ -165,7 +163,12 @@ struct InboxView: View {
     private var dailyContent: some View {
         if let featured = daily.readings.first {
             featuredCard(featured)
-                .padding(.bottom, 28)
+                .padding(.bottom, embedded ? 16 : 28)
+            // After the person's own reading, never before it.
+            if embedded {
+                SponsorCardView()
+                    .padding(.bottom, 28)
+            }
 
             let earlier = earlierDays(excluding: featured)
             if !earlier.isEmpty {
