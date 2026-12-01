@@ -80,41 +80,47 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
       </div>
     );
   } else if (card?.kind === "product") {
-    // Drawn like any other row in the app: a small picture, two lines and a
-    // quiet link. No slab of colour and no big button; the label still says what it is.
+    // Who, what, one line worth knowing, one button. The rest waits behind the dots.
     const link = "min-h-[44px] text-xs text-muted underline underline-offset-2 hover:text-fg";
     body = (
-      <div className="brut-card p-3">
-        <div className="flex items-center gap-3">
-          <a href={go(card.product.id)} target="_blank" rel="sponsored noopener" className="group flex min-w-0 flex-1 items-center gap-3">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#f6f1e8] p-1.5" aria-hidden>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={card.product.image} alt="" className="max-h-full w-auto object-contain" loading="lazy" />
-            </span>
-            <span className="min-w-0">
-              <span className="block text-xs text-muted">{s.label} · {card.brand}</span>
-              <span className="mt-0.5 block text-[15px]">{words?.day}</span>
-              {words?.product && <span className="block text-sm text-muted">{words.product}</span>}
-              <span className="mt-1 block text-sm font-medium group-hover:underline">{words?.shop} <span aria-hidden>→</span></span>
-            </span>
-          </a>
-          <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label={s.more} className="flex h-11 w-11 shrink-0 items-center justify-center self-start text-lg leading-none text-muted hover:text-fg">
-            <span aria-hidden>⋯</span>
-          </button>
-        </div>
-        {more && (
-          <div className="flex flex-wrap items-center gap-x-4 pl-[76px]">
-            {signedIn && (
-              <button type="button" onClick={() => void send({ hide: true }, s.hidden)} className={link}>
-                {s.hide}
-              </button>
-            )}
-            <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className={link}>
-              {s.why}
-            </button>
+      <div className="brut-card overflow-hidden">
+        <div className="flex items-stretch">
+          <div className="flex w-24 shrink-0 items-center justify-center bg-[#f6f1e8] p-2 sm:w-32" aria-hidden>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={card.product.image} alt="" className="max-h-24 w-auto object-contain" loading="lazy" />
           </div>
-        )}
-        {more && why && <p className="pb-1 pl-[76px] text-xs text-muted">{f(s.whyText, { brand: card.brand })}</p>}
+          <div className="min-w-0 flex-1 py-3 pl-4 pr-2">
+            <div className="flex items-center gap-2">
+              {tag}
+              <span className="min-w-0 flex-1 truncate text-xs text-muted">{card.brand}</span>
+              <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label={s.more} className="-my-2 flex h-11 w-11 shrink-0 items-center justify-center text-lg leading-none text-muted hover:text-fg">
+                <span aria-hidden>⋯</span>
+              </button>
+            </div>
+            <div className="mt-1 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pr-2">
+              <div className="min-w-0">
+                <p className="text-[15px]">{words?.day}</p>
+                {words?.product && <p className="mt-0.5 text-sm text-muted">{words.product}</p>}
+              </div>
+              <a href={go(card.product.id)} target="_blank" rel="sponsored noopener" className="brut-btn brut-btn-primary brut-btn-arrow min-h-[44px] px-4 text-sm">
+                {words?.shop}
+              </a>
+            </div>
+            {more && (
+              <div className="mt-1 flex flex-wrap items-center gap-x-4">
+                {signedIn && (
+                  <button type="button" onClick={() => void send({ hide: true }, s.hidden)} className={link}>
+                    {s.hide}
+                  </button>
+                )}
+                <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className={link}>
+                  {s.why}
+                </button>
+              </div>
+            )}
+            {more && why && <p className="pb-1 pr-2 text-xs text-muted">{f(s.whyText, { brand: card.brand })}</p>}
+          </div>
+        </div>
       </div>
     );
   }
