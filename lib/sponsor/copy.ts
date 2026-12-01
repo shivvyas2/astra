@@ -24,8 +24,8 @@ export type CopyField = {
 /** Only what the card shows: a button, one offer line, and the thank-you in Profile. Short on purpose. */
 export const COPY_FIELDS: readonly CopyField[] = [
   { key: "shop", label: "Button", hint: "What the button says.", max: 40, uses: ["name"] },
-  { key: "offer", label: "Offer line, where the socks ship", hint: "The one line under the product and price, for people in the US.", max: 60, uses: ["price", "code"] },
-  { key: "offerAbroad", label: "Offer line, everywhere else", hint: "Says plainly that they ship only in the US.", max: 60, uses: ["price", "code"] },
+  { key: "offer", label: "Offer line, where the socks ship", hint: "Shown in brackets after the price, for people in the US.", max: 60, uses: ["price", "code"] },
+  { key: "offerAbroad", label: "Offer line, everywhere else", hint: "Shown in brackets after the price. Says plainly that they ship only in the US.", max: 60, uses: ["price", "code"] },
   { key: "credit", label: "Thank-you line in Profile", hint: "The one-line credit, with no product.", max: 80, uses: ["brand"] },
 ];
 

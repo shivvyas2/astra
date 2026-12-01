@@ -29,6 +29,8 @@ struct SponsorPayload: Decodable, Equatable {
         var day: String?
         var product: String?
         var offer: String?
+        var price: String?
+        var note: String?
         var shop: String?
         var useful: String?
         var fine: String?
@@ -153,12 +155,22 @@ struct SponsorCardView: View {
         }
         .clipShape(RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
         .brutCard()
+        // The card keeps one shape: smaller text settings shrink it, larger ones
+        // stop at the standard size, where the button still sits on one line.
+        .dynamicTypeSize(...DynamicTypeSize.large)
     }
 
     private func lines(_ text: SponsorPayload.Words) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             if let day = text.day { Text(day).font(.brutBody(15)).foregroundStyle(Theme.fg).fixedSize(horizontal: false, vertical: true) }
-            if let line = text.product { Text(line).font(.brutBody(12)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
+            if let price = text.price {
+                // The price, with the offer after it in brackets as a quieter note.
+                (Text(price).foregroundStyle(Theme.fg) + Text(text.note.map { " (\($0))" } ?? "").foregroundStyle(Theme.muted))
+                    .font(.brutBody(13))
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if let line = text.product {
+                Text(line).font(.brutBody(12)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+            }
             // Only an older server still sends this third line.
             if let offer = text.offer { Text(offer).font(.brutBody(11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
         }

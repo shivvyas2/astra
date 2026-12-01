@@ -42,7 +42,9 @@ function wordsFor(card: SponsorCard, { t, f }: I18n, copy: Copy) {
   if (card.kind === "ask") {
     return { ...common, title: f(card.clicked ? s.askClicked : s.askSeen, { brand: card.brand }), useful: s.useful, fine: s.fine, annoying: s.annoying, thanks: s.thanks, quiet: s.quiet };
   }
-  // Three short lines: who, what it costs, the one thing worth knowing.
+  // The name, then the price with the offer in brackets after it. Builds
+  // before 1.2.2 (44) draw `product` as one line; newer ones style the two parts.
   const p = card.product;
-  return { ...common, title: card.brand, day: `${p.name} · ${p.price}`, product: f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code }), shop: f(s.shop, { name: p.name }) };
+  const note = f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code });
+  return { ...common, title: card.brand, day: p.name, price: p.price, note, product: `${p.price} (${note})`, shop: f(s.shop, { name: p.name }) };
 }

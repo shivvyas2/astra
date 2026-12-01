@@ -6,7 +6,7 @@ import type { Placement, SponsorCard as Card } from "@/lib/sponsor/brand";
 type Rating = "useful" | "fine" | "annoying";
 /** A card sent from the dashboard arrives as a product card too; either way the words come with it. */
 type Wire = Exclude<Card, { kind: "campaign" }> | { kind: "product"; campaign: true; brand: string; url: string; product: { id: string; image: string } };
-type Words = { title?: string; day?: string; product?: string; shop?: string };
+type Words = { title?: string; day?: string; product?: string; price?: string; note?: string; shop?: string };
 
 /**
  * The sponsor that keeps Astrya free: a product card where they deliver, a
@@ -100,7 +100,13 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
             <div className="mt-1 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pr-2">
               <div className="min-w-0">
                 <p className="text-[15px]">{words?.day}</p>
-                {words?.product && <p className="mt-0.5 text-sm text-muted">{words.product}</p>}
+                {words?.price ? (
+                  <p className="mt-0.5 text-sm">
+                    {words.price} {words.note && <span className="text-muted">({words.note})</span>}
+                  </p>
+                ) : (
+                  words?.product && <p className="mt-0.5 text-sm text-muted">{words.product}</p>
+                )}
               </div>
               <a href={go(card.product.id)} target="_blank" rel="sponsored noopener" className="brut-btn brut-btn-primary brut-btn-arrow min-h-[44px] px-4 text-sm">
                 {words?.shop}

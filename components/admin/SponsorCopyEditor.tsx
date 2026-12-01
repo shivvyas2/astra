@@ -24,8 +24,10 @@ function Preview({ line, planet, abroad }: { line: (key: string) => string; plan
           <span style={{ flex: 1 }}>{SPONSOR.name}</span>
           <span aria-hidden style={{ fontSize: 16 }}>⋯</span>
         </div>
-        <p style={{ marginTop: 8, fontSize: 15 }}>{product.name} · {product.price}</p>
-        <p style={{ marginTop: 2, fontSize: 13, color: "#a3a09a" }}>{fill(line(abroad ? "offerAbroad" : "offer"), { price: product.price, code: SPONSOR.code })}</p>
+        <p style={{ marginTop: 8, fontSize: 15 }}>{product.name}</p>
+        <p style={{ marginTop: 2, fontSize: 13 }}>
+          {product.price} <span style={{ color: "#a3a09a" }}>({fill(line(abroad ? "offerAbroad" : "offer"), { price: product.price, code: SPONSOR.code })})</span>
+        </p>
         <span style={{ display: "inline-block", marginTop: 12, background: "#f4f1ea", color: "#111", borderRadius: 999, padding: "10px 16px", fontSize: 14 }}>{fill(line("shop"), { name: product.name })} →</span>
       </div>
     </div>
