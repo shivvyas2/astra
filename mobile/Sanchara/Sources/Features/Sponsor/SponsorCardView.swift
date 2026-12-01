@@ -25,6 +25,7 @@ struct SponsorPayload: Decodable, Equatable {
         let hidden: String
         let why: String
         let whyText: String
+        var more: String?
         var day: String?
         var product: String?
         var offer: String?
@@ -96,51 +97,82 @@ struct SponsorCardView: View {
             .accessibilityLabel(text.label)
     }
 
+    /// Who, what, one line worth knowing, one button. Hide and Why wait behind the dots.
     private func product(_ card: SponsorPayload.Card, _ text: SponsorPayload.Words) -> some View {
         HStack(alignment: .top, spacing: 0) {
             AsyncImage(url: card.product.flatMap { URL(string: $0.image) }) { image in
-                image.resizable().scaledToFit().shadow(color: .black.opacity(0.25), radius: 8, y: 8)
+                image.resizable().scaledToFit()
             } placeholder: {
                 Color.clear
             }
-            .padding(10)
-            .frame(width: 112)
+            .padding(8)
+            .frame(width: 92)
             .frame(maxHeight: .infinity)
             .background(Color(red: 0.965, green: 0.945, blue: 0.91))
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     tag(text)
                     Text(text.title).font(.brutBody(11)).foregroundStyle(Theme.muted).lineLimit(1)
-                }
-                if let day = text.day { Text(day).font(.brutBody(15)).foregroundStyle(Theme.fg).fixedSize(horizontal: false, vertical: true) }
-                if let line = text.product { Text(line).font(.brutBody(13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
-                if let offer = text.offer { Text(offer).font(.brutBody(11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
-                if let shop = text.shop, let url = card.url.flatMap(URL.init(string:)) {
-                    Button(shop) {
-                        Task { await SponsorAPI.send("api/sponsor/click", ["product": card.product?.id ?? ""], placement: placement) }
-                        openURL(url)
+                    Spacer(minLength: 0)
+                    Menu {
+                        Button(text.hide) {
+                            done = text.hidden
+                            Task { await SponsorAPI.send("api/sponsor/feedback", ["hide": true], placement: placement) }
+                        }
+                        Button(text.why) { showWhy = true }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(Theme.muted)
+                            .frame(width: 44, height: 28)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(BrutButtonStyle(kind: .primary))
-                    .frame(minHeight: 44)
-                    .accessibilityHint(text.label)
+                    .accessibilityLabel(text.more ?? text.why)
                 }
-                HStack(spacing: 16) {
-                    Button(text.hide) {
-                        done = text.hidden
-                        Task { await SponsorAPI.send("api/sponsor/feedback", ["hide": true], placement: placement) }
+                // Side by side when it fits; stacked for long words or large type.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .bottom, spacing: 10) {
+                        lines(text)
+                        Spacer(minLength: 0)
+                        shop(card, text)
                     }
-                    Button(text.why) { showWhy.toggle() }
+                    VStack(alignment: .leading, spacing: 8) {
+                        lines(text)
+                        shop(card, text)
+                    }
                 }
-                .font(.brutBody(12))
-                .foregroundStyle(Theme.muted)
-                .frame(minHeight: 44)
-                if showWhy { Text(text.whyText).font(.brutBody(12)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
+                .padding(.trailing, 12)
+                if showWhy { Text(text.whyText).font(.brutBody(12)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true).padding(.trailing, 12) }
             }
-            .padding(14)
+            .padding(.leading, 12)
+            .padding(.vertical, 10)
         }
         .brutCard()
+    }
+
+    private func lines(_ text: SponsorPayload.Words) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if let day = text.day { Text(day).font(.brutBody(15)).foregroundStyle(Theme.fg).fixedSize(horizontal: false, vertical: true) }
+            if let line = text.product { Text(line).font(.brutBody(12)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
+            // Only an older server still sends this third line.
+            if let offer = text.offer { Text(offer).font(.brutBody(11)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true) }
+        }
+    }
+
+    @ViewBuilder
+    private func shop(_ card: SponsorPayload.Card, _ text: SponsorPayload.Words) -> some View {
+        if let shop = text.shop, let url = card.url.flatMap(URL.init(string:)) {
+            Button(shop) {
+                Task { await SponsorAPI.send("api/sponsor/click", ["product": card.product?.id ?? ""], placement: placement) }
+                openURL(url)
+            }
+            .buttonStyle(BrutButtonStyle(kind: .primary, fullWidth: false))
+            .fixedSize()
+            .frame(minHeight: 44)
+            .accessibilityHint(text.label)
+        }
     }
 
     private func ask(_ text: SponsorPayload.Words) -> some View {

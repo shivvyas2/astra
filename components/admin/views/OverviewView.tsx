@@ -76,7 +76,11 @@ export function OverviewView({ o, pulse, sponsor, limits, limitsStatus }: { o: O
       )}
 
       {pulse && <PulseCards p={pulse} />}
-      {sponsor && <SponsorCards s={sponsor} />}
+      {sponsor && (
+        <SponsorCards s={sponsor} title="Sponsor, all ads">
+          <Link href={`/admin/sponsor?days=${sponsor.days}`} className="adm-pill adm-pill--sm">Per ad</Link>
+        </SponsorCards>
+      )}
 
       {/* headline strip */}
       <section className="adm-card adm-card--white mb-4" aria-label="Headline numbers">

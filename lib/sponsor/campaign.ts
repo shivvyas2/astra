@@ -13,6 +13,11 @@ export type Campaign = {
   created_at: string;
 };
 
+/** How far back the dashboard can look, in days. */
+export const STAT_RANGES = [7, 30, 90];
+/** Short on purpose: a card is a line, a detail and a button. */
+export const LIMITS = { headline: 60, body: 90, button: 20 } as const;
+
 export type CampaignInput = Pick<Campaign, "brand" | "headline" | "body" | "button" | "link" | "image" | "audience" | "ends_at">;
 
 const https = (v: string) => {
@@ -28,9 +33,9 @@ export function parseCampaign(form: { get(name: string): FormDataEntryValue | nu
   const s = (k: string) => String(form.get(k) ?? "").trim();
   const brand = s("brand"), headline = s("headline"), body = s("body"), button = s("button"), link = s("link"), image = s("image"), ends = s("ends");
   if (!brand || brand.length > 40) return { ok: false, error: "Brand: 1 to 40 characters." };
-  if (!headline || headline.length > 120) return { ok: false, error: "Headline: 1 to 120 characters." };
-  if (body.length > 240) return { ok: false, error: "Text: up to 240 characters." };
-  if (!button || button.length > 40) return { ok: false, error: "Button: 1 to 40 characters." };
+  if (!headline || headline.length > LIMITS.headline) return { ok: false, error: `Headline: 1 to ${LIMITS.headline} characters.` };
+  if (body.length > LIMITS.body) return { ok: false, error: `Text: up to ${LIMITS.body} characters.` };
+  if (!button || button.length > LIMITS.button) return { ok: false, error: `Button: 1 to ${LIMITS.button} characters.` };
   if (!https(link) || link.length > 500) return { ok: false, error: "Link must start with https://" };
   if (!https(image) || image.length > 500) return { ok: false, error: "Image: an https:// link to a picture (a product shot works best)." };
   let ends_at: string | null = null;

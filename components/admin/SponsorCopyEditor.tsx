@@ -18,14 +18,14 @@ function Preview({ line, planet, abroad }: { line: (key: string) => string; plan
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={product.image} alt="" style={{ maxHeight: 120, maxWidth: "100%", objectFit: "contain" }} />
       </div>
-      <div style={{ padding: 16, minWidth: 0 }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", fontSize: 11, color: "#a3a09a" }}>
+      <div style={{ padding: 16, minWidth: 0, flex: 1 }}>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 11, color: "#a3a09a" }}>
           <span style={{ border: "1px solid #444", borderRadius: 999, padding: "1px 8px", textTransform: "uppercase", letterSpacing: "0.08em" }}>Sponsored</span>
-          {line("colourTitle")} · {SPONSOR.name}
+          <span style={{ flex: 1 }}>{SPONSOR.name}</span>
+          <span aria-hidden style={{ fontSize: 16 }}>⋯</span>
         </div>
-        <p style={{ marginTop: 8, fontSize: 15 }}>{line(`day.${planet}`)}</p>
-        <p style={{ marginTop: 4, fontSize: 13, color: "#a3a09a" }}>{fill(line("product"), { name: product.name, roast: product.roast.toLowerCase() })}</p>
-        <p style={{ marginTop: 4, fontSize: 12, color: "#a3a09a" }}>{fill(line(abroad ? "offerAbroad" : "offer"), { price: product.price, code: SPONSOR.code })}</p>
+        <p style={{ marginTop: 8, fontSize: 15 }}>{product.name} · {product.price}</p>
+        <p style={{ marginTop: 2, fontSize: 13, color: "#a3a09a" }}>{fill(line(abroad ? "offerAbroad" : "offer"), { price: product.price, code: SPONSOR.code })}</p>
         <span style={{ display: "inline-block", marginTop: 12, background: "#f4f1ea", color: "#111", borderRadius: 999, padding: "10px 16px", fontSize: 14 }}>{fill(line("shop"), { name: product.name })} →</span>
       </div>
     </div>

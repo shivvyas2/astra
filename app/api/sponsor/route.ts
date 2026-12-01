@@ -36,19 +36,13 @@ function asProduct(c: Extract<SponsorCard, { kind: "campaign" }>) {
 
 function wordsFor(card: SponsorCard, { t, f }: I18n, copy: Copy) {
   const s = withCopy(t.sponsor, copy);
-  const common = { label: s.label, hide: s.hide, hidden: s.hidden, why: s.why, whyText: f(s.whyText, { brand: card.brand }) };
+  const common = { label: s.label, more: s.more, hide: s.hide, hidden: s.hidden, why: s.why, whyText: f(s.whyText, { brand: card.brand }) };
   if (card.kind === "credit") return { ...common, title: f(s.credit, { brand: card.brand }) };
   if (card.kind === "campaign") return { ...common, title: card.brand, day: card.headline, product: card.body ?? undefined, shop: card.button };
   if (card.kind === "ask") {
     return { ...common, title: f(card.clicked ? s.askClicked : s.askSeen, { brand: card.brand }), useful: s.useful, fine: s.fine, annoying: s.annoying, thanks: s.thanks, quiet: s.quiet };
   }
+  // Three short lines: who, what it costs, the one thing worth knowing.
   const p = card.product;
-  return {
-    ...common,
-    title: `${s.colourTitle} · ${card.brand}`,
-    day: s.day[card.planet as keyof typeof s.day],
-    product: f(s.productLine, { name: p.name, roast: p.roast.toLowerCase() }),
-    offer: f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code }),
-    shop: f(s.shop, { name: p.name }),
-  };
+  return { ...common, title: card.brand, day: `${p.name} · ${p.price}`, product: f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code }), shop: f(s.shop, { name: p.name }) };
 }

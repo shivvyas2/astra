@@ -4,15 +4,15 @@ import { useI18n } from "@/lib/i18n/client";
 import type { Placement, SponsorCard as Card } from "@/lib/sponsor/brand";
 
 type Rating = "useful" | "fine" | "annoying";
-/** A card sent from the dashboard arrives as a product card with its words. */
-type Wire = Card | { kind: "product"; campaign: true; brand: string; url: string; product: { id: string; image: string } };
-type Words = { title?: string; day?: string; product?: string; offer?: string; shop?: string };
+/** A card sent from the dashboard arrives as a product card too; either way the words come with it. */
+type Wire = Exclude<Card, { kind: "campaign" }> | { kind: "product"; campaign: true; brand: string; url: string; product: { id: string; image: string } };
+type Words = { title?: string; day?: string; product?: string; shop?: string };
 
 /**
  * The sponsor that keeps Astrya free: a product card where they deliver, a
  * thank-you line everywhere else, and once in a while a question in its place.
  * The words come from the server with the card, so wording changed in
- * /admin/sponsor shows here too; the dictionary is only the fallback.
+ * /admin/sponsor shows here too.
  * Always labelled. Asked for only once it is on screen, so nothing is counted
  * that nobody saw.
  */
@@ -24,6 +24,7 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
   const [words, setWords] = useState<Words | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [why, setWhy] = useState(false);
+  const [more, setMore] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
@@ -78,73 +79,46 @@ export function SponsorCard({ placement, signedIn = true, className = "" }: { pl
         </div>
       </div>
     );
-  } else if (card?.kind === "product" && "campaign" in card) {
+  } else if (card?.kind === "product") {
+    // Who, what, one line worth knowing, one button. The rest waits behind the dots.
+    const link = "min-h-[44px] text-xs text-muted underline underline-offset-2 hover:text-fg";
     body = (
       <div className="brut-card overflow-hidden">
         <div className="flex items-stretch">
-          <div className="flex w-32 shrink-0 items-center justify-center bg-[#f6f1e8] p-2 sm:w-40" aria-hidden>
+          <div className="flex w-24 shrink-0 items-center justify-center bg-[#f6f1e8] p-2 sm:w-32" aria-hidden>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={card.product.image} alt="" className="max-h-32 w-auto object-contain" loading="lazy" />
+            <img src={card.product.image} alt="" className="max-h-24 w-auto object-contain" loading="lazy" />
           </div>
-          <div className="min-w-0 flex-1 p-4">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1 py-3 pl-4 pr-2">
+            <div className="flex items-center gap-2">
               {tag}
-              <span className="text-xs text-muted">{card.brand}</span>
+              <span className="min-w-0 flex-1 truncate text-xs text-muted">{card.brand}</span>
+              <button type="button" onClick={() => setMore((m) => !m)} aria-expanded={more} aria-label={s.more} className="-my-2 flex h-11 w-11 shrink-0 items-center justify-center text-lg leading-none text-muted hover:text-fg">
+                <span aria-hidden>⋯</span>
+              </button>
             </div>
-            <p className="mt-2 text-[15px]">{words?.day}</p>
-            {words?.product && <p className="mt-1 text-sm text-muted">{words.product}</p>}
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="mt-1 flex flex-wrap items-end justify-between gap-x-4 gap-y-2 pr-2">
+              <div className="min-w-0">
+                <p className="text-[15px]">{words?.day}</p>
+                {words?.product && <p className="mt-0.5 text-sm text-muted">{words.product}</p>}
+              </div>
               <a href={go(card.product.id)} target="_blank" rel="sponsored noopener" className="brut-btn brut-btn-primary brut-btn-arrow min-h-[44px] px-4 text-sm">
                 {words?.shop}
               </a>
-              {signedIn && (
-                <button type="button" onClick={() => void send({ hide: true }, s.hidden)} className="min-h-[44px] text-xs text-muted underline underline-offset-2 hover:text-fg">
-                  {s.hide}
+            </div>
+            {more && (
+              <div className="mt-1 flex flex-wrap items-center gap-x-4">
+                {signedIn && (
+                  <button type="button" onClick={() => void send({ hide: true }, s.hidden)} className={link}>
+                    {s.hide}
+                  </button>
+                )}
+                <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className={link}>
+                  {s.why}
                 </button>
-              )}
-              <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className="min-h-[44px] text-xs text-muted underline underline-offset-2 hover:text-fg">
-                {s.why}
-              </button>
-            </div>
-            {why && <p className="mt-2 text-xs text-muted">{f(s.whyText, { brand: card.brand })}</p>}
-          </div>
-        </div>
-      </div>
-    );
-  } else if (card?.kind === "product") {
-    const p = card.product;
-    body = (
-      <div className="brut-card overflow-hidden">
-        <div className="flex items-stretch">
-          <div className="flex w-32 shrink-0 items-center justify-center bg-[#f6f1e8] sm:w-40" aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.image} alt="" className="h-28 w-auto object-contain drop-shadow-[0_12px_10px_rgba(36,24,15,0.25)] sm:h-32" loading="lazy" />
-          </div>
-          <div className="min-w-0 flex-1 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-              {tag}
-              <span className="text-xs text-muted">{words?.title ?? `${s.colourTitle} · ${card.brand}`}</span>
-            </div>
-            <p className="mt-2 text-[15px]">{words?.day ?? s.day[card.planet as keyof typeof s.day]}</p>
-            <p className="mt-1 text-sm text-muted">
-              <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle ring-1 ring-line" style={{ background: p.swatch }} aria-hidden />
-              {words?.product ?? `${p.name}, ${p.roast.toLowerCase()} Pilates grip socks`}
-            </p>
-            <p className="mt-1 text-xs text-muted">{words?.offer ?? f(card.shipsHere ? s.offer : s.offerAbroad, { price: p.price, code: card.code })}</p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <a href={go(p.id)} target="_blank" rel="sponsored noopener" className="brut-btn brut-btn-primary brut-btn-arrow min-h-[44px] px-4 text-sm">
-                {words?.shop ?? f(s.shop, { name: p.name })}
-              </a>
-              {signedIn && (
-                <button type="button" onClick={() => void send({ hide: true }, s.hidden)} className="min-h-[44px] text-xs text-muted underline underline-offset-2 hover:text-fg">
-                  {s.hide}
-                </button>
-              )}
-              <button type="button" onClick={() => setWhy((w) => !w)} aria-expanded={why} className="min-h-[44px] text-xs text-muted underline underline-offset-2 hover:text-fg">
-                {s.why}
-              </button>
-            </div>
-            {why && <p className="mt-2 text-xs text-muted">{f(s.whyText, { brand: card.brand })}</p>}
+              </div>
+            )}
+            {more && why && <p className="pb-1 pr-2 text-xs text-muted">{f(s.whyText, { brand: card.brand })}</p>}
           </div>
         </div>
       </div>

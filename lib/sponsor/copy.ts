@@ -9,10 +9,6 @@ import { isLocale, type Locale } from "@/lib/i18n/config";
  */
 export const PLANETS = ["Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Sun"] as const;
 export type Planet = (typeof PLANETS)[number];
-const WEEKDAY: Record<Planet, string> = { Moon: "Monday", Mars: "Tuesday", Mercury: "Wednesday", Jupiter: "Thursday", Venus: "Friday", Saturn: "Saturday", Sun: "Sunday" };
-
-/** The product line has no entry in lib/i18n; this is what it has always said. */
-export const PRODUCT_LINE = "{name}, {roast} Pilates grip socks";
 
 export type CopyField = {
   key: string;
@@ -25,14 +21,12 @@ export type CopyField = {
   long?: boolean;
 };
 
+/** Only what the card shows: a button, one offer line, and the thank-you in Profile. Short on purpose. */
 export const COPY_FIELDS: readonly CopyField[] = [
   { key: "shop", label: "Button", hint: "What the button says.", max: 40, uses: ["name"] },
-  { key: "colourTitle", label: "Small title", hint: "Shown beside the brand, above the day's line.", max: 40, uses: [] },
-  { key: "product", label: "Product line", hint: "Names the sock under the day's line.", max: 120, uses: ["name", "roast"] },
-  { key: "offer", label: "Offer line, where the socks ship", hint: "Price and discount, for people in the US.", max: 160, uses: ["price", "code"], long: true },
-  { key: "offerAbroad", label: "Offer line, everywhere else", hint: "Says plainly that they ship only in the US.", max: 220, uses: ["price", "code"], long: true },
-  { key: "credit", label: "Thank-you line in Profile", hint: "The one-line credit, with no product.", max: 160, uses: ["brand"] },
-  ...PLANETS.map((p) => ({ key: `day.${p}`, label: `${WEEKDAY[p]} (${p})`, hint: `The line shown on ${WEEKDAY[p]}s.`, max: 120, uses: [] as readonly string[] })),
+  { key: "offer", label: "Offer line, where the socks ship", hint: "The one line under the product and price, for people in the US.", max: 60, uses: ["price", "code"] },
+  { key: "offerAbroad", label: "Offer line, everywhere else", hint: "Says plainly that they ship only in the US.", max: 60, uses: ["price", "code"] },
+  { key: "credit", label: "Thank-you line in Profile", hint: "The one-line credit, with no product.", max: 80, uses: ["brand"] },
 ];
 
 const FIELD = new Map(COPY_FIELDS.map((field) => [field.key, field]));
@@ -42,33 +36,20 @@ export const isCopyKey = (key: string) => FIELD.has(key);
 export type Copy = Record<string, string>;
 
 /** The part of the dictionary the card's words come from. */
-type SponsorWords = { shop: string; colourTitle: string; offer: string; offerAbroad: string; credit: string; day: Record<string, string> };
+type SponsorWords = { shop: string; offer: string; offerAbroad: string; credit: string };
 
 /** The built-in wording for every editable line, by key. */
 export function defaultsFor(s: SponsorWords): Copy {
-  const out: Copy = { shop: s.shop, colourTitle: s.colourTitle, product: PRODUCT_LINE, offer: s.offer, offerAbroad: s.offerAbroad, credit: s.credit };
-  for (const p of PLANETS) out[`day.${p}`] = s.day[p];
-  return out;
+  return { shop: s.shop, offer: s.offer, offerAbroad: s.offerAbroad, credit: s.credit };
 }
 
 /** The card's words with the admin's changes laid over them. Unknown keys and empty values are ignored. */
-export function withCopy<T extends SponsorWords>(s: T, copy: Copy): T & { productLine: string } {
+export function withCopy<T extends SponsorWords>(s: T, copy: Copy): T {
   const pick = (key: string, fallback: string) => {
     const value = copy[key];
     return typeof value === "string" && value.trim() ? value : fallback;
   };
-  const day: Record<string, string> = { ...s.day };
-  for (const p of PLANETS) day[p] = pick(`day.${p}`, s.day[p]);
-  return {
-    ...s,
-    shop: pick("shop", s.shop),
-    colourTitle: pick("colourTitle", s.colourTitle),
-    offer: pick("offer", s.offer),
-    offerAbroad: pick("offerAbroad", s.offerAbroad),
-    credit: pick("credit", s.credit),
-    day,
-    productLine: pick("product", PRODUCT_LINE),
-  };
+  return { ...s, shop: pick("shop", s.shop), offer: pick("offer", s.offer), offerAbroad: pick("offerAbroad", s.offerAbroad), credit: pick("credit", s.credit) };
 }
 
 export type CopyChange = { locale: Locale; set: Copy; clear: string[] };

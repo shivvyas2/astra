@@ -1,5 +1,11 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { SponsorCards } from "@/components/admin/SponsorCards";
+import { LIMITS, STAT_RANGES } from "@/lib/sponsor/campaign";
+import { SPONSOR } from "@/lib/sponsor/brand";
+import type { SponsorStats } from "@/lib/admin/types";
 import { AdminShell } from "@/components/AdminShell";
 import { deleteCampaign, goLive, saveCampaign, stopCampaign } from "@/app/admin/sponsor/actions";
 import { fmtInt } from "@/lib/admin/format";
@@ -8,7 +14,7 @@ import { SponsorCopyEditor } from "@/components/admin/SponsorCopyEditor";
 import type { Copy } from "@/lib/sponsor/copy";
 import type { Locale } from "@/lib/i18n/config";
 
-const FIELDS = { brand: "BeanSocks", headline: "", body: "", button: "Shop now", link: "https://shop.beansocks.co/discount/NEW10?redirect=/", image: "" };
+const FIELDS = { brand: "BeanSocks", headline: "", body: "", button: "Shop", link: "https://shop.beansocks.co/discount/NEW10?redirect=/", image: "" };
 
 /** The card as people will see it in the app (dark), before it goes out. */
 function Preview({ v }: { v: typeof FIELDS }) {
@@ -18,10 +24,11 @@ function Preview({ v }: { v: typeof FIELDS }) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {v.image ? <img src={v.image} alt="" style={{ maxHeight: 120, maxWidth: "100%", objectFit: "contain" }} /> : <span style={{ color: "#9a958c", fontSize: 12 }}>Image</span>}
       </div>
-      <div style={{ padding: 16, minWidth: 0 }}>
+      <div style={{ padding: 16, minWidth: 0, flex: 1 }}>
         <div style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 11, color: "#a3a09a" }}>
           <span style={{ border: "1px solid #444", borderRadius: 999, padding: "1px 8px", textTransform: "uppercase", letterSpacing: "0.08em" }}>Sponsored</span>
-          {v.brand}
+          <span style={{ flex: 1 }}>{v.brand}</span>
+          <span aria-hidden style={{ fontSize: 16 }}>⋯</span>
         </div>
         <p style={{ marginTop: 8, fontSize: 15 }}>{v.headline || "Headline"}</p>
         {v.body && <p style={{ marginTop: 4, fontSize: 13, color: "#a3a09a" }}>{v.body}</p>}
@@ -31,8 +38,12 @@ function Preview({ v }: { v: typeof FIELDS }) {
   );
 }
 
-export function SponsorAdminView({ rows, ready, status, copy, copyReady, defaults }: { rows: CampaignRow[]; ready: boolean; status: Record<string, string | undefined>; copy: Record<Locale, Copy>; copyReady: boolean; defaults: Record<Locale, Copy> }) {
+export function SponsorAdminView({ rows, ready, status, stats, copy, copyReady, defaults }: { rows: CampaignRow[]; ready: boolean; status: Record<string, string | undefined>; stats: SponsorStats; copy: Record<Locale, Copy>; copyReady: boolean; defaults: Record<Locale, Copy> }) {
   const [v, setV] = useState(FIELDS);
+  const router = useRouter();
+  const at = (ad: string, days: number) => `/admin/sponsor?ad=${encodeURIComponent(ad)}&days=${days}`;
+  const names: Record<string, string> = Object.fromEntries(rows.map((r) => [`c:${r.id}`, r.headline]));
+  const title = stats.ad === "all" ? "All ads" : stats.ad === "daily" ? `Daily ${SPONSOR.name} card` : `“${names[stats.ad]}”`;
   const live = rows.find((r) => r.live && (!r.ends_at || Date.parse(r.ends_at) > Date.now()));
   const field = (k: keyof typeof FIELDS, label: string, hint: string, max: number, long = false) => (
     <label className="block">
@@ -51,6 +62,26 @@ export function SponsorAdminView({ rows, ready, status, copy, copyReady, default
       {note && <p className="adm-note mb-4" role="status">{note}</p>}
       {!ready && <p className="adm-note mb-4">Run migration 0023 (sponsor_campaigns) first.</p>}
 
+      <SponsorCards s={stats} title={title} names={names}>
+        <div className="flex flex-wrap items-center gap-2">
+          <label>
+            <span className="sr-only">Ad</span>
+            <select className="adm-input" value={stats.ad} onChange={(e) => router.push(at(e.target.value, stats.days))}>
+              <option value="all">All ads</option>
+              <option value="daily">Daily {SPONSOR.name} card</option>
+              {rows.map((r) => (
+                <option key={r.id} value={`c:${r.id}`}>{r.headline}</option>
+              ))}
+            </select>
+          </label>
+          {STAT_RANGES.map((d) => (
+            <Link key={d} href={at(stats.ad, d)} className="adm-pill adm-pill--sm" aria-current={d === stats.days ? "page" : undefined}>
+              {d} days
+            </Link>
+          ))}
+        </div>
+      </SponsorCards>
+
       <section className="adm-card mb-4">
         <h2 className="adm-card-title">Now showing</h2>
         <p className="adm-muted mt-1 text-sm">
@@ -66,9 +97,9 @@ export function SponsorAdminView({ rows, ready, status, copy, copyReady, default
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           <form action={saveCampaign} className="space-y-3">
             {field("brand", "Brand", "BeanSocks", 40)}
-            {field("headline", "Headline", "New colour: The Milk, in ivory", 120)}
-            {field("body", "Text (optional)", "One or two short lines", 240, true)}
-            {field("button", "Button", "Shop now", 40)}
+            {field("headline", "Headline", "New colour: The Milk, in ivory", LIMITS.headline)}
+            {field("body", "One detail (optional)", "10% off this week", LIMITS.body)}
+            {field("button", "Button", "Shop", LIMITS.button)}
             {field("link", "Link (https://)", "https://shop.beansocks.co/products/…", 500)}
             {field("image", "Image link (https://, a product photo on a plain background)", "https://beansocksco.vercel.app/img/cutouts/milk.webp", 500)}
             <div className="grid grid-cols-2 gap-3">
@@ -118,6 +149,7 @@ export function SponsorAdminView({ rows, ready, status, copy, copyReady, default
                       <td className="text-center">{fmtInt(r.taps)}</td>
                       <td className="text-center">{r.viewers ? `${((r.taps / r.viewers) * 100).toFixed(1)}%` : "–"}</td>
                       <td className="text-right whitespace-nowrap">
+                        <Link href={at(`c:${r.id}`, stats.days)} className="adm-pill adm-pill--sm adm-pill--ghost mr-2">Stats</Link>
                         <form action={on ? stopCampaign : goLive} className="inline">
                           <input type="hidden" name="id" value={r.id} />
                           <button type="submit" className={`adm-pill adm-pill--sm ${on ? "adm-pill--ghost" : "adm-pill--dark"}`}>{on ? "Stop" : "Go live"}</button>

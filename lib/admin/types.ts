@@ -83,6 +83,8 @@ export type Pulse = {
 /** The sponsor card, for the web admin. */
 export type SponsorStats = {
   days: number;
+  /** "all", "daily", or "c:<id>" for a card sent from the dashboard. */
+  ad: string;
   views: number;
   viewers: number;
   clicks: number;
