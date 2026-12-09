@@ -602,7 +602,7 @@ struct SancharaSecureField: View {
                         .font(.scaled(size: 15, weight: .medium))
                         .foregroundStyle(Theme.muted)
                         .frame(width: 32, height: 32)
-                        .contentShape(Rectangle())
+                        .padding(6).contentShape(Rectangle()).padding(-6)
                 }
                 .accessibilityLabel(isRevealed ? L10n.string("Hide password") : L10n.string("Show password"))
             }
