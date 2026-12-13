@@ -23,7 +23,8 @@ export const env = {
   // Resend, for the "finish setting up" email (lib/auth/reminders.ts). Absent,
   // no reminders go out. Sign-in codes go through Supabase's own SMTP instead.
   resendApiKey: () => optional("RESEND_API_KEY"),
-  reminderFrom: () => optional("REMINDER_FROM") ?? "Astra <astra@shivvyas.com>",
+  // The same sender as the sign-in codes (Supabase SMTP settings).
+  reminderFrom: () => optional("REMINDER_FROM") ?? "Astra <noreply@shivvyas.com>",
 
   // APNs. Absent in local development, where pushes are skipped and alerts are
   // still written to the database.
