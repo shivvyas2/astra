@@ -13,6 +13,7 @@ import {
   isDisposableEmail,
   isExistingAccount,
   looksLikeEmail,
+  newPasswordProblem,
   PENDING_EMAIL,
   PENDING_PHONE,
   type PendingCode,
@@ -48,7 +49,9 @@ async function send(p: Pick<PendingCode, "to" | "purpose">): Promise<string | nu
         ? await supabase.auth.signInWithOtp({ phone: p.to })
         : p.purpose === "signUp"
           ? await supabase.auth.resend({ type: "signup", email: p.to, options: { emailRedirectTo: await callbackUrl() } })
-          : await supabase.auth.signInWithOtp({ email: p.to, options: { emailRedirectTo: await callbackUrl() } });
+          : p.purpose === "reset"
+            ? await supabase.auth.resetPasswordForEmail(p.to)
+            : await supabase.auth.signInWithOtp({ email: p.to, options: { emailRedirectTo: await callbackUrl() } });
     if (!error) return null;
     console.error("sign-in code not sent", p.purpose, error.code ?? error.name);
     return codeError(error.message, "sendFailed");
@@ -176,7 +179,7 @@ export async function verifyCode(prev: CodeState, formData: FormData): Promise<C
     const { error } =
       pending.purpose === "phone"
         ? await supabase.auth.verifyOtp({ phone: pending.to, token, type: "sms" })
-        : await supabase.auth.verifyOtp({ email: pending.to, token, type: pending.purpose === "signUp" ? "signup" : "email" });
+        : await supabase.auth.verifyOtp({ email: pending.to, token, type: OTP_TYPE[pending.purpose] });
     if (error) {
       // A server having a bad moment is not a wrong code, and costs no try.
       if (!error.status || error.status >= 500) return { ...keep, error: "verifyFailed" };
@@ -186,8 +189,11 @@ export async function verifyCode(prev: CodeState, formData: FormData): Promise<C
     return { ...keep, error: "verifyFailed" };
   }
   (await cookies()).delete(cookieFor(pending));
-  redirect("/app");
+  // A reset code signs them in; the new password is the next screen.
+  redirect(pending.purpose === "reset" ? "/new-password" : "/app");
 }
+
+const OTP_TYPE = { signIn: "email", signUp: "signup", reset: "recovery" } as const;
 
 /** Sends another code, once the wait is over. */
 export async function resendCode(prev: CodeState, formData: FormData): Promise<CodeState> {
@@ -202,6 +208,57 @@ export async function resendCode(prev: CodeState, formData: FormData): Promise<C
   const next = { ...pending, sentAt: Date.now(), resends: pending.resends + 1 };
   await remember(next);
   return { notice: "resent", sentAt: next.sentAt, resends: next.resends, tries: 0 };
+}
+
+// Forgot password: a code to the email, then /new-password. Whether an account
+// exists is never said: the same screen follows either way.
+export async function sendResetCode(formData: FormData) {
+  const email = String(formData.get("email") ?? "").trim();
+  if (!looksLikeEmail(email)) redirect("/forgot-password?error=emailInvalid");
+  await startReset(email, isBot(formData), "/forgot-password");
+}
+
+// Profile's "Change password": the same code, to the signed-in person's own email.
+export async function sendResetCodeForMe() {
+  const { data: { user } } = await (await createServerSupabase()).auth.getUser();
+  if (!user) redirect("/login");
+  if (!user.email) redirect("/app/profile?password=noEmail");
+  await startReset(user.email, false, "/app/profile");
+}
+
+async function startReset(email: string, bot: boolean, back: string): Promise<never> {
+  const sep = back.includes("?") ? "&" : "?";
+  const pending: PendingCode = { to: email, purpose: "reset", sentAt: Date.now(), resends: 0 };
+  if (!bot) {
+    const held = decodePending((await cookies()).get(PENDING_EMAIL)?.value);
+    if (held?.to === email && held.purpose === "reset" && codeTimers(held, Date.now()).resendIn > 0) redirect("/verify-email");
+    if ((await throttle("send", email)) > 0) redirect(`${back}${sep}error=rateLimit`);
+    const error = await send(pending);
+    if (error) redirect(`${back}${sep}error=${error}`);
+  }
+  await remember(pending);
+  redirect("/verify-email");
+}
+
+/** The new password, after a reset code (or from Profile). Needs a session. */
+export async function setNewPassword(formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  const again = String(formData.get("confirm") ?? "");
+  const back = (code: string) => redirect(`/new-password?error=${code}`);
+  const problem = newPasswordProblem(password, again);
+  if (problem) return back(problem);
+  const supabase = await createServerSupabase();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/forgot-password?error=codeGone");
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    const m = error.message.toLowerCase();
+    if (m.includes("different from the old")) return back("passwordSame");
+    if (m.includes("weak") || m.includes("pwned") || m.includes("known")) return back("passwordWeak");
+    console.error("password not changed", error.code ?? error.name);
+    return back("other");
+  }
+  redirect("/app/profile?password=changed");
 }
 
 export async function signOut() {

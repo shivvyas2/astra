@@ -1,11 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { clock, codeDigits, codeError, codeTimers, decodePending, encodePending, isDisposableEmail, isExistingAccount, looksLikeEmail, resendWait } from "./pendingCode";
+import { clock, codeDigits, codeError, codeTimers, decodePending, encodePending, isDisposableEmail, isExistingAccount, looksLikeEmail, newPasswordProblem, resendWait } from "./pendingCode";
 
 describe("the waiting code", () => {
   it("round-trips", () => {
     for (const p of [
       { to: "asha+astrya@example.co.in", purpose: "signIn", sentAt: 1_790_000_000_000, resends: 2 },
       { to: "a@b.co", purpose: "signUp", sentAt: 0, resends: 0 },
+      { to: "a@b.co", purpose: "reset", sentAt: 5, resends: 1 },
       { to: "+919876543210", purpose: "phone", sentAt: 1, resends: 0 },
     ] as const) expect(decodePending(encodePending(p))).toEqual(p);
   });
@@ -58,4 +59,12 @@ it("reduces Supabase's words to ours", () => {
   expect(codeError("fetch failed")).toBe("sendFailed");
   expect(codeError("Unsupported phone provider")).toBe("phoneUnavailable");
   expect(codeError("weird")).toBe("other");
+});
+
+describe("newPasswordProblem", () => {
+  it("wants 8 characters, typed the same twice", () => {
+    expect(newPasswordProblem("short", "short")).toBe("passwordShort");
+    expect(newPasswordProblem("long enough", "long enougH")).toBe("passwordMismatch");
+    expect(newPasswordProblem("long enough", "long enough")).toBeNull();
+  });
 });

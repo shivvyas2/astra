@@ -6,7 +6,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isAdminUser, requireAdmin } from "@/lib/admin/guard";
 import { parseLimit, saveLimits, saveUserLimits } from "@/lib/admin/limits";
 import { grantPlus, isGrantDuration, revokePlus } from "@/lib/admin/plus";
-import { reminderEmail, runSignupReminders, sendWithResend } from "@/lib/auth/reminders";
+import { reminderEmail, resetInviteEmail, runSignupReminders, sendWithResend } from "@/lib/auth/reminders";
 
 // Generate a one-time login link for a user (impersonate for testing) WITHOUT
 // their password. Open it in a private window to sign in as that user.
@@ -25,16 +25,16 @@ export async function generateLoginLink(formData: FormData) {
   redirect(`/admin/users/${userId}?login_link=${encodeURIComponent(link)}`);
 }
 
-// Admin-triggered password reset: sends the user a reset email (via Resend SMTP).
-// We never see or store the password itself — this is the correct, secure flow.
+// Admin-triggered password reset: emails them a link to /forgot-password,
+// where they ask for a code in their own browser and choose a new password.
+// A code sent from here could not be used: the code screen needs a cookie only
+// their browser holds. We never see or store the password itself.
 export async function sendPasswordReset(formData: FormData) {
   await requireAdmin();
   const email = String(formData.get("email"));
   const userId = String(formData.get("user_id"));
-  const supabase = await createServerSupabase();
-  const origin = (await headers()).get("origin") ?? "";
-  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/login` });
-  redirect(`/admin/users/${userId}?reset=1`);
+  const why = await sendWithResend(email, resetInviteEmail());
+  redirect(`/admin/users/${userId}?${why ? `setup=${why === "no key" ? "nokey" : "failed"}` : "reset=1"}`);
 }
 
 export async function adminSignIn(formData: FormData) {

@@ -27,6 +27,10 @@ export function authErrorMessage(i: I18n, raw: string): string {
   if (raw === "sendBusy") return e.sendBusy;
   if (raw === "sendFailed") return e.sendFailed;
   if (raw === "verifyFailed") return e.verifyFailed;
+  if (raw === "passwordShort") return e.passwordShort;
+  if (raw === "passwordMismatch") return e.passwordMismatch;
+  if (raw === "passwordSame") return e.passwordSame;
+  if (raw === "passwordWeak") return e.passwordWeak;
   const m = raw.toLowerCase();
   if (m.includes("rate limit") || m.includes("too many")) return i.locale === "en" ? raw : e.rateLimit;
   if (m.includes("password should be")) return i.locale === "en" ? raw : e.weakPassword;

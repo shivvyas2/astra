@@ -40,91 +40,77 @@ export async function AuthForm({
   const link = (href: string) => (s: string) => (
     <Link href={href} className="underline underline-offset-2 hover:text-fg">{s}</Link>
   );
+  const small = "inline-flex min-h-[44px] items-center text-sm text-muted underline underline-offset-4 hover:text-fg";
   return (
     <div className="w-full max-w-sm">
-      <div>
-        <p className="screen-eyebrow">{t.auth.eyebrow}</p>
-        <h1 className="headline headline-arrow mt-3 text-4xl sm:text-5xl">{title}</h1>
-        {(phone ? t.auth.phoneSubtitle : subtitle) && (
-          <p className="mt-3 text-[15px] leading-relaxed text-muted">{phone ? t.auth.phoneSubtitle : subtitle}</p>
-        )}
-        {error && <Notice className="mt-5">{error}</Notice>}
-        {phoneAction && (
-          // Plain links, so the switch works without JavaScript.
-          <div className="mt-8 flex items-center gap-3" role="group" aria-label={t.auth.methodEmail + " / " + t.auth.methodPhone}>
-            <span className="h-px flex-1 bg-rule" aria-hidden />
-            <nav className="inline-flex rounded-full border border-line p-[3px]">
-              {(["email", "phone"] as const).map((m) => (
-                <Link
-                  key={m}
-                  href={m === "phone" ? `${path}?method=phone` : path}
-                  aria-current={m === method ? "true" : undefined}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
-                    m === method ? "bg-fg text-ink" : "text-muted hover:text-fg"
-                  }`}
-                >
-                  {m === "phone" ? t.auth.methodPhone : t.auth.methodEmail}
-                </Link>
-              ))}
-            </nav>
-            <span className="h-px flex-1 bg-rule" aria-hidden />
-          </div>
-        )}
-        {phone ? (
-          <form className="mt-6 space-y-6">
-            <input type="hidden" name="from" value={from ?? "login"} />
-            <Honeypot />
-            <label className="block">
-              <span className="eyebrow block">{t.auth.phone}</span>
-              <span className="phone-row">
-                <select name="country" defaultValue={country} aria-label={t.auth.country} className="brut-field w-[5.75rem] shrink-0 pr-1">
-                  {PHONE_COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.flag} {c.dial}
-                    </option>
-                  ))}
-                </select>
-                <span className="h-5 w-px bg-line" aria-hidden />
-                <input
-                  name="phone"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  required
-                  placeholder={t.auth.phonePlaceholder}
-                  className="brut-field"
-                />
-              </span>
-              <span className="mt-2 block text-xs text-muted">{t.auth.phoneHint}</span>
-            </label>
-            <button formAction={phoneAction} className="brut-btn brut-btn-primary brut-btn-arrow mt-2 min-h-[54px] w-full">
-              {t.auth.textMeCode}
-            </button>
-          </form>
-        ) : (
-          <form className={`${phoneAction ? "mt-6" : "mt-8"} space-y-6`}>
-            <input type="hidden" name="from" value={from ?? "login"} />
-            <Honeypot />
-            <label className="block">
-              <span className="eyebrow block">{t.auth.email}</span>
-              <input name="email" type="email" required placeholder={t.auth.emailPlaceholder} className="brut-field" />
-            </label>
-            <label className="block">
-              <span className="eyebrow block">{t.auth.password}</span>
-              <input name="password" type="password" placeholder={t.auth.passwordPlaceholder} className="brut-field" />
-            </label>
-            <button formAction={primaryAction} className="brut-btn brut-btn-primary brut-btn-arrow mt-2 min-h-[54px] w-full">{primaryLabel}</button>
+      <h1 className="headline text-4xl sm:text-5xl">{title}</h1>
+      {(phone ? t.auth.phoneSubtitle : subtitle) && (
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">{phone ? t.auth.phoneSubtitle : subtitle}</p>
+      )}
+      {error && <Notice className="mt-5">{error}</Notice>}
+      {phone ? (
+        <form className="mt-8 space-y-5">
+          <input type="hidden" name="from" value={from ?? "login"} />
+          <Honeypot />
+          <label className="block">
+            <span className="eyebrow block">{t.auth.phone}</span>
+            <span className="phone-row">
+              <select name="country" defaultValue={country} aria-label={t.auth.country} className="brut-field w-[5.75rem] shrink-0 pr-1">
+                {PHONE_COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.flag} {c.dial}
+                  </option>
+                ))}
+              </select>
+              <span className="h-5 w-px bg-line" aria-hidden />
+              <input
+                name="phone"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                required
+                placeholder={t.auth.phonePlaceholder}
+                className="brut-field"
+              />
+            </span>
+          </label>
+          <button formAction={phoneAction} className="brut-btn brut-btn-primary min-h-[54px] w-full">
+            {t.auth.textMeCode}
+          </button>
+          {/* Plain links, so the switch works without JavaScript. */}
+          <Link href={path} className={small}>{t.auth.useEmail}</Link>
+        </form>
+      ) : (
+        <form className="mt-8 space-y-5">
+          <input type="hidden" name="from" value={from ?? "login"} />
+          <Honeypot />
+          <label className="block">
+            <span className="eyebrow block">{t.auth.email}</span>
+            <input name="email" type="email" autoComplete="email" required placeholder={t.auth.emailPlaceholder} className="brut-field" />
+          </label>
+          <label className="block">
+            <span className="eyebrow block">{t.auth.password}</span>
+            <input
+              name="password"
+              type="password"
+              autoComplete={from === "signup" ? "new-password" : "current-password"}
+              placeholder={t.auth.passwordPlaceholder}
+              className="brut-field"
+            />
+          </label>
+          <button formAction={primaryAction} className="brut-btn brut-btn-primary min-h-[54px] w-full">{primaryLabel}</button>
+          <div className="-mt-1 flex flex-wrap items-center justify-between gap-x-4">
+            <Link href="/forgot-password" className={small}>{t.auth.forgotPassword}</Link>
             {codeAction && (
-              <button formAction={codeAction} className="brut-btn brut-btn-secondary min-h-[48px] w-full text-sm">
-                {t.auth.emailMeCode}
-              </button>
+              <button formAction={codeAction} className={small}>{t.auth.emailMeCode}</button>
             )}
-          </form>
-        )}
-      </div>
-      <div className="mt-10 border-t border-rule pt-4 text-xs text-muted">
+            {phoneAction && <Link href={`${path}?method=phone`} className={small}>{t.auth.usePhone}</Link>}
+          </div>
+        </form>
+      )}
+      <div className="mt-8 text-xs leading-relaxed text-muted">
         <p>{rich(t.auth.agree, { terms: link(TERMS_PATH), privacy: link(PRIVACY_PATH) })}</p>
-        <p className="mt-2">{footer}</p>
+        <p className="mt-1">{footer}</p>
       </div>
     </div>
   );

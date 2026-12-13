@@ -113,8 +113,8 @@ export function CodeScreen({
 
   return (
     <div className="w-full max-w-sm">
-      <p className="screen-eyebrow">{purpose === "phone" ? a.verifyEyebrow : purpose === "signUp" ? a.checkEyebrow : a.emailCodeEyebrow}</p>
-      <h1 className="headline headline-arrow mt-3 text-4xl sm:text-5xl">{purpose === "signUp" ? a.checkTitle : a.verifyTitle}</h1>
+      <p className="screen-eyebrow">{purpose === "phone" ? a.verifyEyebrow : purpose === "signUp" ? a.checkEyebrow : purpose === "reset" ? a.resetEyebrow : a.emailCodeEyebrow}</p>
+      <h1 className="headline headline-arrow mt-3 text-4xl sm:text-5xl">{purpose === "signUp" ? a.checkTitle : purpose === "reset" ? a.resetCodeTitle : a.verifyTitle}</h1>
       <p className="mt-3 text-[15px] leading-relaxed text-muted">
         {rich(f(purpose === "phone" ? a.verifyBody : a.emailCodeBody, { phone: to, email: to }), {
           b: (s) => <span className="break-words font-semibold text-fg">{s}</span>,
@@ -207,7 +207,7 @@ export function CodeScreen({
       )}
 
       <p className="mt-6 text-sm text-muted">
-        <Link href={channel === "email" ? "/login" : "/login?method=phone"} className="inline-flex min-h-[44px] items-center font-semibold text-fg underline underline-offset-4">
+        <Link href={purpose === "reset" ? "/forgot-password" : channel === "email" ? "/login" : "/login?method=phone"} className="inline-flex min-h-[44px] items-center font-semibold text-fg underline underline-offset-4">
           {channel === "email" ? a.differentEmail : a.differentNumber}
         </Link>
       </p>

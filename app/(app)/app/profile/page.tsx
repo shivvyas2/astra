@@ -13,13 +13,18 @@ import { ChartNamesPicker } from "@/components/ChartNamesPicker";
 import { SponsorCard } from "@/components/SponsorCard";
 import { loadReadingLanguage } from "@/lib/astrology/language";
 import { getI18n } from "@/lib/i18n/server";
+import { authErrorMessage } from "@/lib/i18n/errors";
+import { Notice } from "@/components/Notice";
+import { sendResetCodeForMe } from "@/app/(auth)/actions";
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ password?: string; error?: string }> }) {
+  const sp = await searchParams;
   const p = await getBirthProfile();
   if (!p) redirect("/app/intake");
   // None of these throw: no table yet, or a failed read, is an empty list.
   const db = await createServerSupabase();
-  const { t } = await getI18n();
+  const i18n = await getI18n();
+  const { t } = i18n;
   const [{ facts }, { memories }, { predictions }, language] = await Promise.all([
     loadFacts(db, 100),
     loadMemories(db, 50),
@@ -43,6 +48,14 @@ export default async function ProfilePage() {
           </a>
           <LanguagePicker initial={language} />
           <ChartNamesPicker />
+          <form action={sendResetCodeForMe} className="mt-6 border-t border-rule pt-5">
+            <p className="eyebrow">{t.profile.passwordTitle}</p>
+            {sp.password === "changed" && <Notice tone="info" className="mt-3">{t.profile.passwordChanged}</Notice>}
+            {sp.password === "noEmail" && <Notice className="mt-3">{t.profile.passwordNoEmail}</Notice>}
+            {sp.error && <Notice className="mt-3">{authErrorMessage(i18n, sp.error)}</Notice>}
+            <p className="mt-2 text-sm text-muted">{t.profile.passwordBody}</p>
+            <button className="brut-btn brut-btn-secondary mt-3 px-4 py-2.5 text-sm">{t.profile.changePassword}</button>
+          </form>
         </div>
         <div className="brut-card p-5 sm:p-6">
           <IntakeForm

@@ -9,8 +9,11 @@
 export type PendingCode = {
   /** The email address, or the number in E.164. */
   to: string;
-  /** signIn: in place of a password. signUp: confirms a new account's email. phone: texted. */
-  purpose: "signIn" | "signUp" | "phone";
+  /**
+   * signIn: in place of a password. signUp: confirms a new account's email.
+   * reset: proves the email before a new password is set. phone: texted.
+   */
+  purpose: "signIn" | "signUp" | "reset" | "phone";
   /** Milliseconds since 1970; 0 when not known. */
   sentAt: number;
   /** Sent again this many times. */
@@ -53,7 +56,7 @@ export function encodePending(p: PendingCode): string {
 }
 
 export function decodePending(raw: string | undefined): PendingCode | null {
-  const m = raw?.match(/^(signIn|signUp|phone):(\d{1,15}):(\d{1,3}):(.+)$/);
+  const m = raw?.match(/^(signIn|signUp|reset|phone):(\d{1,15}):(\d{1,3}):(.+)$/);
   if (!m) return null;
   const [, purpose, sentAt, resends, to] = m;
   if (purpose === "phone" ? !/^\+\d{8,15}$/.test(to) : !looksLikeEmail(to)) return null;
@@ -101,4 +104,12 @@ export function codeError(message: string, fallback = "other"): string {
   if (m.includes("invalid")) return "codeInvalid";
   if (m.includes("fetch") || m.includes("network") || m.includes("timeout") || m.includes("error sending")) return "sendFailed";
   return fallback;
+}
+
+/** At least 8 characters and the same twice. Null when it will do. */
+export const MIN_PASSWORD = 8;
+export function newPasswordProblem(password: string, again: string): "passwordShort" | "passwordMismatch" | null {
+  if (password.length < MIN_PASSWORD) return "passwordShort";
+  if (password !== again) return "passwordMismatch";
+  return null;
 }
