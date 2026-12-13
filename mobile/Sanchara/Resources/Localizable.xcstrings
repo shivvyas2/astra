@@ -13125,6 +13125,230 @@
           }
         }
       }
+    },
+    "Forgot password?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પાસવર્ડ ભૂલી ગયા?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पासवर्ड भूल गए?"
+          }
+        }
+      }
+    },
+    "Email me a code instead": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તેના બદલે મને કોડ ઇમેઇલ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसके बजाय मुझे कोड ईमेल करें"
+          }
+        }
+      }
+    },
+    "Reset password": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પાસવર્ડ રીસેટ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पासवर्ड रीसेट"
+          }
+        }
+      }
+    },
+    "Password saved": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પાસવર્ડ સેવ થઈ ગયો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पासवर्ड सेव हो गया"
+          }
+        }
+      }
+    },
+    "Choose a new password": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નવો પાસવર્ડ પસંદ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नया पासवर्ड चुनें"
+          }
+        }
+      }
+    },
+    "Use it next time you sign in.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આગલી વખતે સાઇન ઇન કરો ત્યારે તેનો ઉપયોગ કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगली बार साइन इन करते समय इसका इस्तेमाल करें।"
+          }
+        }
+      }
+    },
+    "New password": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નવો પાસવર્ડ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नया पासवर्ड"
+          }
+        }
+      }
+    },
+    "Type it again": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ફરી લખો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से लिखें"
+          }
+        }
+      }
+    },
+    "Save password": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પાસવર્ડ સેવ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पासवर्ड सेव करें"
+          }
+        }
+      }
+    },
+    "Change password": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પાસવર્ડ બદલો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पासवर्ड बदलें"
+          }
+        }
+      }
+    },
+    "Use at least %lld characters.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ઓછામાં ઓછા %lld અક્ષર રાખો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कम से कम %lld अक्षर रखें।"
+          }
+        }
+      }
+    },
+    "The two passwords don't match.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "બંને પાસવર્ડ સરખા નથી."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दोनों पासवर्ड एक जैसे नहीं हैं।"
+          }
+        }
+      }
+    },
+    "That's your current password. Choose a different one.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ તમારો હાલનો પાસવર્ડ છે. બીજો પસંદ કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह आपका मौजूदा पासवर्ड है। कोई दूसरा चुनें।"
+          }
+        }
+      }
+    },
+    "That password is too easy to guess. Try a longer one.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ પાસવર્ડ સહેલાઈથી અનુમાન કરી શકાય છે. લાંબો પાસવર્ડ અજમાવો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह पासवर्ड आसानी से अंदाज़ा लगाया जा सकता है। कोई लंबा पासवर्ड आज़माएं।"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -15,7 +15,11 @@ struct RootView: View {
             case .awaitingCode(let destination):
                 VerifyCodeView(destination: destination)
             case .signedIn:
-                SignedInView()
+                if auth.mustChooseNewPassword {
+                    NewPasswordView(canSkip: true)
+                } else {
+                    SignedInView()
+                }
             }
         }
         // Every `Text("…")` below looks its words up in this locale, so the

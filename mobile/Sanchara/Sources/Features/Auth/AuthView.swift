@@ -135,12 +135,10 @@ struct AuthView: View {
                     .padding(.top, 32)
 
                     if method == .email {
-                        Button(codeLabel) {
-                            focus = nil
-                            Task { await auth.sendEmailCode(email: email) }
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 16) { quietLinks }
+                            VStack(alignment: .leading, spacing: 0) { quietLinks }
                         }
-                        .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
-                        .frame(minHeight: 44)
                         .padding(.top, 12)
                     }
 
@@ -305,7 +303,25 @@ struct AuthView: View {
     }
 
     private var codeLabel: String {
-        mode == .signUp ? L10n.string("Or sign up with an email code") : L10n.string("Forgot password? Email me a code")
+        mode == .signUp ? L10n.string("Or sign up with an email code") : L10n.string("Email me a code instead")
+    }
+
+    /// Under the form: a reset when signing in, and a code in place of a password.
+    @ViewBuilder private var quietLinks: some View {
+        if mode == .signIn {
+            Button(L10n.string("Forgot password?")) {
+                focus = nil
+                Task { await auth.sendResetCode(email: email) }
+            }
+            .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
+            .frame(minHeight: 44)
+        }
+        Button(codeLabel) {
+            focus = nil
+            Task { await auth.sendEmailCode(email: email) }
+        }
+        .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
+        .frame(minHeight: 44)
     }
 
     private var modePicker: some View {
@@ -541,6 +557,7 @@ struct VerifyCodeView: View {
         case .phone: L10n.string("Check your messages")
         case .email(_, .signIn): L10n.string("Check your email")
         case .email(_, .confirmSignUp): L10n.string("Confirm your email")
+        case .email(_, .resetPassword): L10n.string("Reset password")
         }
     }
 

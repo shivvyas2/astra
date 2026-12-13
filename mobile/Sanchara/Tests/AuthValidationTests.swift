@@ -45,4 +45,16 @@ final class AuthValidationTests: XCTestCase {
         XCTAssertFalse(AuthStore.isExistingAccount(identities: 1))
         XCTAssertFalse(AuthStore.isExistingAccount(identities: nil))
     }
+
+    func testNewPasswordWantsEightCharactersTypedTwice() {
+        XCTAssertNotNil(AuthStore.newPasswordProblem("short", again: "short"))
+        XCTAssertNotNil(AuthStore.newPasswordProblem("long enough", again: "long enougH"))
+        XCTAssertNil(AuthStore.newPasswordProblem("long enough", again: "long enough"))
+    }
+
+    func testResetCodeIsCheckedAsRecovery() {
+        XCTAssertEqual(AuthStore.CodePurpose.resetPassword.otpType, .recovery)
+        XCTAssertEqual(AuthStore.CodePurpose.signIn.otpType, .email)
+        XCTAssertEqual(AuthStore.CodePurpose.confirmSignUp.otpType, .signup)
+    }
 }

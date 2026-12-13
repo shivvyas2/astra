@@ -31,12 +31,22 @@ final class AuthStore {
         case signIn
         /// Confirming the address on an account created with a password.
         case confirmSignUp
+        /// Forgot password: proves the address, then a new password is chosen.
+        case resetPassword
 
-        var otpType: EmailOTPType { self == .signIn ? .email : .signup }
+        var otpType: EmailOTPType {
+            switch self {
+            case .signIn: .email
+            case .confirmSignUp: .signup
+            case .resetPassword: .recovery
+            }
+        }
     }
 
     /// Supabase's default minimum. Stated up front rather than after a round trip.
     nonisolated static let minimumPasswordLength = 6
+    /// A new password after a reset, or from Profile: the website asks for 8 too.
+    nonisolated static let newPasswordLength = 8
     /// Supabase emails a six-digit code.
     nonisolated static let codeLength = 6
 
@@ -51,6 +61,8 @@ final class AuthStore {
     /// Set when sign-up finds an existing account, so the screen can switch to
     /// sign-in with the email already filled in.
     var shouldSwitchToSignIn = false
+    /// A reset code has signed them in; the next screen asks for the new password.
+    var mustChooseNewPassword = false
 
     func start() async {
         state = (try? await Supa.client.auth.session) != nil ? .signedIn : .signedOut
@@ -284,6 +296,61 @@ final class AuthStore {
         }
     }
 
+    // MARK: - Forgot password
+
+    /// Emails a six-digit reset code. Whether an account exists is never said:
+    /// the code screen follows either way.
+    func sendResetCode(email rawEmail: String) async {
+        let email = rawEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        clearMessages()
+        guard Self.emailLooksValid(email) else {
+            errorMessage = L10n.string("Enter your email first.")
+            return
+        }
+        guard !isAlreadyWaiting(for: .email(email, .resetPassword)) else { return }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            try await Supa.client.auth.resetPasswordForEmail(email)
+            awaitCode(.email(email, .resetPassword), sent: true)
+        } catch {
+            errorMessage = Self.codeProblem(error)
+        }
+    }
+
+    /// Why a new password will not do, or nil when it will.
+    nonisolated static func newPasswordProblem(_ password: String, again: String) -> String? {
+        if password.count < newPasswordLength { return L10n.string("Use at least \(newPasswordLength) characters.") }
+        if password != again { return L10n.string("The two passwords don't match.") }
+        return nil
+    }
+
+    /// Saves a new password for the signed-in account. True when it was saved.
+    func setNewPassword(_ password: String, again: String) async -> Bool {
+        clearMessages()
+        if let problem = Self.newPasswordProblem(password, again: again) {
+            errorMessage = problem
+            return false
+        }
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            try await Supa.client.auth.update(user: UserAttributes(password: password))
+            mustChooseNewPassword = false
+            return true
+        } catch {
+            let message = error.localizedDescription.lowercased()
+            if message.contains("different from the old") {
+                errorMessage = L10n.string("That's your current password. Choose a different one.")
+            } else if message.contains("weak") || message.contains("pwned") || message.contains("known") {
+                errorMessage = L10n.string("That password is too easy to guess. Try a longer one.")
+            } else {
+                errorMessage = Self.codeProblem(error)
+            }
+            return false
+        }
+    }
+
     // MARK: - Phone codes
 
     /// Sign-in and sign-up are one path by phone: Supabase creates the account
@@ -353,6 +420,7 @@ final class AuthStore {
             }
             Self.rememberSignedInBefore()
             pendingCode = nil
+            if case .email(_, .resetPassword) = destination { mustChooseNewPassword = true }
             state = .signedIn
             return true
         } catch {
@@ -384,6 +452,8 @@ final class AuthStore {
                     email: email,
                     redirectTo: AppConfig.apiBaseURL.appendingPathComponent("auth/callback")
                 )
+            case .email(let email, .resetPassword):
+                try await Supa.client.auth.resetPasswordForEmail(email)
             case .email(let email, .confirmSignUp):
                 try await Supa.client.auth.resend(
                     email: email,
@@ -408,6 +478,7 @@ final class AuthStore {
         // on showing them to whoever signs in next.
         ChartCache.shared.clear()
         pendingCode = nil
+        mustChooseNewPassword = false
         clearMessages()
         state = .signedOut
     }

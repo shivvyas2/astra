@@ -18,6 +18,7 @@ struct ProfileView: View {
     @State private var kundli: SharePayload?
     @State private var isPreparingKundli = false
     @State private var confirmDelete = false
+    @State private var changingPassword = false
     @State private var legalPage: LegalPage?
     /// Nil until the person picks a chip; the app then follows iOS's language.
     @AppStorage(ReadingLanguage.storageKey) private var chosenLanguage: ReadingLanguage?
@@ -106,6 +107,9 @@ struct ProfileView: View {
             .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         }
         .presentationBackground(Theme.bg)
+        .sheet(isPresented: $changingPassword) {
+            NewPasswordView(canSkip: false) { changingPassword = false }
+        }
         .sheet(isPresented: $isEditing) {
             IntakeView(initial: profile.details, onCancel: { isEditing = false }) {
                 await profile.load()
@@ -434,6 +438,9 @@ struct ProfileView: View {
     private var accountBlock: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Account").eyebrow()
+
+            Button("Change password") { changingPassword = true }
+                .buttonStyle(BrutButtonStyle(kind: .secondary))
 
             Button("Sign out") {
                 Task {
