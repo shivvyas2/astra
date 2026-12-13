@@ -20,6 +20,11 @@ export const env = {
   // Set by Vercel on scheduled invocations as `Authorization: Bearer <secret>`.
   cronSecret: () => optional("CRON_SECRET"),
 
+  // Resend, for the "finish setting up" email (lib/auth/reminders.ts). Absent,
+  // no reminders go out. Sign-in codes go through Supabase's own SMTP instead.
+  resendApiKey: () => optional("RESEND_API_KEY"),
+  reminderFrom: () => optional("REMINDER_FROM") ?? "Astra <astra@shivvyas.com>",
+
   // APNs. Absent in local development, where pushes are skipped and alerts are
   // still written to the database.
   apnsKeyId: () => optional("APNS_KEY_ID"),

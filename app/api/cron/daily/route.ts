@@ -5,6 +5,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { runDailyAlerts } from "@/lib/alerts/run";
 import { runDuePredictions } from "@/lib/alerts/predictions";
 import { runDiscoveries } from "@/lib/alerts/discoveries";
+import { REMIND_AFTER_HOURS, runSignupReminders } from "@/lib/auth/reminders";
 
 // swisseph-wasm recomputes today's sky, and the model writes each reading.
 export const runtime = "nodejs";
@@ -29,7 +30,13 @@ export async function GET(request: Request) {
     const predictions = await runDuePredictions();
     const alerts = await runDailyAlerts();
     const discoveries = await runDiscoveries();
-    const ai = await loadAiHealth(createAdminSupabase());
+    const db = createAdminSupabase();
+    // Separate from the AI parts: a mail problem must not look like an outage.
+    const reminders = await runSignupReminders(db, { minAgeHours: REMIND_AFTER_HOURS }).catch((err) => {
+      console.error("signup reminders failed", (err as Error).name);
+      return { error: true };
+    });
+    const ai = await loadAiHealth(db);
     const worked = predictions.written + alerts.alerted + discoveries.written;
     const failed = predictions.aiFailures + alerts.aiFailures + discoveries.aiFailures;
     // One odd reply or a busy moment is not an outage; a refused key is.
@@ -38,7 +45,7 @@ export async function GET(request: Request) {
     // 503 fails the workflow, and GitHub emails the owner: the outage alarm.
     // The log is public, so this body is counts, a time and an error type.
     return Response.json(
-      { ...(down ? { error: "AI is not answering" } : {}), ai, predictions, alerts, discoveries },
+      { ...(down ? { error: "AI is not answering" } : {}), ai, predictions, alerts, discoveries, reminders },
       { status: down ? 503 : 200 },
     );
   } catch (err) {
