@@ -4,6 +4,7 @@ import { IconSearch } from "@/components/admin/icons";
 import { fmtAgo, fmtInt, fmtUsd, initials } from "@/lib/admin/format";
 import { STAGES, type AdminUserRow, type Stage } from "@/lib/admin/types";
 import { STOPPED_AT } from "@/components/admin/stages";
+import { remindAllUnconfirmed } from "@/app/admin/actions";
 
 export const PAGE = 50;
 
@@ -27,7 +28,14 @@ function Push({ on }: { on: boolean }) {
   );
 }
 
-export function UsersView({ users, total, q, page, stage }: { users: AdminUserRow[]; total: number; q: string; page: number; stage?: Stage }) {
+function remindedNote(r: string): string {
+  if (r === "nokey") return "Not sent: RESEND_API_KEY is not set in Vercel.";
+  if (r === "unavailable") return "Not sent: migration 0026 is not applied.";
+  const [sent, failed] = r.split("-").map(Number);
+  return `Finish-setting-up email sent to ${sent} ${sent === 1 ? "person" : "people"}${failed ? `, ${failed} failed` : ""}. Anyone who already had it was skipped.`;
+}
+
+export function UsersView({ users, total, q, page, stage, reminded }: { users: AdminUserRow[]; total: number; q: string; page: number; stage?: Stage; reminded?: string }) {
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const href = (p: number) => `/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), ...(stage ? { stage } : {}), page: String(p) })}`;
 
@@ -61,6 +69,16 @@ export function UsersView({ users, total, q, page, stage }: { users: AdminUserRo
           </Link>
         ))}
       </nav>
+
+      {reminded && <p className="adm-note mb-4">{remindedNote(reminded)}</p>}
+      {stage === "signed_up" && total > 0 && (
+        <form action={remindAllUnconfirmed} className="mb-5 flex flex-wrap items-center gap-3">
+          <button className="adm-pill adm-pill--sm adm-pill--dark" type="submit">
+            Email everyone who has not confirmed
+          </button>
+          <span className="adm-label">Each person gets it once. It links to sign-in, which sends a fresh code.</span>
+        </form>
+      )}
 
       {users.length === 0 ? (
         <div className="adm-card">

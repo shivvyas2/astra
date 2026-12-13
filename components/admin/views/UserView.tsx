@@ -10,7 +10,7 @@ import { Stat } from "@/components/admin/Figures";
 import { Timeline } from "@/components/admin/Timeline";
 import { IconChat, IconCoins, IconMemory, IconTimeline } from "@/components/admin/icons";
 import { fmtAgo, fmtDate, fmtInt, fmtPct, fmtUsd, initials } from "@/lib/admin/format";
-import { sendPasswordReset, generateLoginLink } from "@/app/admin/actions";
+import { sendPasswordReset, generateLoginLink, sendSetupReminder, confirmEmailNow } from "@/app/admin/actions";
 
 const TABS = [
   { id: "timeline", label: "Timeline", icon: <IconTimeline /> },
@@ -28,11 +28,51 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   unsure: { label: "Unsure", cls: "" },
 };
 
-export function UserView({ d, sp, limits, plus }: {
+const SETUP_NOTES: Record<string, string> = {
+  sent: "Finish-setting-up email sent.",
+  confirmed: "Email marked as confirmed. They can sign in with their password now.",
+  already: "This email is already confirmed.",
+  nokey: "Not sent: RESEND_API_KEY is not set in Vercel.",
+  failed: "That did not work. Try again in a minute.",
+};
+
+/** Signed up by email, never entered the code: ways to reach them by hand. */
+function UnconfirmedCard({ userId, codeSentAt, reminderSentAt }: { userId: string; codeSentAt: string | null; reminderSentAt: string | null }) {
+  return (
+    <section className="adm-card mb-5">
+      <div className="font-medium">Email not confirmed</div>
+      <p className="adm-label mt-1">
+        Last code sent {codeSentAt ? fmtAgo(codeSentAt) : "never"} · finish-setting-up email{" "}
+        {reminderSentAt ? `sent ${fmtAgo(reminderSentAt)}` : "not sent yet"}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <form action={sendSetupReminder}>
+          <input type="hidden" name="user_id" value={userId} />
+          <button className="adm-pill adm-pill--sm adm-pill--dark" type="submit">
+            {reminderSentAt ? "Send finish-setting-up email again" : "Send finish-setting-up email"}
+          </button>
+        </form>
+        <form action={confirmEmailNow}>
+          <input type="hidden" name="user_id" value={userId} />
+          <button className="adm-pill adm-pill--sm adm-pill--ghost" type="submit">
+            Confirm email for them
+          </button>
+        </form>
+      </div>
+      <p className="adm-label mt-2">
+        The email links to sign-in, which sends a fresh code. Confirm only for someone you have heard from at
+        this address. Or generate a login link below and send it to them yourself.
+      </p>
+    </section>
+  );
+}
+
+export function UserView({ d, sp, limits, plus, unconfirmed }: {
   d: AdminUserDetail;
-  sp: { tab?: string; reset?: string; login_link?: string; limits?: string; plus?: string };
+  sp: { tab?: string; reset?: string; login_link?: string; limits?: string; plus?: string; setup?: string };
   limits?: UserLimitsState;
   plus?: PlusState;
+  unconfirmed?: { codeSentAt: string | null; reminderSentAt: string | null };
 }) {
   const id = d.user.id;
   const tab: Tab = (TABS.find((t) => t.id === sp.tab)?.id ?? "timeline") as Tab;
@@ -45,6 +85,7 @@ export function UserView({ d, sp, limits, plus }: {
   return (
     <AdminShell title={user.name || user.email || "User"} back={{ href: "/admin/users", label: "Back to users" }}>
       {sp.reset && <p className="adm-note mb-4">Password reset email sent.</p>}
+      {sp.setup && SETUP_NOTES[sp.setup] && <p className="adm-note mb-4">{SETUP_NOTES[sp.setup]}</p>}
       {sp.login_link && (
         <div className="adm-note mb-4">
           <div className="mb-1 font-medium">One-time login link (open in a private window to sign in as this user):</div>
@@ -121,6 +162,8 @@ export function UserView({ d, sp, limits, plus }: {
           </div>
         </div>
       </section>
+
+      {unconfirmed && <UnconfirmedCard userId={id} {...unconfirmed} />}
 
       {plus && <PlusCard userId={id} state={plus} status={sp.plus} />}
 

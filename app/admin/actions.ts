@@ -6,6 +6,7 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isAdminUser, requireAdmin } from "@/lib/admin/guard";
 import { parseLimit, saveLimits, saveUserLimits } from "@/lib/admin/limits";
 import { grantPlus, isGrantDuration, revokePlus } from "@/lib/admin/plus";
+import { reminderEmail, runSignupReminders, sendWithResend } from "@/lib/auth/reminders";
 
 // Generate a one-time login link for a user (impersonate for testing) WITHOUT
 // their password. Open it in a private window to sign in as that user.
@@ -98,4 +99,41 @@ export async function revokeUserPlus(formData: FormData) {
   const userId = String(formData.get("user_id"));
   const result = await revokePlus(createAdminSupabase(), userId);
   redirect(`/admin/users/${userId}?plus=${result}#plus`);
+}
+
+// People who signed up by email and never entered the code (lib/auth/reminders.ts).
+
+/** Emails one person the "finish setting up" note now, even if they had it before. */
+export async function sendSetupReminder(formData: FormData) {
+  await requireAdmin();
+  const userId = String(formData.get("user_id"));
+  const db = createAdminSupabase();
+  const { data } = await db.auth.admin.getUserById(userId);
+  const u = data?.user;
+  if (!u?.email) redirect(`/admin/users/${userId}?setup=failed`);
+  if (u.email_confirmed_at) redirect(`/admin/users/${userId}?setup=already`);
+  const why = await sendWithResend(u.email, reminderEmail());
+  if (why) redirect(`/admin/users/${userId}?setup=${why === "no key" ? "nokey" : "failed"}`);
+  await db.from("signup_reminders").upsert({ user_id: userId, sent_at: new Date().toISOString() });
+  redirect(`/admin/users/${userId}?setup=sent`);
+}
+
+/**
+ * Marks the email as confirmed without a code, so they can sign in with their
+ * password straight away. Only for someone you have heard from at that
+ * address: it skips the proof that they own it.
+ */
+export async function confirmEmailNow(formData: FormData) {
+  await requireAdmin();
+  const userId = String(formData.get("user_id"));
+  const { error } = await createAdminSupabase().auth.admin.updateUserById(userId, { email_confirm: true });
+  redirect(`/admin/users/${userId}?setup=${error ? "failed" : "confirmed"}`);
+}
+
+/** Emails everyone still waiting who has not had the note yet, without the 48-hour wait. */
+export async function remindAllUnconfirmed() {
+  await requireAdmin();
+  const run = await runSignupReminders(createAdminSupabase(), { minAgeHours: 0 });
+  const result = !run.available ? "unavailable" : run.dryRun ? "nokey" : `${run.sent}-${run.failed}`;
+  redirect(`/admin/users?stage=signed_up&reminded=${result}`);
 }

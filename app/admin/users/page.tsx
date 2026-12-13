@@ -5,7 +5,7 @@ import { adminUsers } from "@/lib/admin/stats";
 import { STAGES, type Stage } from "@/lib/admin/types";
 import { PAGE, UsersView } from "@/components/admin/views/UsersView";
 
-export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; stage?: string }> }) {
+export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ q?: string; page?: string; stage?: string; reminded?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const q = (sp.q ?? "").slice(0, 120);
@@ -14,5 +14,5 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   const db = createAdminSupabase();
   const people = await loadPeople(db);
   const { users, total } = await adminUsers(db, { q, stage, stages: people.stage, seen: people.lastSeen, limit: PAGE, offset: (page - 1) * PAGE });
-  return <UsersView users={users} total={total} q={q} page={page} stage={stage} />;
+  return <UsersView users={users} total={total} q={q} page={page} stage={stage} reminded={sp.reminded?.slice(0, 20)} />;
 }
