@@ -6,6 +6,7 @@ import { isAdminId } from "@/lib/admin/api";
 import { liveCampaign } from "./campaigns";
 import type { Campaign } from "./campaign";
 import { DAY_PRODUCT, shopUrl, SPONSOR, type Placement, type SponsorCard } from "./brand";
+import { isRegular, REGULAR } from "./regular";
 
 type Kind = "view" | "click" | "hide" | "feedback";
 export type Rating = "useful" | "fine" | "annoying";
@@ -80,13 +81,34 @@ export async function eventsOf(userId: string | null): Promise<SponsorEvent[]> {
   }
 }
 
+/** Whether this person is a regular (lib/sponsor/regular.ts). False when unknown. */
+export async function isRegularUser(userId: string | null): Promise<boolean> {
+  if (!userId) return false;
+  try {
+    const since = DateTime.utc().minus({ days: REGULAR.windowDays }).toISO();
+    const { data, error } = await createAdminSupabase()
+      .from("messages")
+      .select("created_at, conversations!inner(user_id)")
+      .eq("conversations.user_id", userId)
+      .eq("role", "user")
+      .gte("created_at", since)
+      .order("created_at", { ascending: false })
+      .limit(REGULAR.rowCap);
+    return error ? false : isRegular((data ?? []).map((r) => String(r.created_at)));
+  } catch {
+    return false;
+  }
+}
+
 /** The weekday where the card is read: the sponsor's day in the US, India's elsewhere. */
 export const weekdayFor = (country: string | null) => DateTime.now().setZone(country?.toUpperCase() === "US" ? "America/New_York" : "Asia/Kolkata").weekday;
 
 /** The card for a request, counted as seen. */
 export async function cardFor(args: { userId: string | null; country: string | null; placement: Placement }): Promise<SponsorCard | null> {
   if (!SPONSOR.live && !(args.userId && (await isAdminId(createAdminSupabase(), args.userId)))) return null;
-  const [events, campaign] = await Promise.all([eventsOf(args.userId), liveCampaign()]);
+  const [events, campaign, regular] = await Promise.all([eventsOf(args.userId), liveCampaign(), isRegularUser(args.userId)]);
+  // Regulars get no card; Profile's one-line credit to the sponsor stays.
+  if (regular && args.placement !== "profile") return null;
   const card = decide({ events, country: args.country, weekday: weekdayFor(args.country), placement: args.placement, campaign });
   const product = card?.kind === "product" ? card.product.id : card?.kind === "campaign" ? `c:${card.id}` : null;
   if (card && card.kind !== "ask") await recordSponsor({ kind: "view", placement: args.placement, product, userId: args.userId, country: args.country });
