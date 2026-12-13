@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 struct RootView: View {
@@ -43,6 +44,7 @@ struct RootView: View {
 /// a chart has been computed for them yet.
 struct SignedInView: View {
     @Environment(AuthStore.self) private var auth
+    @Environment(\.requestReview) private var requestReview
     @State private var profile = ProfileStore()
 
     var body: some View {
@@ -56,6 +58,12 @@ struct SignedInView: View {
                 IntakeView { await profile.load() }
             case .ready:
                 MainTabView(profile: profile)
+                    .task {
+                        // A moment after the main screen settles, not over the
+                        // launch animation.
+                        try? await Task.sleep(for: .seconds(2))
+                        if !Task.isCancelled, AppRating.takeTurnToAsk() { requestReview() }
+                    }
             case .failed(let message):
                 ZStack {
                     Atmosphere(mood: .dusk)

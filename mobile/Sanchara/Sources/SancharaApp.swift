@@ -9,6 +9,7 @@ struct SancharaApp: App {
 
     init() {
         NameScript.keepEarlierChoice()
+        AppRating.recordLaunch()
     }
 
     var body: some Scene {

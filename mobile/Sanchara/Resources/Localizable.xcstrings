@@ -13349,6 +13349,22 @@
           }
         }
       }
+    },
+    "Rate Astrya on the App Store": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store પર Astrya ને રેટિંગ આપો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App Store पर Astrya को रेटिंग दें"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

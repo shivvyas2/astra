@@ -439,6 +439,12 @@ struct ProfileView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Account").eyebrow()
 
+            // Opens the listing's review page: a rating, or a concern, in one tap.
+            Link(destination: AppRating.writeReviewURL) {
+                Text("Rate Astrya on the App Store")
+            }
+            .buttonStyle(BrutButtonStyle(kind: .secondary))
+
             Button("Change password") { changingPassword = true }
                 .buttonStyle(BrutButtonStyle(kind: .secondary))
 
