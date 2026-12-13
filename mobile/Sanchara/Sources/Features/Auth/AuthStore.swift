@@ -234,7 +234,7 @@ final class AuthStore {
     /// Completes the native Apple flow by handing Apple's identity token to
     /// Supabase. No password, no confirmation email — the account exists the
     /// moment Apple vouches for it.
-    func completeAppleSignIn(result: Result<ASAuthorization, Error>, rawNonce: String) async {
+    func completeAppleSignIn(result: Result<ASAuthorization, Error>, nonces: AppleNonceBook = .shared) async {
         clearMessages()
         switch result {
         case .failure(let error):
@@ -251,6 +251,11 @@ final class AuthStore {
                 errorMessage = L10n.string("Apple didn't return a sign-in token.")
                 return
             }
+            // The token carries the hash of the nonce its own request sent.
+            guard let rawNonce = nonces.take(for: idToken) else {
+                errorMessage = L10n.string("Apple sign-in didn't complete. Try again.")
+                return
+            }
 
             isWorking = true
             defer { isWorking = false }
@@ -264,7 +269,11 @@ final class AuthStore {
                 Self.rememberSignedInBefore()
                 state = .signedIn
             } catch {
-                errorMessage = error.localizedDescription
+                // Supabase's own wording ("invalid nonce…") means nothing to
+                // a person and is English only; a network error stays as is.
+                errorMessage = "\(error)".localizedCaseInsensitiveContains("nonce")
+                    ? L10n.string("Apple sign-in didn't complete. Try again.")
+                    : error.localizedDescription
             }
         }
     }

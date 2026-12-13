@@ -57,4 +57,39 @@ final class AuthValidationTests: XCTestCase {
         XCTAssertEqual(AuthStore.CodePurpose.signIn.otpType, .email)
         XCTAssertEqual(AuthStore.CodePurpose.confirmSignUp.otpType, .signup)
     }
+
+    // MARK: - Sign in with Apple nonces
+
+    /// A stand-in for Apple's identity token: only the payload matters here.
+    private func fakeIdToken(nonce: String) -> String {
+        let payload = try! JSONSerialization.data(withJSONObject: ["iss": "https://appleid.apple.com", "nonce": nonce])
+        let body = payload.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+        return "eyJhbGciOiJSUzI1NiJ9.\(body).signature"
+    }
+
+    func testReadsTheNonceClaimFromAToken() {
+        XCTAssertEqual(AppleSignIn.nonceClaim(in: fakeIdToken(nonce: "abc123")), "abc123")
+        XCTAssertNil(AppleSignIn.nonceClaim(in: "not-a-token"))
+    }
+
+    /// Two taps before the first answer: each answer still finds its own nonce.
+    @MainActor
+    func testEachAppleAnswerFindsItsOwnNonce() {
+        let book = AppleNonceBook()
+        let firstHash = book.issue()
+        let secondHash = book.issue()
+
+        let first = book.take(for: fakeIdToken(nonce: firstHash))
+        XCTAssertNotNil(first)
+        XCTAssertEqual(first.map(AppleSignIn.sha256), firstHash)
+
+        let second = book.take(for: fakeIdToken(nonce: secondHash))
+        XCTAssertEqual(second.map(AppleSignIn.sha256), secondHash)
+
+        // Used once, then gone; a token we never asked for finds nothing.
+        XCTAssertNil(book.take(for: fakeIdToken(nonce: firstHash)))
+        XCTAssertNil(book.take(for: fakeIdToken(nonce: "never-issued")))
+    }
 }

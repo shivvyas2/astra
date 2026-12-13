@@ -34,6 +34,20 @@ enum AppleSignIn {
         SHA256.hash(data: Data(input.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// The `nonce` claim inside Apple's identity token: the hash we sent with
+    /// the request. Nil when the token is not a readable JWT.
+    static func nonceClaim(in idToken: String) -> String? {
+        let parts = idToken.split(separator: ".")
+        guard parts.count == 3 else { return nil }
+        var base64 = String(parts[1]).replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
+        guard
+            let data = Data(base64Encoded: base64),
+            let payload = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        return payload["nonce"] as? String
+    }
+
     // Apple hands over the person's name only on the very first authorization.
     // Keeping it means intake opens with the name already filled in.
     //
@@ -63,21 +77,44 @@ enum AppleSignIn {
     }
 }
 
+/// Every nonce handed to Apple, keyed by the hash Apple signs into its token.
+///
+/// A single "latest nonce" slot breaks when the button is tapped twice: the
+/// second tap overwrites the value the first sign-in needs, and Supabase
+/// rejects it ("Nonces mismatch"). The token names its own hash, so the
+/// answer is paired with its request whatever order things happen in.
+@MainActor
+final class AppleNonceBook {
+    static let shared = AppleNonceBook()
+
+    private var issued: [String: String] = [:]
+
+    /// Makes a fresh nonce and returns the hash to put on the Apple request.
+    func issue() -> String {
+        let raw = AppleSignIn.randomNonce()
+        let hash = AppleSignIn.sha256(raw)
+        issued[hash] = raw
+        return hash
+    }
+
+    /// The raw nonce that belongs to this identity token. Each is used once.
+    func take(for idToken: String) -> String? {
+        guard let hash = AppleSignIn.nonceClaim(in: idToken) else { return nil }
+        return issued.removeValue(forKey: hash)
+    }
+}
+
 /// Apple's own button — its look and label are prescribed by Apple's guidelines,
 /// so this wraps rather than restyles it.
 struct AppleSignInButton: View {
     @Environment(AuthStore.self) private var auth
-    @State private var rawNonce = ""
 
     var body: some View {
         SignInWithAppleButton(.continue) { request in
-            let nonce = AppleSignIn.randomNonce()
-            rawNonce = nonce
             request.requestedScopes = [.fullName, .email]
-            request.nonce = AppleSignIn.sha256(nonce)
+            request.nonce = AppleNonceBook.shared.issue()
         } onCompletion: { result in
-            let nonce = rawNonce
-            Task { await auth.completeAppleSignIn(result: result, rawNonce: nonce) }
+            Task { await auth.completeAppleSignIn(result: result) }
         }
         .signInWithAppleButtonStyle(.white)
         .frame(height: 48)
