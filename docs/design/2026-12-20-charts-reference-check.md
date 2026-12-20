@@ -64,8 +64,9 @@ For both births:
 3. Each of the seven planets' Ashtakavarga (Bhinnashtakavarga, 12 signs each)
    and the Sarvashtakavarga total of every sign.
 4. Each graha's Bhava Chalit house, and the twelve house boundaries and middles.
-5. The start and end date of every mahadasha, antardasha and pratyantardasha in
-   the first full 120-year cycle that falls after birth.
+5. The start and end date of every mahadasha, antardasha and pratyantardasha
+   still running at or after birth, within the one 120-year cycle that begins
+   with the mahadasha current at birth.
 
 ## What matched
 
@@ -86,8 +87,9 @@ For both births:
 | Pratyantardashas | 687 of 687 within 1 day | 657 of 657 within 2 days |
 
 The D1 differences are all smaller than Astrya's rounding to two decimals of a
-degree (up to 18 arc seconds), and the Chalit differences come from the same
-rounding of the Ascendant and Midheaven the houses are built from.
+degree (up to 18 arc seconds). The Chalit differences are of the size expected
+from rounding the Ascendant and Midheaven, which the houses are built from, to
+two decimals each.
 
 For the north birth, for example: D9 Lagna Aries, D10 Lagna Virgo, Sun in
 Gemini, Moon in Libra and Saturn in Pisces in the D9, Sagittarius 39 in the
@@ -97,9 +99,17 @@ These values are now fixed in `lib/charts/set.test.ts`.
 ## Variants: where Astrya differs on purpose
 
 **Ashtakavarga tables.** With PyJHora's default tables, the Sarva totals of
-five signs (north) and four signs (south) differ by one point, all from two
-tables: the Moon's and Venus's. Classical editions place four rows of points
-differently, by where the point falls and never by how many:
+five signs (north) and four signs (south) differ. Counted as the reference
+default minus Astrya:
+
+- North: Gemini -1, Leo +2, Virgo -1, Libra +1, Capricorn -1.
+- South: Scorpio -1, Capricorn +1, Aquarius +1, Pisces -1.
+
+All of these come from two tables, the Moon's and Venus's, where the two sets
+of tables disagree in four rows about which houses carry a point. In one of
+two of those rows the count differs too, by one point each in opposite
+directions, so each planet's total is unchanged. Where two of the rows add a
+point to the same sign a total moves by two, as in the north birth's Leo:
 
 - The Moon's table, counted from the Moon: Astrya 1, 3, 6, 7, 10, 11; the
   reference default adds the 9th.
@@ -124,6 +134,11 @@ almost entirely from the rounding: its Moon is stored as 224.96 degrees against
 224.9577, which moves every date after birth about 1.2 days earlier, and the
 rest is where midnight falls. Both are within the two-day tolerance.
 
+This is an observation about the engine as it stands, which this check did not
+change: a Moon rounded to 0.01 degrees is off by at most 0.005 degrees, which
+can move a date by up to about 2.7 days on a 20-year period. Both test births
+stayed within 2 days.
+
 **Rounding before the divisional charts.** Astrya divides the stored,
 two-decimal positions. In the south birth Mercury is 0.004 degrees from a D45
 and D60 boundary and still lands in the same part, so nothing changed here, but
@@ -142,6 +157,7 @@ it in another chart.
 - **Anything beyond signs, houses, points and dates.** The dignity, vargottama
   and edge-of-sign warnings Astrya adds to each divisional chart, and the
   readings written from them, were not part of this check.
+- **A birth without a known time.** The time-unknown fixture was not checked.
 
 ## Charts withheld
 
