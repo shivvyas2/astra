@@ -99,14 +99,17 @@ struct ChartPlanetTable: View {
             Group {
                 if typeSize.isAccessibilitySize {
                     // No room for two columns: the position goes under the name.
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 12) {
-                            GlyphCircle(glyph: planet.glyph)
-                            name(planet)
-                            Spacer(minLength: 0)
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 12) {
+                                GlyphCircle(glyph: planet.glyph)
+                                name(planet)
+                                Spacer(minLength: 0)
+                            }
+                            about(planet)
+                            position(planet, alignment: .leading)
                         }
-                        about(planet)
-                        position(planet, alignment: .leading)
+                        chevron
                     }
                 } else {
                     HStack(spacing: 12) {
@@ -117,10 +120,7 @@ struct ChartPlanetTable: View {
                         }
                         Spacer(minLength: 8)
                         position(planet, alignment: .trailing)
-                        Image(systemName: "chevron.right")
-                            .font(.scaled(size: 12, weight: .semibold))
-                            .foregroundStyle(Theme.muted)
-                            .accessibilityHidden(true)
+                        chevron
                     }
                 }
             }
@@ -131,6 +131,13 @@ struct ChartPlanetTable: View {
         .buttonStyle(.plain)
         .accessibilityLabel(reading.spoken(planet, script: script))
         .accessibilityHint(L10n.string("Opens house \(planet.house)"))
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(.scaled(size: 12, weight: .semibold))
+            .foregroundStyle(Theme.muted)
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder

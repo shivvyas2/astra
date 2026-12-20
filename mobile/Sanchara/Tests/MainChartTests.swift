@@ -73,6 +73,12 @@ final class MainChartTests: XCTestCase {
         XCTAssertEqual(MainChart.options(chart: set.chart, set: unknown), [.moon])
     }
 
+    /// Without a birth time nothing on the screen needs the chart set.
+    func testNoSetIsFetchedWithoutABirthTime() throws {
+        XCTAssertTrue(MainChart.needsSet(chart: try fixture().chart))
+        XCTAssertFalse(MainChart.needsSet(chart: try fixture("chart-set-time-unknown").chart))
+    }
+
     func testTheTableFollowsTheSwitch() throws {
         let set = try fixture()
         let navamsa = try XCTUnwrap(MainChart.shown(.varga("D9"), chart: set.chart, set: set))
@@ -277,28 +283,17 @@ final class MainChartTests: XCTestCase {
                 .padding(20)
                 .environment(\.dynamicTypeSize, .accessibility5))
 
-        // A Navamsa house holding two planets, one of them vargottama: the
-        // invented set with Mercury moved into Venus's house.
-        let crowded = try withMercuryBesideVenus(set)
-        let navamsa = try XCTUnwrap(MainChart.shown(.varga("D9"), chart: crowded.chart, set: crowded))
-        let house = try XCTUnwrap(navamsa.chart.house(1))
-        XCTAssertEqual(house.planets.map(\.name).sorted(), ["Mercury", "Venus"])
+        // Real Navamsa houses of the invented birth: house 7 holds Moon,
+        // Mercury and Jupiter; house 1 holds Venus, vargottama.
+        let navamsa = try XCTUnwrap(MainChart.shown(.varga("D9"), chart: set.chart, set: set))
+        let seventh = try XCTUnwrap(navamsa.chart.house(7))
+        XCTAssertEqual(seventh.planets.map(\.name), ["Moon", "Mercury", "Jupiter"])
         try KundliSnapshotTests.shoot("house-sheet-navamsa.png", width: 390,
-            HouseDetailSheet(house: house, onAsk: { _ in }, reading: navamsa).details)
-    }
-
-    private func withMercuryBesideVenus(_ set: ChartSet) throws -> ChartSet {
-        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(set)) as? [String: Any])
-        var vargas = try XCTUnwrap(json["vargas"] as? [[String: Any]])
-        let index = try XCTUnwrap(vargas.firstIndex { $0["varga"] as? String == "D9" })
-        var planets = try XCTUnwrap(vargas[index]["planets"] as? [[String: Any]])
-        let mercury = try XCTUnwrap(planets.firstIndex { $0["name"] as? String == "Mercury" })
-        planets[mercury]["sign"] = "Aries"
-        planets[mercury]["house"] = 1
-        planets[mercury]["dignity"] = "debilitated"
-        vargas[index]["planets"] = planets
-        json["vargas"] = vargas
-        return try JSONDecoder().decode(ChartSet.self, from: JSONSerialization.data(withJSONObject: json))
+            HouseDetailSheet(house: seventh, onAsk: { _ in }, reading: navamsa).details)
+        let first = try XCTUnwrap(navamsa.chart.house(1))
+        XCTAssertEqual(first.planets.map(\.name), ["Venus"])
+        try KundliSnapshotTests.shoot("house-sheet-navamsa-vargottama.png", width: 390,
+            HouseDetailSheet(house: first, onAsk: { _ in }, reading: navamsa).details)
     }
 }
 

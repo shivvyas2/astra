@@ -95,8 +95,19 @@ final class ChartSetStore {
     private var wanted: String?
     /// The birth chart a fetch is running for.
     private var fetching: String?
-    /// The birth chart `set` belongs to.
+    /// The birth chart `set` was computed from.
     private var shown: String?
+    /// The birth chart whose request `set` answered. The server may have
+    /// recomputed a stale chart, so this can differ from `shown`.
+    private var answered: String?
+    /// The chart a set was fetched for in this launch, by its own key: asking
+    /// for it again needs no second fetch.
+    private var fresh: String?
+
+    /// The phone's chart is older than the server's: the last set fetched
+    /// answered a chart it was not computed from. The owner reloads the
+    /// profile; the newer chart then finds the set already here.
+    private(set) var chartIsOutOfDate = false
 
     init(cache: ChartSetCache = .shared,
          fetch: @escaping @Sendable () async throws -> ChartSet = SancharaAPI.chartSet) {
@@ -107,7 +118,16 @@ final class ChartSetStore {
     /// The set, only if it belongs to `chart`: a chart that just changed is
     /// never drawn from the previous chart's set.
     func set(for chart: NatalChart) -> ChartSet? {
-        shown == KundliReveal.key(for: chart) ? set : nil
+        let key = KundliReveal.key(for: chart)
+        return key == shown || key == answered ? set : nil
+    }
+
+    /// What the chart area should show for `chart`: `.ready` with a set for
+    /// it, `.loading` only while a fetch for it is running, and otherwise
+    /// `.offline`, so an empty chart area never waits on nothing.
+    func state(for chart: NatalChart) -> State {
+        if set(for: chart) != nil { return .ready }
+        return fetching == KundliReveal.key(for: chart) ? .loading : .offline
     }
 
     func load(for chart: NatalChart) async {
@@ -116,7 +136,16 @@ final class ChartSetStore {
         if fetching == key { return }
         let before = state
 
-        if shown != key {
+        // Fetched in this launch for exactly this chart: nothing newer to ask for.
+        if fresh == key, shown == key, set != nil {
+            answered = key
+            chartIsOutOfDate = false
+            state = .ready
+            return
+        }
+
+        if shown != key && answered != key {
+            answered = nil
             if let cached = cache.load(key: key) {
                 set = cached
                 shown = key
@@ -132,10 +161,15 @@ final class ChartSetStore {
         do {
             let fresh = try await fetch()
             guard wanted == key else { return }
+            // Saved under its own chart's key, so the cache never shows it
+            // for a chart it was not computed from.
             let own = KundliReveal.key(for: fresh.chart)
             cache.save(fresh, key: own)
             set = fresh
             shown = own
+            answered = key
+            self.fresh = own
+            chartIsOutOfDate = own != key
             state = .ready
         } catch {
             guard wanted == key else { return }

@@ -121,7 +121,7 @@ struct KundliView: View {
     @Environment(\.pageIsShowing) private var pageIsShowing
 
     private func retryChartSet() {
-        guard embedded, store.set(for: chart) == nil else { return }
+        guard embedded, MainChart.needsSet(chart: chart), store.set(for: chart) == nil else { return }
         Task { await store.load(for: chart) }
     }
 
@@ -506,6 +506,9 @@ struct HouseDetailSheet: View {
     /// `chartName`, and each planet carries its marks in words, and for a
     /// divisional chart where it comes from rather than a birth degree.
     var reading: ChartReading? = nil
+    /// False inside the full-screen chart, whose own closing takes this sheet
+    /// down with it: one dismissal before Ask, not two.
+    var closesItselfOnAsk = true
 
     private var countsFromMoon: Bool { reading?.fromMoon ?? fromMoon }
     private var namedChart: String? { reading?.chartName ?? chartName }
@@ -633,7 +636,7 @@ struct HouseDetailSheet: View {
 
             if let onAsk {
                 SancharaPrimaryButton(title: countsFromMoon ? L10n.string("Ask about the \(ordinal) from my Moon") : L10n.string("Ask Astrya about my \(ordinal) house"), kind: .accent) {
-                    dismiss()
+                    if closesItselfOnAsk { dismiss() }
                     onAsk(Self.question(
                         ordinal: ordinal, rashi: house.rashi.name(in: script), domain: house.domain,
                         chartName: namedChart, fromMoon: countsFromMoon

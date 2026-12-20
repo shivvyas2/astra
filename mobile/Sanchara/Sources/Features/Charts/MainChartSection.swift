@@ -48,6 +48,10 @@ enum MainChart {
         }
     }
 
+    /// Whether anything on the screen needs the chart set: not without a
+    /// birth time, when every chart that needs it is closed.
+    static func needsSet(chart: NatalChart) -> Bool { chart.isTimeKnown }
+
     /// The chart the switch is on, as the planet table and the house sheet
     /// describe it. Nil while it needs the chart set and there is none: then
     /// nothing is described, rather than the birth chart under another name.
@@ -102,7 +106,7 @@ struct MainChartSection: View {
             }
 
             ChartPanel(
-                id: current, reading: reading, state: store.state, timeKnown: timeKnown,
+                id: current, reading: reading, state: store.state(for: chart), timeKnown: timeKnown,
                 script: script, selectedHouse: $selectedHouse, onAsk: onAsk,
                 showsAbout: showsSwitch,
                 // The birth chart draws itself the first time it is seen, and
@@ -129,6 +133,8 @@ struct ChartPanel: View {
     let id: ChartID
     /// Nil while the chart needs the chart set and there is none.
     let reading: ChartReading?
+    /// `ChartSetStore.state(for:)`: without a reading, `.loading` shows a
+    /// spinner and anything else the connection notice.
     let state: ChartSetStore.State
     let timeKnown: Bool
     let script: NameScript
@@ -141,7 +147,7 @@ struct ChartPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if reading == nil, state == .offline {
+            if reading == nil, state != .loading {
                 // A notice is its own card.
                 chartArea
             } else {
@@ -222,7 +228,7 @@ struct ChartPanel: View {
                     }
                 }
             }
-        } else if state == .offline {
+        } else if state != .loading {
             BrutNotice(
                 text: id == .varga("D9")
                     ? L10n.string("Navamsa needs a connection the first time.")
@@ -246,6 +252,7 @@ struct HouseSheetHost: ViewModifier {
     @Binding var selected: KundliHouse?
     let reading: ChartReading?
     let onAsk: ((String) -> Void)?
+    var closesItselfOnAsk = true
 
     @State private var open: ChartHouse?
 
@@ -255,14 +262,14 @@ struct HouseSheetHost: ViewModifier {
                 if let selected, let reading { open = ChartHouse(house: selected, reading: reading) }
             }
             .sheet(item: $open, onDismiss: { selected = nil }) { tapped in
-                HouseDetailSheet(house: tapped.house, onAsk: onAsk, reading: tapped.reading)
+                HouseDetailSheet(house: tapped.house, onAsk: onAsk, reading: tapped.reading, closesItselfOnAsk: closesItselfOnAsk)
             }
     }
 }
 
 extension View {
-    func houseSheet(selected: Binding<KundliHouse?>, reading: ChartReading?, onAsk: ((String) -> Void)?) -> some View {
-        modifier(HouseSheetHost(selected: selected, reading: reading, onAsk: onAsk))
+    func houseSheet(selected: Binding<KundliHouse?>, reading: ChartReading?, onAsk: ((String) -> Void)?, closesItselfOnAsk: Bool = true) -> some View {
+        modifier(HouseSheetHost(selected: selected, reading: reading, onAsk: onAsk, closesItselfOnAsk: closesItselfOnAsk))
     }
 }
 
@@ -280,10 +287,12 @@ private struct FullScreenHouses: View {
 
     var body: some View {
         KundliChartView(chart: reading.chart, selected: $selected, script: script, marks: reading.marks, showsDegrees: showsDegrees)
-            .houseSheet(selected: $selected, reading: reading, onAsk: ask)
+            // The sheet does not close itself on Ask: closing the cover takes
+            // the sheet down with it, one dismissal rather than two.
+            .houseSheet(selected: $selected, reading: reading, onAsk: ask, closesItselfOnAsk: false)
     }
 
-    /// Ask is behind the full-screen chart: close it, then go.
+    /// Ask is behind the full-screen chart: close it (and the sheet on it), then go.
     private var ask: ((String) -> Void)? {
         guard let onAsk else { return nil }
         let dismiss = dismiss

@@ -80,6 +80,9 @@ struct MainTabView: View {
     /// the server draws. Kept here so both outlive a visit to another tab.
     @State private var chartsSelection: ChartID = .birth
     @State private var chartSets = ChartSetStore()
+    /// The phone chart a profile reload was last asked for, so a reload that
+    /// brings back the same chart is not asked for again.
+    @State private var reloadedForChart: String?
     @State private var showTour = !WelcomeTour.seen
     @State private var notificationPrompt: NotificationPrompt.Kind?
     @State private var showYou = false
@@ -295,7 +298,18 @@ struct MainTabView: View {
             KundliView(details: details, chart: chart, embedded: true, store: chartSets, selection: $chartsSelection)
                 // Every page stays mounted, so this runs at launch and again
                 // when the chart changes. KundliView tries again when it is shown.
-                .task(id: KundliReveal.key(for: chart)) { await chartSets.load(for: chart) }
+                .task(id: KundliReveal.key(for: chart)) {
+                    // Without a birth time nothing here needs the set.
+                    if MainChart.needsSet(chart: chart) { await chartSets.load(for: chart) }
+                }
+                // The server recomputed a stale chart: fetch the newer one
+                // once. It then finds its set already in the store.
+                .onChange(of: chartSets.chartIsOutOfDate) { _, outOfDate in
+                    let key = KundliReveal.key(for: chart)
+                    guard outOfDate, reloadedForChart != key else { return }
+                    reloadedForChart = key
+                    Task { await profile.load() }
+                }
         } else {
             NavigationStack {
                 ZStack {

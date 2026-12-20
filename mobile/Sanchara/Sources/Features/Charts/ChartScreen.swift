@@ -122,7 +122,7 @@ struct ChartScreen: View {
     private var diamond: some View {
         let reading = reading
         ChartPanel(
-            id: current, reading: reading, state: store.state,
+            id: current, reading: reading, state: store.state(for: chart),
             timeKnown: MainChart.timeKnown(chart: chart, set: set),
             script: script, selectedHouse: $selectedHouse, onAsk: houseAsk
         )

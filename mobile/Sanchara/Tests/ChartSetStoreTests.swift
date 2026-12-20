@@ -170,6 +170,72 @@ final class ChartSetStoreTests: XCTestCase {
         XCTAssertNil(store.set(for: b.chart))
     }
 
+    // MARK: - The server's chart is newer than the phone's
+
+    /// The server rewrote a stale chart: the set it returns is for A′, asked
+    /// for by A. It belongs to A's request, so `.ready` still means a set.
+    func testASetForANewerChartStillAnswersTheChartThatAskedForIt() async throws {
+        let (a, newer) = try two()
+        let cache = ChartSetCache(directory: dir)
+        let calls = Gate()
+        let store = ChartSetStore(cache: cache, fetch: { calls.mark(); return newer })
+        await store.load(for: a.chart)
+        XCTAssertEqual(store.state, .ready)
+        XCTAssertEqual(store.set(for: a.chart), newer)
+        XCTAssertTrue(store.chartIsOutOfDate)
+
+        // Saved under the set's own chart, never under A's.
+        XCTAssertEqual(cache.load(key: KundliReveal.key(for: newer.chart)), newer)
+        XCTAssertNil(cache.load(key: KundliReveal.key(for: a.chart)))
+
+        // The reloaded profile brings A′: the set shows at once, with no second fetch.
+        await store.load(for: newer.chart)
+        XCTAssertEqual(store.set(for: newer.chart), newer)
+        XCTAssertEqual(store.state, .ready)
+        XCTAssertFalse(store.chartIsOutOfDate)
+        XCTAssertEqual(calls.calls, 1)
+    }
+
+    func testASetForANewerChartIsNotGivenToAnUnrelatedChart() async throws {
+        let (a, newer) = try two()
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(a)) as? [String: Any])
+        var chart = try XCTUnwrap(json["chart"] as? [String: Any])
+        var asc = try XCTUnwrap(chart["ascendant"] as? [String: Any])
+        asc["degree"] = ((asc["degree"] as? Double) ?? 0) + 3
+        chart["ascendant"] = asc
+        json["chart"] = chart
+        let unrelated = try JSONDecoder().decode(ChartSet.self, from: JSONSerialization.data(withJSONObject: json))
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { newer })
+        await store.load(for: a.chart)
+        XCTAssertNil(store.set(for: unrelated.chart))
+    }
+
+    func testAMatchingSetIsNotOutOfDate() async throws {
+        let a = try fixture("chart-set")
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { a })
+        await store.load(for: a.chart)
+        XCTAssertFalse(store.chartIsOutOfDate)
+    }
+
+    // MARK: - What the chart area shows
+
+    /// Loading only while a fetch for this chart runs; with no set and no
+    /// fetch, the notice, never an endless spinner.
+    func testTheChartAreaIsLoadingOnlyWhileAFetchRuns() async throws {
+        let (a, b) = try two()
+        let gate = Gate()
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { try await gate.fetch() })
+        XCTAssertEqual(store.state(for: a.chart), .offline, "idle with nothing running is not loading")
+        let task = Task { await store.load(for: a.chart) }
+        while gate.calls == 0 { await Task.yield() }
+        XCTAssertEqual(store.state(for: a.chart), .loading)
+        XCTAssertEqual(store.state(for: b.chart), .offline)
+        gate.release(0, with: a)
+        await task.value
+        XCTAssertEqual(store.state(for: a.chart), .ready)
+        XCTAssertEqual(store.state(for: b.chart), .offline, "ready, but not for this chart")
+    }
+
     func testFailingFetchWithCachedSetStaysReady() async throws {
         let a = try fixture("chart-set")
         let cache = ChartSetCache(directory: dir)
