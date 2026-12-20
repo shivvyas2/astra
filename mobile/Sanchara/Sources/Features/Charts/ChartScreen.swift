@@ -26,7 +26,8 @@ enum ChalitWords {
         L10n.string("\(planet) moves from the \(house(from)) to the \(house(to)).")
     }
 
-    private static func house(_ number: Int) -> String {
+    /// A house number as these sentences write it. Ashtakavarga's words use it too.
+    static func house(_ number: Int) -> String {
         L10n.locale.language.languageCode == .english ? HouseDetailSheet.ordinal(number) : String(number)
     }
 
@@ -177,9 +178,9 @@ struct ChartScreen: View {
         .readableColumn(480)
     }
 
-    /// The body for each kind of chart. Ashtakavarga, Sudarshan and transits
-    /// have screens of their own to come; until then they show their name and
-    /// what they are for.
+    /// The body for each kind of chart. Sudarshan and transits have screens
+    /// of their own to come; until then they show their name and what they
+    /// are for.
     @ViewBuilder
     private var chartBody: some View {
         let content = content
@@ -192,7 +193,9 @@ struct ChartScreen: View {
             switch current {
             case .birth, .moon, .sun, .varga, .chalit:
                 diamond(content)
-            case .sarva, .bhinna, .sudarshan, .transit, .dasha:
+            case .sarva, .bhinna:
+                ashtakavarga(content)
+            case .sudarshan, .transit, .dasha:
                 about
             }
         }
@@ -246,12 +249,32 @@ struct ChartScreen: View {
         }
         if let reading {
             ChartPlanetTable(reading: reading, script: script, onSelect: { selectedHouse = $0 })
-            if let question = ChartQuestion.text(for: current) {
-                SancharaPrimaryButton(title: L10n.string("Ask Astrya about this chart")) {
-                    ask(question)
-                }
-                .accessibilityHint(L10n.string("Opens Ask with this question ready to send"))
+            askButton
+        }
+    }
+
+    /// Ashtakavarga's tables once the set is here; until then the spinner or
+    /// the connection notice, as a diamond chart shows them.
+    @ViewBuilder
+    private func ashtakavarga(_ content: Content) -> some View {
+        if content != .chart {
+            diamond(content)
+        } else if let av = set?.ashtakavarga {
+            AshtakavargaScreen(chart: chart, av: av, script: script, table: AshtakavargaTable(current) ?? .sarva)
+            askButton
+        } else {
+            about
+        }
+    }
+
+    /// "Ask Astrya about this chart", for the charts the chat can look up.
+    @ViewBuilder
+    private var askButton: some View {
+        if let question = ChartQuestion.text(for: current) {
+            SancharaPrimaryButton(title: L10n.string("Ask Astrya about this chart")) {
+                ask(question)
             }
+            .accessibilityHint(L10n.string("Opens Ask with this question ready to send"))
         }
     }
 

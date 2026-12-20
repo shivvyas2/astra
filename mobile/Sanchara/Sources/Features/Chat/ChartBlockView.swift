@@ -68,34 +68,10 @@ struct ChartBlockView: View {
     private func drawing(_ houses: [ChartBlock.House]) -> some View {
         if let natal = block.natal {
             KundliChartMoment(chart: natal, selected: .constant(nil), script: script)
-        } else {
-            points(houses)
+        } else if let read = PointsChartView.bySign(houses) {
+            // Each house's points, in the kundli's own places.
+            PointsChartView(ascendant: read.ascendant, points: read.points)
         }
-    }
-
-    /// Each house's points, in the kundli's own places.
-    private func points(_ houses: [ChartBlock.House]) -> some View {
-        GeometryReader { proxy in
-            let side = min(proxy.size.width, proxy.size.height)
-            ZStack {
-                KundliFrame().stroke(Theme.chartLine, lineWidth: Theme.lineWidth)
-                ForEach(Array(houses.enumerated()), id: \.offset) { index, house in
-                    let anchor = KundliGeometry.labelAnchor(house: index + 1)
-                    VStack(spacing: 1) {
-                        Text("\(house.rashi.number)")
-                            .font(.scaled(size: min(11, side * 0.034), weight: .medium))
-                            .foregroundStyle(index == 0 ? Theme.accent : Theme.muted)
-                        Text(house.items.first ?? "")
-                            .font(.scaled(size: min(16, side * 0.05), weight: .semibold))
-                            .foregroundStyle((Int(house.items.first ?? "") ?? 0) >= 30 ? Theme.accent : Theme.fg)
-                    }
-                    .fixedSize()
-                    .position(x: anchor.x * side, y: anchor.y * side)
-                }
-            }
-            .frame(width: side, height: side)
-        }
-        .aspectRatio(1, contentMode: .fit)
     }
 
     private func spoken(_ houses: [ChartBlock.House]) -> String {

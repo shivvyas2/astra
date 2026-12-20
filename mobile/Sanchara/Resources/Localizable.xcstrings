@@ -6661,6 +6661,40 @@
         }
       }
     },
+    "Out of 337 across twelve houses; 28 is an average house.": {
+      "comment": "Ashtakavarga: the scale of the total table.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "બાર ભાવમાં કુલ 337 અંક; 28 એક સરેરાશ ભાવ છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बारह भावों में कुल 337 अंक; 28 एक औसत भाव है।"
+          }
+        }
+      }
+    },
+    "Out of 8 in each house; 4 is average.": {
+      "comment": "Ashtakavarga: the scale of one planet's table.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દરેક ભાવમાં 8 માંથી; 4 સરેરાશ છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर भाव में 8 में से; 4 औसत है।"
+          }
+        }
+      }
+    },
     "Overview": {
       "shouldTranslate": false
     },
@@ -8546,6 +8580,41 @@
         }
       }
     },
+    "Strongest: %@ house, %lld points.": {
+      "comment": "Ashtakavarga. Arguments: the house or houses with the most points (English gets ordinals, 11th; Hindi and Gujarati get plain numbers, 11, so write them as house numbers; ties arrive as a list, 3 and 4), then the points.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Strongest: %1$@ house, %2$lld point."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Strongest: %1$@ house, %2$lld points."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી મજબૂત: ભાવ %1$@, %2$lld અંક."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे मज़बूत: भाव %1$@, %2$lld अंक।"
+          }
+        }
+      }
+    },
     "Study": {
       "localizations": {
         "gu": {
@@ -9711,6 +9780,23 @@
         }
       }
     },
+    "Total": {
+      "comment": "Ashtakavarga: the chip for the total of all seven planets' points.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કુલ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुल"
+          }
+        }
+      }
+    },
     "Total %@, average %@ a day": {
       "shouldTranslate": false
     },
@@ -10209,6 +10295,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "हम दोपहर 12 बजे का समय लेंगे और सही घंटे पर टिकी चीज़ें छोड़ देंगे: आपका लग्न, भाव और चंद्रमा का सही अंश। समय आप बाद में जोड़ सकते हैं।"
+          }
+        }
+      }
+    },
+    "Weakest: %@ house, %lld points.": {
+      "comment": "Ashtakavarga. Arguments: the house or houses with the fewest points (English gets ordinals, 9th; Hindi and Gujarati get plain numbers, 9, so write them as house numbers; ties arrive as a list, 5, 6 and 7), then the points.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weakest: %1$@ house, %2$lld point."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weakest: %1$@ house, %2$lld points."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી નબળો: ભાવ %1$@, %2$lld અંક."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे कमज़ोर: भाव %1$@, %2$lld अंक।"
           }
         }
       }
