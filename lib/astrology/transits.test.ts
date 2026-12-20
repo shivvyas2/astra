@@ -1,6 +1,13 @@
-import { describe, it, expect } from "vitest";
-import { describeGochara, describeUpcomingTransits } from "./transits";
+import { describe, it, expect, vi } from "vitest";
+import { describeGochara, describeUpcomingTransits, hourKey, transitAt } from "./transits";
+import { computeChart } from "./chart";
 import type { Chart } from "./types";
+
+// Real ephemeris, wrapped so a test can count how often it runs.
+vi.mock("./chart", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./chart")>();
+  return { ...actual, computeChart: vi.fn(actual.computeChart) };
+});
 
 const natal: Chart = {
   tradition: "vedic",
@@ -207,5 +214,43 @@ describe("describeUpcomingTransits", () => {
     expect(w).not.toMatch(/from your ascendant/);
     expect(w).not.toMatch(/from your Moon/);
     expect(w).toContain("- Saturn turns retrograde by 2026-11.");
+  });
+});
+
+describe("transitAt", () => {
+  const SIGNS = [
+    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+  ];
+  const moonLongitude = (sky: Awaited<ReturnType<typeof transitAt>>) => {
+    const moon = sky.planets.find((p) => p.name === "Moon")!;
+    return SIGNS.indexOf(moon.sign) * 30 + moon.degree;
+  };
+
+  it("keys an hour by its UTC date and hour", () => {
+    expect(hourKey(new Date("2026-12-20T14:59:59Z"))).toBe("2026-12-20T14");
+  });
+
+  it("returns the nine planets without houses, stamped on the hour", async () => {
+    const sky = await transitAt(new Date("2026-12-20T14:30:00Z"));
+    expect(sky.at).toBe("2026-12-20T14:00:00Z");
+    expect(sky.planets.map((p) => p.name)).toEqual(
+      ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Rahu", "Ketu"],
+    );
+    for (const p of sky.planets) expect("house" in p).toBe(false);
+  });
+
+  it("runs the ephemeris once for two calls inside one hour", async () => {
+    vi.mocked(computeChart).mockClear();
+    await transitAt(new Date("2031-03-05T09:05:00Z"));
+    await transitAt(new Date("2031-03-05T09:55:00Z"));
+    expect(computeChart).toHaveBeenCalledTimes(1);
+  });
+
+  it("is not the noon sample: the Moon moves across a day", async () => {
+    const start = await transitAt(new Date("2026-12-20T00:00:00Z"));
+    const end = await transitAt(new Date("2026-12-20T23:00:00Z"));
+    const diff = Math.abs(moonLongitude(end) - moonLongitude(start));
+    expect(diff).toBeGreaterThan(10);
   });
 });

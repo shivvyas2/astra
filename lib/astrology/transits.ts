@@ -51,6 +51,58 @@ export async function transitChart(args: {
   }
 }
 
+export type TransitPlanet = {
+  name: string;
+  sign: string;
+  degree: number;
+  retrograde: boolean;
+  nakshatra?: string;
+};
+export type TransitSky = { at: string; planets: TransitPlanet[] };
+
+/** The UTC hour containing `at`, e.g. "2026-12-20T14". */
+export function hourKey(at: Date): string {
+  return at.toISOString().slice(0, 13);
+}
+
+/**
+ * The sky for the UTC hour containing `at`. Planet positions are geocentric,
+ * so the place is fixed at 0, 0 and changes nothing returned. Shares the day
+ * cache under an `at|` key that no day key can match.
+ */
+export async function transitAt(at: Date): Promise<TransitSky> {
+  const hour = hourKey(at);
+  const key = `at|${hour}`;
+
+  let pending = cache.get(key);
+  if (!pending) {
+    pending = computeChart(
+      { birthDate: hour.slice(0, 10), birthTime: `${hour.slice(11, 13)}:00`, lat: 0, lng: 0, timezone: "UTC" },
+      "vedic",
+    );
+    if (cache.size >= MAX_ENTRIES) cache.clear();
+    cache.set(key, pending);
+  }
+
+  let chart: Chart;
+  try {
+    chart = await pending;
+  } catch (err) {
+    cache.delete(key); // never cache a failure
+    throw err;
+  }
+  return {
+    at: `${hour}:00:00Z`,
+    planets: chart.planets.map(({ name, sign, degree, retrograde, nakshatra }) => ({
+      name,
+      sign,
+      degree,
+      retrograde,
+      ...(nakshatra !== undefined ? { nakshatra } : {}),
+    })),
+  };
+}
+
 /** "a", "a and b", "a, b, and c" — reads sanely at any list length. */
 function joinWithAnd(items: string[]): string {
   if (items.length <= 1) return items.join("");
