@@ -486,6 +486,7 @@ final class AuthStore {
         // otherwise — they are on disk in the app group, and the widget would go
         // on showing them to whoever signs in next.
         ChartCache.shared.clear()
+        ChartSetCache.shared.clear()
         pendingCode = nil
         mustChooseNewPassword = false
         clearMessages()
