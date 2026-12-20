@@ -494,6 +494,27 @@ struct SudarshanView: View {
     /// How much of the wheel is inked, 0 to 1: the inner ring over the first
     /// third, the middle over the second, the outer over the last.
     var drawn: Double = 1
+    /// The `MotionGate` key under which the wheel draws itself, once, the
+    /// first time it is seen. Nil: it is simply there.
+    var drawsItselfAs: String? = nil
+
+    /// Not yet seen, and due to draw itself: the wheel waits undrawn.
+    @State private var waiting: Bool
+    @State private var drawing: Date?
+    @State private var run: Task<Void, Never>?
+    @Environment(\.pageIsShowing) private var pageIsShowing
+
+    /// How long the wheel takes to draw itself, a ring a third of it.
+    static let drawFor = 1.2
+
+    init(rings: SudarshanRings, selectedHouse: Binding<Int?>, script: NameScript, drawn: Double = 1, drawsItselfAs: String? = nil) {
+        self.rings = rings
+        _selectedHouse = selectedHouse
+        self.script = script
+        self.drawn = drawn
+        self.drawsItselfAs = drawsItselfAs
+        _waiting = State(initialValue: drawsItselfAs.map { MotionGate.shouldPlay($0, .onceEver) } ?? false)
+    }
 
     /// How much of `ring` is inked when the wheel as a whole is `drawn`.
     static func ink(ring: Int, drawn: Double) -> Double {
@@ -510,11 +531,17 @@ struct SudarshanView: View {
                 .font(.brutBody(13))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
-            wheel
+            SudarshanWheel(rings: rings, selectedHouse: $selectedHouse, script: script,
+                           drawn: waiting ? 0 : drawn, drawing: drawing)
                 .frame(maxWidth: 380)
                 .frame(maxWidth: .infinity)
                 .padding(14)
                 .brutCard()
+                .onFirstVisible(0.8) { if waiting { play() } }
+                .onChange(of: pageIsShowing) { _, showing in
+                    if !showing { finish() }
+                }
+                .onDisappear(perform: finish)
         }
         .sheet(item: Binding(
             get: { selectedHouse.map(SudarshanPick.init) },
@@ -526,7 +553,28 @@ struct SudarshanView: View {
 
     /// The wheel alone. Not private, so a picture can draw it by itself.
     var wheel: some View {
-        SudarshanWheel(rings: rings, selectedHouse: $selectedHouse, script: script, drawn: drawn)
+        SudarshanWheel(rings: rings, selectedHouse: $selectedHouse, script: script, drawn: drawn, drawing: nil)
+    }
+
+    private func play() {
+        guard let key = drawsItselfAs, !Theme.reducesMotion else { return finish() }
+        MotionGate.recordPlayed(key, .onceEver)
+        waiting = false
+        drawing = .now
+        run = Task {
+            try? await Task.sleep(for: .seconds(Self.drawFor))
+            guard !Task.isCancelled else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            finish()
+        }
+    }
+
+    /// Drawn, at once: when it ends, and when the screen goes mid-draw.
+    private func finish() {
+        run?.cancel()
+        run = nil
+        waiting = false
+        drawing = nil
     }
 }
 
@@ -538,17 +586,48 @@ private struct SudarshanWheel: View {
     @Binding var selectedHouse: Int?
     let script: NameScript
     let drawn: Double
+    /// When the wheel began drawing itself; nil at rest.
+    let drawing: Date?
     @State private var store = SudarshanLayoutStore()
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             let rect = CGRect(x: 0, y: 0, width: side, height: side)
+            // Laid out here, once per chart and size: a frame of the drawing
+            // only draws it.
             let layout = store.layout(rings: rings, script: script, in: rect)
+            // Nothing invisible can be tapped or read: the spokes are live once
+            // the wheel is drawn.
+            let live = drawing == nil && drawn >= 1
             ZStack {
-                Canvas { context, _ in draw(in: &context, rect: rect, layout: layout) }
+                if let drawing {
+                    SwiftUI.TimelineView(.animation) { frame in
+                        let drawn = Ink.phase(frame.date.timeIntervalSince(drawing), 0, SudarshanView.drawFor)
+                        Canvas { context, _ in draw(in: &context, rect: rect, layout: layout, drawn: drawn) }
+                    }
                     .accessibilityHidden(true)
-                ForEach(1...12, id: \.self) { house in
+                } else {
+                    Canvas { context, _ in draw(in: &context, rect: rect, layout: layout, drawn: drawn) }
+                        .accessibilityHidden(true)
+                }
+                if live { spokes }
+            }
+            .frame(width: side, height: side)
+            .contentShape(Circle())
+            .gesture(SpatialTapGesture().onEnded { tap in
+                if let house = SudarshanGeometry.house(at: tap.location, in: rect) { select(house) }
+            }, including: live ? .all : .none)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(ChartCatalogue.entry(.sudarshan).title)
+        }
+        .aspectRatio(1, contentMode: .fit)
+    }
+
+    /// A VoiceOver element per spoke.
+    private var spokes: some View {
+        ForEach(1...12, id: \.self) { house in
                     SpokeRegion(house: house)
                         .fill(Color.clear)
                         .allowsHitTesting(false)
@@ -559,18 +638,7 @@ private struct SudarshanWheel: View {
                         .accessibilityAddTraits(selectedHouse == house ? [.isButton, .isSelected] : .isButton)
                         .accessibilityAction { select(house) }
                         .accessibilitySortPriority(Double(12 - house))
-                }
-            }
-            .frame(width: side, height: side)
-            .contentShape(Circle())
-            .gesture(SpatialTapGesture().onEnded { tap in
-                if let house = SudarshanGeometry.house(at: tap.location, in: rect) { select(house) }
-            })
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(ChartCatalogue.entry(.sudarshan).title)
         }
-        .aspectRatio(1, contentMode: .fit)
     }
 
     private func select(_ house: Int) {
@@ -581,9 +649,22 @@ private struct SudarshanWheel: View {
     /// its own ink. The lines of rings at the same ink are stroked as one
     /// path, so where a spoke meets a circle the translucent line colour is
     /// never laid twice.
-    private func draw(in context: inout GraphicsContext, rect: CGRect, layout: SudarshanLayout) {
+    private func draw(in context: inout GraphicsContext, rect: CGRect, layout: SudarshanLayout, drawn: Double) {
         let radii = SudarshanGeometry.radii(in: rect)
         let inks = (0..<3).map { SudarshanView.ink(ring: $0, drawn: drawn) }
+        // Each ring turns half a house into place as it inks.
+        let centre = SudarshanGeometry.centre(rect)
+        func inked(_ ink: Double) -> GraphicsContext {
+            var layer = context
+            layer.opacity = ink
+            let turn = (1 - Ink.easeOut(ink)) * Double(SudarshanGeometry.span) * 0.5
+            if turn > 0 {
+                layer.translateBy(x: centre.x, y: centre.y)
+                layer.rotate(by: .radians(-turn))
+                layer.translateBy(x: -centre.x, y: -centre.y)
+            }
+            return layer
+        }
         // Each ring's own outer circle and spokes (and the inner ring the hub).
         func lines(_ ring: Int) -> Path {
             var path = Path()
@@ -597,8 +678,7 @@ private struct SudarshanWheel: View {
             return path
         }
         for ring in 0..<3 where inks[ring] > 0 {
-            var layer = context
-            layer.opacity = inks[ring]
+            let layer = inked(inks[ring])
             for house in 1...12 {
                 if let fill = fill(house: house) {
                     layer.fill(SudarshanGeometry.segment(ring: ring, house: house, in: rect), with: .color(fill))
@@ -606,15 +686,13 @@ private struct SudarshanWheel: View {
             }
         }
         for ink in Set(inks) where ink > 0 {
-            var layer = context
-            layer.opacity = ink
+            let layer = inked(ink)
             var path = Path()
             for ring in 0..<3 where inks[ring] == ink { path.addPath(lines(ring)) }
             layer.stroke(path, with: .color(Theme.chartLine), lineWidth: Theme.lineWidth)
         }
         for ring in 0..<3 where inks[ring] > 0 {
-            var layer = context
-            layer.opacity = inks[ring]
+            let layer = inked(inks[ring])
             if let selectedHouse {
                 layer.stroke(
                     SudarshanGeometry.outline(ring: ring, house: selectedHouse, inset: SudarshanView.outlineInset, in: rect),

@@ -248,6 +248,10 @@ struct KundliChartView: View {
     @ScaledMetric(relativeTo: .footnote) private var glyphSize: CGFloat = 15
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption2) private var numeralSize: CGFloat = 11
+    /// Planets travelling over the chart draw these labels themselves.
+    @Environment(\.chartPlanetsHidden) private var planetsHidden
+    /// The second layer's planets glide to their new houses when the sky changes.
+    @Namespace private var sky
 
     var body: some View {
         GeometryReader { proxy in
@@ -360,6 +364,7 @@ struct KundliChartView: View {
         // frame. The table under the chart carries the full text sizes.
         let numeral = min(numeralSize, side * 0.034)
         let labels = labels(house, side: side)
+        let glides = !labels.overlayRows.isEmpty && !Theme.reducesMotion
         return VStack(spacing: 2) {
             // The rashi numeral is how a kundli is read — it identifies the sign
             // sitting in a fixed house. Set in the text face at medium weight,
@@ -373,7 +378,13 @@ struct KundliChartView: View {
                     ForEach(labels.rows, id: \.first?.id) { row in
                         HStack(spacing: labels.spacing(row)) {
                             ForEach(row) { planet in
+                                // Hidden in place: the layout is the same either way.
                                 label(planet, labels: labels, numeral: numeral)
+                                    .opacity(planetsHidden ? 0 : 1)
+                                    // At once, even inside the switch's own animation:
+                                    // a label fading under its travelling copy would
+                                    // draw it twice.
+                                    .animation(nil, value: planetsHidden)
                             }
                         }
                     }
@@ -391,6 +402,11 @@ struct KundliChartView: View {
                                                 .offset(x: 5, y: -3)
                                         }
                                     }
+                                    // Only the place: the name keeps its own size. Under
+                                    // Reduce Motion each house is its own, so a planet
+                                    // fades out of one and into the next.
+                                    .matchedGeometryEffect(id: glides ? planet.name : "\(planet.name)@\(planet.house)",
+                                                           in: sky, properties: .position)
                             }
                         }
                     }

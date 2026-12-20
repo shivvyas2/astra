@@ -210,6 +210,11 @@ struct TransitScreen: View {
                     KundliChartView(chart: base, selected: .constant(nil), script: script, overlay: overlay)
                 } else {
                     KundliChartView(chart: base, selected: $selectedHouse, script: script, overlay: overlay)
+                        // When a new sky lands, and only then, its planets glide
+                        // to their new houses; under Reduce Motion they cross-fade.
+                        // Keyed by the sky itself, so picking a day moves nothing
+                        // until that day's sky is here.
+                        .animation(Self.skyMotion, value: model.sky?.at)
                 }
             }
             .accessibilityElement(children: .contain)
@@ -233,6 +238,12 @@ struct TransitScreen: View {
                 .brutCard()
                 .accessibilityLabel(L10n.string("Loading your chart"))
         }
+    }
+
+    /// How the sky's planets move to a new day: the app's easing, or a short
+    /// cross-fade under Reduce Motion, where `Theme.ease` is nil.
+    static var skyMotion: Animation {
+        Theme.ease ?? .easeInOut(duration: ChartTravel.fade)
     }
 
     /// What VoiceOver says for the chart: the day, then each sky planet by house.

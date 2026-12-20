@@ -72,6 +72,9 @@ struct ChartScreen: View {
 
     /// The chart shown: `id`, or where previous and next have stepped to.
     @State private var current: ChartID
+    /// The divisional chart a step left, which the planets travel from. Nil
+    /// until a step: then they travel from the birth chart.
+    @State private var left: ChartID?
     @State private var selectedHouse: KundliHouse?
     /// The spoke picked on the Sudarshan Chakra, which opens its own sheet.
     @State private var sudarshanHouse: Int?
@@ -253,7 +256,8 @@ struct ChartScreen: View {
             id: current, reading: reading, state: content == .loading ? .loading : (content == .needsConnection ? .offline : .ready),
             timeKnown: timeKnown,
             script: script, selectedHouse: $selectedHouse, onAsk: houseAsk,
-            keyStartsOpen: keyStartsOpen
+            keyStartsOpen: keyStartsOpen,
+            travelsFrom: MainChart.reading(left ?? .birth, chart: chart, set: set)
         )
         if content == .needsConnection {
             SancharaSecondaryButton(title: L10n.string("Try again")) {
@@ -284,7 +288,8 @@ struct ChartScreen: View {
         if content != .chart {
             diamond(content)
         } else if let av = set?.ashtakavarga {
-            AshtakavargaScreen(chart: chart, av: av, script: script, table: $table, chipsScroll: chipsScroll)
+            AshtakavargaScreen(chart: chart, av: av, script: script, table: $table, chipsScroll: chipsScroll,
+                               countsUpAs: ChartTravel.ashtakavargaKey(for: chart))
             askButton
         } else {
             about
@@ -297,7 +302,8 @@ struct ChartScreen: View {
     @ViewBuilder
     private func sudarshan(_ content: Content) -> some View {
         if content == .chart, let rings = SudarshanRings(chart: chart) {
-            SudarshanView(rings: rings, selectedHouse: $sudarshanHouse, script: script)
+            SudarshanView(rings: rings, selectedHouse: $sudarshanHouse, script: script,
+                          drawsItselfAs: ChartTravel.sudarshanKey(for: chart))
             Text(entry.about)
                 .font(.brutBody(13))
                 .foregroundStyle(Theme.fg)
@@ -359,6 +365,7 @@ struct ChartScreen: View {
     private func stepButton(_ code: String, systemImage: String, leading: Bool, label: String) -> some View {
         Button {
             selectedHouse = nil
+            left = current
             current = .varga(code)
         } label: {
             HStack(spacing: 8) {

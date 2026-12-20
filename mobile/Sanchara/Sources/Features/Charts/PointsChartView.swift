@@ -18,6 +18,9 @@ struct PointsChartView: View {
     /// A total of 30 or more is drawn in the accent, as the chat's key
     /// explains. The Ashtakavarga screen has no such key and turns it off.
     var marksHigh = true
+    /// 0 to 1: how far the strongest and weakest houses' washes have come in.
+    /// Their points take their colours with the washes.
+    var washed: Double = 1
 
     /// The colour of a house's points: its mark's colour if it is marked (a
     /// house in both sets reads as strongest), else the accent for a high
@@ -63,6 +66,7 @@ struct PointsChartView: View {
                 ForEach(washes, id: \.house) { wash in
                     KundliGeometry.path(house: wash.house, in: CGRect(x: 0, y: 0, width: side, height: side))
                         .fill(wash.color)
+                        .opacity(washed)
                 }
                 KundliFrame().stroke(Theme.chartLine, lineWidth: Theme.lineWidth)
                 ForEach(1...12, id: \.self) { house in
@@ -75,7 +79,8 @@ struct PointsChartView: View {
                             .foregroundStyle(house == 1 ? Theme.accent : Theme.muted)
                         Text(verbatim: String(Self.shown(value, counted: counted)))
                             .font(.scaled(size: min(16, side * 0.05), weight: .semibold))
-                            .foregroundStyle(Self.numberColour(house: house, value: value, strongest: strongest, weakest: weakest, marksHigh: marksHigh))
+                            .foregroundStyle(Self.numberColour(house: house, value: value, strongest: washed > 0 ? strongest : [],
+                                                               weakest: washed > 0 ? weakest : [], marksHigh: marksHigh))
                     }
                     .fixedSize()
                     .position(x: anchor.x * side, y: anchor.y * side)

@@ -146,6 +146,10 @@ struct ChartPanel: View {
     var drawsItself = false
     /// The key starts open. Only pictures use it.
     var keyStartsOpen = false
+    /// The chart the planets travel from when this one first appears: on a
+    /// chart screen, the birth chart, or the chart a step left. The Charts
+    /// tab's switch needs none; its planets travel when the switch moves.
+    var travelsFrom: ChartReading? = nil
 
     /// The key's note that the Moon's sign is house 1 because the birth time
     /// is unknown: true only on the Moon chart, and only without a time.
@@ -220,20 +224,25 @@ struct ChartPanel: View {
             // chart: not a divisional chart's (they are birth degrees), and not
             // without a birth time (the Moon's is a noon guess).
             let degrees = timeKnown && reading.varga == nil
-            if drawsItself {
-                ZoomableChart(title: title) { fullScreen in
-                    if fullScreen {
-                        FullScreenHouses(reading: reading, script: script, onAsk: onAsk, showsDegrees: degrees)
-                    } else {
-                        KundliChartMoment(chart: reading.chart, selected: $selectedHouse, script: script, marks: reading.marks)
-                    }
-                }
-            } else {
-                ZoomableChart(title: title) { fullScreen in
-                    if fullScreen {
-                        FullScreenHouses(reading: reading, script: script, onAsk: onAsk, showsDegrees: degrees)
-                    } else {
-                        KundliChartView(chart: reading.chart, selected: $selectedHouse, script: script, marks: reading.marks)
+            let stop = ChartStop(id: id, chart: reading.chart, marks: reading.marks)
+            // One chart area for every chart, so its travel outlives a switch
+            // between the chart that draws itself and the rest.
+            ZoomableChart(title: title) { fullScreen in
+                if fullScreen {
+                    FullScreenHouses(reading: reading, script: script, onAsk: onAsk, showsDegrees: degrees)
+                } else {
+                    ChartTravelHost(
+                        target: stop,
+                        from: travelsFrom.map { ChartStop(id: $0.id, chart: $0.chart, marks: $0.marks) },
+                        // Not over a chart about to draw itself for the first time.
+                        enabled: !(drawsItself && MotionGate.shouldPlay(KundliReveal.key(for: reading.chart), .onceEver)),
+                        script: script
+                    ) {
+                        if drawsItself {
+                            KundliChartMoment(chart: reading.chart, selected: $selectedHouse, script: script, marks: reading.marks)
+                        } else {
+                            KundliChartView(chart: reading.chart, selected: $selectedHouse, script: script, marks: reading.marks)
+                        }
                     }
                 }
             }

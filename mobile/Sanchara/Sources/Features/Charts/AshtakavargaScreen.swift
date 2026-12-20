@@ -130,6 +130,35 @@ struct AshtakavargaScreen: View {
     /// The chips scroll sideways when they do not fit. Only pictures turn it
     /// off, since a picture cannot draw a scroll view.
     var chipsScroll = true
+    /// The `MotionGate` key under which the points count up, once, the first
+    /// time they are seen. Nil: they are simply there.
+    var countsUpAs: String? = nil
+
+    /// Not yet seen, and due to count up: the points wait at 0.
+    @State private var waiting: Bool
+    @State private var counting: Date?
+    @State private var run: Task<Void, Never>?
+    @Environment(\.pageIsShowing) private var pageIsShowing
+
+    /// The count, then the washes on the strongest and weakest houses.
+    static let countFor = 0.8
+    static let washFor = 0.3
+
+    init(chart: NatalChart, av: Ashtakavarga, script: NameScript, table: Binding<AshtakavargaTable>,
+         chipsScroll: Bool = true, countsUpAs: String? = nil) {
+        self.chart = chart
+        self.av = av
+        self.script = script
+        _table = table
+        self.chipsScroll = chipsScroll
+        self.countsUpAs = countsUpAs
+        _waiting = State(initialValue: countsUpAs.map { MotionGate.shouldPlay($0, .onceEver) } ?? false)
+    }
+
+    /// How far the count and the washes have come, `t` seconds in.
+    static func counted(at t: Double) -> (counted: Double, washed: Double) {
+        (Ink.easeOut(Ink.phase(t, 0, countFor)), Ink.easeInOut(Ink.phase(t, countFor, countFor + washFor)))
+    }
 
     /// The table's Lagna, or the birth chart's if the table's is unreadable.
     private var ascendant: Rashi {
@@ -162,8 +191,23 @@ struct AshtakavargaScreen: View {
             // A table that is not twelve values says nothing rather than
             // drawing zeros where it has no numbers.
             if AshtakavargaTable.drawable(points) {
-                PointsChartView(ascendant: ascendant, points: points,
-                                strongest: marks.strongest, weakest: marks.weakest, marksHigh: false)
+                Group {
+                    if let counting {
+                        // Only the numbers redraw each frame; the words below
+                        // are built once.
+                        SwiftUI.TimelineView(.animation) { frame in
+                            let now = Self.counted(at: frame.date.timeIntervalSince(counting))
+                            PointsChartView(ascendant: ascendant, points: points, counted: now.counted,
+                                            strongest: marks.strongest, weakest: marks.weakest, marksHigh: false,
+                                            washed: now.washed)
+                        }
+                    } else {
+                        PointsChartView(ascendant: ascendant, points: points, counted: waiting ? 0 : 1,
+                                        strongest: marks.strongest, weakest: marks.weakest, marksHigh: false,
+                                        washed: waiting ? 0 : 1)
+                    }
+                }
+                    .onFirstVisible(0.8) { if waiting { play() } }
                     .frame(maxWidth: 380)
                     .frame(maxWidth: .infinity)
                     .padding(14)
@@ -185,6 +229,34 @@ struct AshtakavargaScreen: View {
                 }
             }
         }
+        // Another table, or leaving: the count is done at once.
+        .onChange(of: table) { finish() }
+        .onChange(of: pageIsShowing) { _, showing in
+            if !showing { finish() }
+        }
+        .onDisappear(perform: finish)
+    }
+
+    private func play() {
+        guard let key = countsUpAs, !Theme.reducesMotion else { return finish() }
+        MotionGate.recordPlayed(key, .onceEver)
+        waiting = false
+        counting = .now
+        run = Task {
+            try? await Task.sleep(for: .seconds(Self.countFor))
+            guard !Task.isCancelled else { return }
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            try? await Task.sleep(for: .seconds(Self.washFor))
+            guard !Task.isCancelled else { return }
+            finish()
+        }
+    }
+
+    private func finish() {
+        run?.cancel()
+        run = nil
+        waiting = false
+        counting = nil
     }
 
     /// One chip per table.
