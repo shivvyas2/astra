@@ -1,0 +1,2149 @@
+{
+  "version": 1,
+  "timeKnown": true,
+  "chart": {
+    "tradition": "vedic",
+    "ascendant": {
+      "sign": "Aquarius",
+      "degree": 21.59
+    },
+    "houses": [
+      321.59,
+      0.76,
+      31.41,
+      56.56,
+      80.4,
+      107.1,
+      141.59,
+      180.76,
+      211.41,
+      236.56,
+      260.4,
+      287.1
+    ],
+    "planets": [
+      {
+        "name": "Sun",
+        "sign": "Aquarius",
+        "degree": 29.2,
+        "house": 1,
+        "retrograde": false,
+        "nakshatra": "Purva Bhadrapada"
+      },
+      {
+        "name": "Moon",
+        "sign": "Aquarius",
+        "degree": 1.28,
+        "house": 1,
+        "retrograde": false,
+        "nakshatra": "Dhanishta"
+      },
+      {
+        "name": "Mercury",
+        "sign": "Pisces",
+        "degree": 10.29,
+        "house": 2,
+        "retrograde": false,
+        "nakshatra": "Uttara Bhadrapada"
+      },
+      {
+        "name": "Venus",
+        "sign": "Aries",
+        "degree": 0.35,
+        "house": 3,
+        "retrograde": false,
+        "nakshatra": "Ashwini"
+      },
+      {
+        "name": "Mars",
+        "sign": "Taurus",
+        "degree": 26.06,
+        "house": 4,
+        "retrograde": false,
+        "nakshatra": "Mrigashira"
+      },
+      {
+        "name": "Jupiter",
+        "sign": "Cancer",
+        "degree": 10.25,
+        "house": 6,
+        "retrograde": true,
+        "nakshatra": "Pushya"
+      },
+      {
+        "name": "Saturn",
+        "sign": "Capricorn",
+        "degree": 9.96,
+        "house": 12,
+        "retrograde": false,
+        "nakshatra": "Uttara Ashadha"
+      },
+      {
+        "name": "Rahu",
+        "sign": "Capricorn",
+        "degree": 1.58,
+        "house": 12,
+        "retrograde": true,
+        "nakshatra": "Uttara Ashadha"
+      },
+      {
+        "name": "Ketu",
+        "sign": "Cancer",
+        "degree": 1.58,
+        "house": 6,
+        "retrograde": true,
+        "nakshatra": "Punarvasu"
+      }
+    ],
+    "moonSign": "Aquarius",
+    "sunSign": "Aquarius",
+    "ayanamsa": 23.734,
+    "dasha": {
+      "mahadasha": "Jupiter",
+      "mahadashaStart": "2012-01-10",
+      "mahadashaEnd": "2028-01-10",
+      "antardasha": "Rahu",
+      "antardashaStart": "2025-08-16",
+      "antardashaEnd": "2028-01-10"
+    },
+    "schemaVersion": 2,
+    "derived": {
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Aquarius",
+          "degree": 29.2,
+          "house": 1,
+          "nakshatra": "Purva Bhadrapada",
+          "retrograde": false,
+          "rules": [
+            7
+          ],
+          "dignity": "neutral",
+          "combust": false,
+          "aspects": [
+            7
+          ],
+          "aspectsPlanets": [],
+          "conjunct": [
+            "Moon"
+          ]
+        },
+        {
+          "name": "Moon",
+          "sign": "Aquarius",
+          "degree": 1.28,
+          "house": 1,
+          "nakshatra": "Dhanishta",
+          "retrograde": false,
+          "rules": [
+            6
+          ],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 27.92,
+          "aspects": [
+            7
+          ],
+          "aspectsPlanets": [],
+          "conjunct": [
+            "Sun"
+          ]
+        },
+        {
+          "name": "Mercury",
+          "sign": "Pisces",
+          "degree": 10.29,
+          "house": 2,
+          "nakshatra": "Uttara Bhadrapada",
+          "retrograde": false,
+          "rules": [
+            5,
+            8
+          ],
+          "dignity": "debilitated",
+          "fromDeepPoint": 4.710000000000001,
+          "combust": true,
+          "fromSun": 11.09,
+          "aspects": [
+            8
+          ],
+          "aspectsPlanets": [],
+          "conjunct": []
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "degree": 0.35,
+          "house": 3,
+          "nakshatra": "Ashwini",
+          "retrograde": false,
+          "rules": [
+            4,
+            9
+          ],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 31.15,
+          "aspects": [
+            9
+          ],
+          "aspectsPlanets": [],
+          "conjunct": []
+        },
+        {
+          "name": "Mars",
+          "sign": "Taurus",
+          "degree": 26.06,
+          "house": 4,
+          "nakshatra": "Mrigashira",
+          "retrograde": false,
+          "rules": [
+            3,
+            10
+          ],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 86.86,
+          "aspects": [
+            10,
+            7,
+            11
+          ],
+          "aspectsPlanets": [],
+          "conjunct": []
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Cancer",
+          "degree": 10.25,
+          "house": 6,
+          "nakshatra": "Pushya",
+          "retrograde": true,
+          "rules": [
+            2,
+            11
+          ],
+          "dignity": "exalted",
+          "fromDeepPoint": 5.25,
+          "combust": false,
+          "fromSun": 131.05,
+          "aspects": [
+            12,
+            10,
+            2
+          ],
+          "aspectsPlanets": [
+            "Saturn",
+            "Rahu",
+            "Mercury"
+          ],
+          "conjunct": [
+            "Ketu"
+          ]
+        },
+        {
+          "name": "Saturn",
+          "sign": "Capricorn",
+          "degree": 9.96,
+          "house": 12,
+          "nakshatra": "Uttara Ashadha",
+          "retrograde": false,
+          "rules": [
+            1,
+            12
+          ],
+          "dignity": "own",
+          "combust": false,
+          "fromSun": 49.24,
+          "aspects": [
+            6,
+            2,
+            9
+          ],
+          "aspectsPlanets": [
+            "Jupiter",
+            "Ketu",
+            "Mercury"
+          ],
+          "conjunct": [
+            "Rahu"
+          ]
+        },
+        {
+          "name": "Rahu",
+          "sign": "Capricorn",
+          "degree": 1.58,
+          "house": 12,
+          "nakshatra": "Uttara Ashadha",
+          "retrograde": true,
+          "rules": [],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 57.62,
+          "aspects": [
+            6
+          ],
+          "aspectsPlanets": [
+            "Jupiter",
+            "Ketu"
+          ],
+          "conjunct": [
+            "Saturn"
+          ]
+        },
+        {
+          "name": "Ketu",
+          "sign": "Cancer",
+          "degree": 1.58,
+          "house": 6,
+          "nakshatra": "Punarvasu",
+          "retrograde": true,
+          "rules": [],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 122.38,
+          "aspects": [
+            12
+          ],
+          "aspectsPlanets": [
+            "Saturn",
+            "Rahu"
+          ],
+          "conjunct": [
+            "Jupiter"
+          ]
+        }
+      ],
+      "houses": [
+        {
+          "number": 1,
+          "sign": "Aquarius",
+          "lord": "Saturn",
+          "lordHouse": 12,
+          "lordSign": "Capricorn",
+          "lordDignity": "own",
+          "occupants": [
+            "Sun",
+            "Moon"
+          ],
+          "aspectedBy": []
+        },
+        {
+          "number": 2,
+          "sign": "Pisces",
+          "lord": "Jupiter",
+          "lordHouse": 6,
+          "lordSign": "Cancer",
+          "lordDignity": "exalted",
+          "occupants": [
+            "Mercury"
+          ],
+          "aspectedBy": [
+            "Jupiter",
+            "Saturn"
+          ]
+        },
+        {
+          "number": 3,
+          "sign": "Aries",
+          "lord": "Mars",
+          "lordHouse": 4,
+          "lordSign": "Taurus",
+          "lordDignity": "neutral",
+          "occupants": [
+            "Venus"
+          ],
+          "aspectedBy": []
+        },
+        {
+          "number": 4,
+          "sign": "Taurus",
+          "lord": "Venus",
+          "lordHouse": 3,
+          "lordSign": "Aries",
+          "lordDignity": "neutral",
+          "occupants": [
+            "Mars"
+          ],
+          "aspectedBy": []
+        },
+        {
+          "number": 5,
+          "sign": "Gemini",
+          "lord": "Mercury",
+          "lordHouse": 2,
+          "lordSign": "Pisces",
+          "lordDignity": "debilitated",
+          "occupants": [],
+          "aspectedBy": []
+        },
+        {
+          "number": 6,
+          "sign": "Cancer",
+          "lord": "Moon",
+          "lordHouse": 1,
+          "lordSign": "Aquarius",
+          "lordDignity": "neutral",
+          "occupants": [
+            "Jupiter",
+            "Ketu"
+          ],
+          "aspectedBy": [
+            "Saturn",
+            "Rahu"
+          ]
+        },
+        {
+          "number": 7,
+          "sign": "Leo",
+          "lord": "Sun",
+          "lordHouse": 1,
+          "lordSign": "Aquarius",
+          "lordDignity": "neutral",
+          "occupants": [],
+          "aspectedBy": [
+            "Sun",
+            "Moon",
+            "Mars"
+          ]
+        },
+        {
+          "number": 8,
+          "sign": "Virgo",
+          "lord": "Mercury",
+          "lordHouse": 2,
+          "lordSign": "Pisces",
+          "lordDignity": "debilitated",
+          "occupants": [],
+          "aspectedBy": [
+            "Mercury"
+          ]
+        },
+        {
+          "number": 9,
+          "sign": "Libra",
+          "lord": "Venus",
+          "lordHouse": 3,
+          "lordSign": "Aries",
+          "lordDignity": "neutral",
+          "occupants": [],
+          "aspectedBy": [
+            "Venus",
+            "Saturn"
+          ]
+        },
+        {
+          "number": 10,
+          "sign": "Scorpio",
+          "lord": "Mars",
+          "lordHouse": 4,
+          "lordSign": "Taurus",
+          "lordDignity": "neutral",
+          "occupants": [],
+          "aspectedBy": [
+            "Mars",
+            "Jupiter"
+          ]
+        },
+        {
+          "number": 11,
+          "sign": "Sagittarius",
+          "lord": "Jupiter",
+          "lordHouse": 6,
+          "lordSign": "Cancer",
+          "lordDignity": "exalted",
+          "occupants": [],
+          "aspectedBy": [
+            "Mars"
+          ]
+        },
+        {
+          "number": 12,
+          "sign": "Capricorn",
+          "lord": "Saturn",
+          "lordHouse": 12,
+          "lordSign": "Capricorn",
+          "lordDignity": "own",
+          "occupants": [
+            "Saturn",
+            "Rahu"
+          ],
+          "aspectedBy": [
+            "Jupiter",
+            "Ketu"
+          ]
+        }
+      ],
+      "dasha": [
+        {
+          "level": "mahadasha",
+          "lord": "Jupiter",
+          "start": "2012-01-10",
+          "end": "2028-01-10",
+          "placement": {
+            "name": "Jupiter",
+            "sign": "Cancer",
+            "degree": 10.25,
+            "house": 6,
+            "nakshatra": "Pushya",
+            "retrograde": true,
+            "rules": [
+              2,
+              11
+            ],
+            "dignity": "exalted",
+            "fromDeepPoint": 5.25,
+            "combust": false,
+            "fromSun": 131.05,
+            "aspects": [
+              12,
+              10,
+              2
+            ],
+            "aspectsPlanets": [
+              "Saturn",
+              "Rahu",
+              "Mercury"
+            ],
+            "conjunct": [
+              "Ketu"
+            ]
+          }
+        },
+        {
+          "level": "antardasha",
+          "lord": "Rahu",
+          "start": "2025-08-16",
+          "end": "2028-01-10",
+          "placement": {
+            "name": "Rahu",
+            "sign": "Capricorn",
+            "degree": 1.58,
+            "house": 12,
+            "nakshatra": "Uttara Ashadha",
+            "retrograde": true,
+            "rules": [],
+            "dignity": "neutral",
+            "combust": false,
+            "fromSun": 57.62,
+            "aspects": [
+              6
+            ],
+            "aspectsPlanets": [
+              "Jupiter",
+              "Ketu"
+            ],
+            "conjunct": [
+              "Saturn"
+            ]
+          }
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "mangal_dosha",
+          "signature": "mangal_dosha:4",
+          "label": "Mangal Dosha",
+          "severity": "caution",
+          "scope": "natal",
+          "detail": "Mars sits in the 4th house from the ascendant in Taurus."
+        },
+        {
+          "kind": "shrapit_dosha",
+          "signature": "shrapit_dosha:Capricorn",
+          "label": "Shrapit Dosha",
+          "severity": "caution",
+          "scope": "natal",
+          "detail": "Saturn and Rahu are joined in Capricorn."
+        }
+      ]
+    }
+  },
+  "vargas": [
+    {
+      "varga": "D2",
+      "ascendant": "Cancer",
+      "parts": 2,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Cancer",
+          "house": 1,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Moon",
+          "sign": "Leo",
+          "house": 2,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Cancer",
+          "house": 1,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Venus",
+          "sign": "Leo",
+          "house": 2,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Leo",
+          "house": 2,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Cancer",
+          "house": 1,
+          "retrograde": true,
+          "dignity": "exalted",
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Saturn",
+          "sign": "Cancer",
+          "house": 1,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Rahu",
+          "sign": "Cancer",
+          "house": 1,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Ketu",
+          "sign": "Cancer",
+          "house": 1,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        }
+      ],
+      "edgeMinutes": 26
+    },
+    {
+      "varga": "D3",
+      "ascendant": "Libra",
+      "parts": 3,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Libra",
+          "house": 1,
+          "retrograde": false,
+          "dignity": "debilitated",
+          "vargottama": false,
+          "part": 3
+        },
+        {
+          "name": "Moon",
+          "sign": "Aquarius",
+          "house": 5,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Cancer",
+          "house": 10,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 7,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Capricorn",
+          "house": 4,
+          "retrograde": false,
+          "dignity": "exalted",
+          "vargottama": false,
+          "part": 3
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Scorpio",
+          "house": 2,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Saturn",
+          "sign": "Capricorn",
+          "house": 4,
+          "retrograde": false,
+          "dignity": "own",
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Rahu",
+          "sign": "Capricorn",
+          "house": 4,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Ketu",
+          "sign": "Cancer",
+          "house": 10,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        }
+      ],
+      "edgeMinutes": 6
+    },
+    {
+      "varga": "D4",
+      "ascendant": "Leo",
+      "parts": 4,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Scorpio",
+          "house": 4,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 4
+        },
+        {
+          "name": "Moon",
+          "sign": "Aquarius",
+          "house": 7,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Gemini",
+          "house": 11,
+          "retrograde": false,
+          "dignity": "own",
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 9,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Aquarius",
+          "house": 7,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 4
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Libra",
+          "house": 3,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Saturn",
+          "sign": "Aries",
+          "house": 9,
+          "retrograde": false,
+          "dignity": "debilitated",
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Rahu",
+          "sign": "Capricorn",
+          "house": 6,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Ketu",
+          "sign": "Cancer",
+          "house": 12,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        }
+      ],
+      "edgeMinutes": 4
+    },
+    {
+      "varga": "D7",
+      "ascendant": "Cancer",
+      "parts": 7,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Leo",
+          "house": 2,
+          "retrograde": false,
+          "dignity": "own",
+          "vargottama": false,
+          "part": 7
+        },
+        {
+          "name": "Moon",
+          "sign": "Aquarius",
+          "house": 8,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Scorpio",
+          "house": 5,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 3
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 10,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Taurus",
+          "house": 11,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 7
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Pisces",
+          "house": 9,
+          "retrograde": true,
+          "dignity": "own",
+          "vargottama": false,
+          "part": 3
+        },
+        {
+          "name": "Saturn",
+          "sign": "Virgo",
+          "house": 3,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 3
+        },
+        {
+          "name": "Rahu",
+          "sign": "Cancer",
+          "house": 1,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Ketu",
+          "sign": "Capricorn",
+          "house": 7,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        }
+      ],
+      "edgeMinutes": 1
+    },
+    {
+      "varga": "D9",
+      "ascendant": "Aries",
+      "parts": 9,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Gemini",
+          "house": 3,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 9
+        },
+        {
+          "name": "Moon",
+          "sign": "Libra",
+          "house": 7,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Libra",
+          "house": 7,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 4
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 1,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Leo",
+          "house": 5,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 8
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Libra",
+          "house": 7,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 4
+        },
+        {
+          "name": "Saturn",
+          "sign": "Pisces",
+          "house": 12,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 3
+        },
+        {
+          "name": "Rahu",
+          "sign": "Capricorn",
+          "house": 10,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Ketu",
+          "sign": "Cancer",
+          "house": 4,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        }
+      ],
+      "edgeMinutes": 6
+    },
+    {
+      "varga": "D10",
+      "ascendant": "Virgo",
+      "parts": 10,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Scorpio",
+          "house": 3,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 10
+        },
+        {
+          "name": "Moon",
+          "sign": "Aquarius",
+          "house": 6,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Aquarius",
+          "house": 6,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 4
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 8,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Virgo",
+          "house": 1,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 9
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Gemini",
+          "house": 10,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 4
+        },
+        {
+          "name": "Saturn",
+          "sign": "Sagittarius",
+          "house": 4,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 4
+        },
+        {
+          "name": "Rahu",
+          "sign": "Virgo",
+          "house": 1,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Ketu",
+          "sign": "Pisces",
+          "house": 7,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        }
+      ],
+      "edgeMinutes": 2
+    },
+    {
+      "varga": "D12",
+      "ascendant": "Libra",
+      "parts": 12,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Capricorn",
+          "house": 4,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 12
+        },
+        {
+          "name": "Moon",
+          "sign": "Aquarius",
+          "house": 5,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Cancer",
+          "house": 10,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 5
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 7,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Pisces",
+          "house": 6,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 11
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Scorpio",
+          "house": 2,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 5
+        },
+        {
+          "name": "Saturn",
+          "sign": "Aries",
+          "house": 7,
+          "retrograde": false,
+          "dignity": "debilitated",
+          "vargottama": false,
+          "part": 4
+        },
+        {
+          "name": "Rahu",
+          "sign": "Capricorn",
+          "house": 4,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Ketu",
+          "sign": "Cancer",
+          "house": 10,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        }
+      ],
+      "edgeMinutes": 4
+    },
+    {
+      "varga": "D16",
+      "ascendant": "Cancer",
+      "parts": 16,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Scorpio",
+          "house": 5,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 16
+        },
+        {
+          "name": "Moon",
+          "sign": "Leo",
+          "house": 2,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Taurus",
+          "house": 11,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 6
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 10,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Virgo",
+          "house": 3,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 14
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Virgo",
+          "house": 3,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 6
+        },
+        {
+          "name": "Saturn",
+          "sign": "Virgo",
+          "house": 3,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 6
+        },
+        {
+          "name": "Rahu",
+          "sign": "Aries",
+          "house": 10,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Ketu",
+          "sign": "Aries",
+          "house": 10,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        }
+      ],
+      "edgeMinutes": 4
+    },
+    {
+      "varga": "D20",
+      "ascendant": "Aquarius",
+      "parts": 20,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Cancer",
+          "house": 6,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 20
+        },
+        {
+          "name": "Moon",
+          "sign": "Sagittarius",
+          "house": 11,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Aquarius",
+          "house": 1,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 7
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 3,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Taurus",
+          "house": 4,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 18
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Libra",
+          "house": 9,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 7
+        },
+        {
+          "name": "Saturn",
+          "sign": "Libra",
+          "house": 9,
+          "retrograde": false,
+          "dignity": "exalted",
+          "vargottama": false,
+          "part": 7
+        },
+        {
+          "name": "Rahu",
+          "sign": "Taurus",
+          "house": 4,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Ketu",
+          "sign": "Taurus",
+          "house": 4,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        }
+      ],
+      "edgeMinutes": 2
+    },
+    {
+      "varga": "D24",
+      "ascendant": "Capricorn",
+      "parts": 24,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Cancer",
+          "house": 7,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 24
+        },
+        {
+          "name": "Moon",
+          "sign": "Virgo",
+          "house": 9,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Mercury",
+          "sign": "Pisces",
+          "house": 3,
+          "retrograde": false,
+          "dignity": "debilitated",
+          "vargottama": true,
+          "part": 9
+        },
+        {
+          "name": "Venus",
+          "sign": "Leo",
+          "house": 8,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Pisces",
+          "house": 3,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 21
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Pisces",
+          "house": 3,
+          "retrograde": true,
+          "dignity": "own",
+          "vargottama": false,
+          "part": 9
+        },
+        {
+          "name": "Saturn",
+          "sign": "Aquarius",
+          "house": 2,
+          "retrograde": false,
+          "dignity": "own",
+          "vargottama": false,
+          "part": 8
+        },
+        {
+          "name": "Rahu",
+          "sign": "Leo",
+          "house": 8,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Ketu",
+          "sign": "Leo",
+          "house": 8,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        }
+      ],
+      "edgeMinutes": 1
+    },
+    {
+      "varga": "D27",
+      "ascendant": "Taurus",
+      "parts": 27,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Sagittarius",
+          "house": 8,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 27
+        },
+        {
+          "name": "Moon",
+          "sign": "Scorpio",
+          "house": 7,
+          "retrograde": false,
+          "dignity": "debilitated",
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Mercury",
+          "sign": "Libra",
+          "house": 6,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 10
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 12,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Gemini",
+          "house": 2,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 24
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Libra",
+          "house": 6,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 10
+        },
+        {
+          "name": "Saturn",
+          "sign": "Pisces",
+          "house": 11,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 9
+        },
+        {
+          "name": "Rahu",
+          "sign": "Leo",
+          "house": 4,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Ketu",
+          "sign": "Aquarius",
+          "house": 10,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        }
+      ],
+      "edgeMinutes": 2
+    },
+    {
+      "varga": "D30",
+      "ascendant": "Gemini",
+      "parts": 5,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Libra",
+          "house": 5,
+          "retrograde": false,
+          "dignity": "debilitated",
+          "vargottama": false,
+          "part": 5
+        },
+        {
+          "name": "Moon",
+          "sign": "Aries",
+          "house": 11,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Mercury",
+          "sign": "Virgo",
+          "house": 4,
+          "retrograde": false,
+          "dignity": "exalted",
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 11,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Scorpio",
+          "house": 6,
+          "retrograde": false,
+          "dignity": "own",
+          "vargottama": false,
+          "part": 5
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Virgo",
+          "house": 4,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Saturn",
+          "sign": "Virgo",
+          "house": 4,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Rahu",
+          "sign": "Taurus",
+          "house": 12,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        },
+        {
+          "name": "Ketu",
+          "sign": "Taurus",
+          "house": 12,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 1
+        }
+      ],
+      "edgeMinutes": 14
+    },
+    {
+      "varga": "D40",
+      "ascendant": "Leo",
+      "parts": 40,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Gemini",
+          "house": 11,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 39
+        },
+        {
+          "name": "Moon",
+          "sign": "Taurus",
+          "house": 10,
+          "retrograde": false,
+          "dignity": "exalted",
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Mercury",
+          "sign": "Scorpio",
+          "house": 4,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 14
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 9,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Leo",
+          "house": 1,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 35
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Scorpio",
+          "house": 4,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 14
+        },
+        {
+          "name": "Saturn",
+          "sign": "Scorpio",
+          "house": 4,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 14
+        },
+        {
+          "name": "Rahu",
+          "sign": "Sagittarius",
+          "house": 5,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 3
+        },
+        {
+          "name": "Ketu",
+          "sign": "Sagittarius",
+          "house": 5,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 3
+        }
+      ],
+      "edgeMinutes": 1
+    },
+    {
+      "varga": "D45",
+      "ascendant": "Aries",
+      "parts": 45,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Pisces",
+          "house": 12,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 44
+        },
+        {
+          "name": "Moon",
+          "sign": "Virgo",
+          "house": 6,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 2
+        },
+        {
+          "name": "Mercury",
+          "sign": "Pisces",
+          "house": 12,
+          "retrograde": false,
+          "dignity": "debilitated",
+          "vargottama": true,
+          "part": 16
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 1,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Scorpio",
+          "house": 8,
+          "retrograde": false,
+          "dignity": "own",
+          "vargottama": false,
+          "part": 40
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Cancer",
+          "house": 4,
+          "retrograde": true,
+          "dignity": "exalted",
+          "vargottama": true,
+          "part": 16
+        },
+        {
+          "name": "Saturn",
+          "sign": "Gemini",
+          "house": 3,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 15
+        },
+        {
+          "name": "Rahu",
+          "sign": "Gemini",
+          "house": 3,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 3
+        },
+        {
+          "name": "Ketu",
+          "sign": "Gemini",
+          "house": 3,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 3
+        }
+      ],
+      "edgeMinutes": 1
+    },
+    {
+      "varga": "D60",
+      "ascendant": "Virgo",
+      "parts": 60,
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Sagittarius",
+          "house": 4,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 59
+        },
+        {
+          "name": "Moon",
+          "sign": "Aries",
+          "house": 8,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 3
+        },
+        {
+          "name": "Mercury",
+          "sign": "Scorpio",
+          "house": 3,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 21
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "house": 8,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": true,
+          "part": 1
+        },
+        {
+          "name": "Mars",
+          "sign": "Virgo",
+          "house": 1,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 53
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Pisces",
+          "house": 7,
+          "retrograde": true,
+          "dignity": "own",
+          "vargottama": false,
+          "part": 21
+        },
+        {
+          "name": "Saturn",
+          "sign": "Leo",
+          "house": 12,
+          "retrograde": false,
+          "dignity": null,
+          "vargottama": false,
+          "part": 20
+        },
+        {
+          "name": "Rahu",
+          "sign": "Aries",
+          "house": 8,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 4
+        },
+        {
+          "name": "Ketu",
+          "sign": "Libra",
+          "house": 2,
+          "retrograde": true,
+          "dignity": null,
+          "vargottama": false,
+          "part": 4
+        }
+      ],
+      "edgeMinutes": 0
+    }
+  ],
+  "ashtakavarga": {
+    "bhinna": {
+      "Sun": [
+        3,
+        5,
+        1,
+        4,
+        4,
+        3,
+        3,
+        7,
+        6,
+        4,
+        4,
+        4
+      ],
+      "Moon": [
+        4,
+        3,
+        5,
+        7,
+        3,
+        3,
+        4,
+        4,
+        5,
+        4,
+        4,
+        3
+      ],
+      "Mars": [
+        5,
+        3,
+        3,
+        5,
+        3,
+        2,
+        1,
+        5,
+        5,
+        2,
+        3,
+        2
+      ],
+      "Mercury": [
+        2,
+        6,
+        4,
+        6,
+        4,
+        3,
+        2,
+        6,
+        7,
+        4,
+        6,
+        4
+      ],
+      "Jupiter": [
+        3,
+        6,
+        5,
+        3,
+        7,
+        3,
+        4,
+        4,
+        7,
+        3,
+        5,
+        6
+      ],
+      "Venus": [
+        6,
+        6,
+        3,
+        3,
+        3,
+        5,
+        4,
+        4,
+        4,
+        5,
+        4,
+        5
+      ],
+      "Saturn": [
+        3,
+        4,
+        2,
+        3,
+        2,
+        3,
+        2,
+        5,
+        5,
+        1,
+        5,
+        4
+      ]
+    },
+    "sarva": [
+      26,
+      33,
+      23,
+      31,
+      26,
+      22,
+      20,
+      35,
+      39,
+      23,
+      31,
+      28
+    ],
+    "ascendant": "Aquarius"
+  },
+  "chalit": {
+    "houses": [
+      {
+        "house": 1,
+        "start": 307.42,
+        "middle": 321.59,
+        "end": 337.42
+      },
+      {
+        "house": 2,
+        "start": 337.42,
+        "middle": 353.25,
+        "end": 9.07
+      },
+      {
+        "house": 3,
+        "start": 9.07,
+        "middle": 24.9,
+        "end": 40.73
+      },
+      {
+        "house": 4,
+        "start": 40.73,
+        "middle": 56.56,
+        "end": 70.73
+      },
+      {
+        "house": 5,
+        "start": 70.73,
+        "middle": 84.9,
+        "end": 99.07
+      },
+      {
+        "house": 6,
+        "start": 99.07,
+        "middle": 113.25,
+        "end": 127.42
+      },
+      {
+        "house": 7,
+        "start": 127.42,
+        "middle": 141.59,
+        "end": 157.42
+      },
+      {
+        "house": 8,
+        "start": 157.42,
+        "middle": 173.25,
+        "end": 189.07
+      },
+      {
+        "house": 9,
+        "start": 189.07,
+        "middle": 204.9,
+        "end": 220.73
+      },
+      {
+        "house": 10,
+        "start": 220.73,
+        "middle": 236.56,
+        "end": 250.73
+      },
+      {
+        "house": 11,
+        "start": 250.73,
+        "middle": 264.9,
+        "end": 279.07
+      },
+      {
+        "house": 12,
+        "start": 279.07,
+        "middle": 293.25,
+        "end": 307.42
+      }
+    ],
+    "planets": [
+      {
+        "name": "Sun",
+        "house": 1,
+        "rashiHouse": 1,
+        "moved": false
+      },
+      {
+        "name": "Moon",
+        "house": 12,
+        "rashiHouse": 1,
+        "moved": true
+      },
+      {
+        "name": "Mercury",
+        "house": 2,
+        "rashiHouse": 2,
+        "moved": false
+      },
+      {
+        "name": "Venus",
+        "house": 2,
+        "rashiHouse": 3,
+        "moved": true
+      },
+      {
+        "name": "Mars",
+        "house": 4,
+        "rashiHouse": 4,
+        "moved": false
+      },
+      {
+        "name": "Jupiter",
+        "house": 6,
+        "rashiHouse": 6,
+        "moved": false
+      },
+      {
+        "name": "Saturn",
+        "house": 12,
+        "rashiHouse": 12,
+        "moved": false
+      },
+      {
+        "name": "Rahu",
+        "house": 11,
+        "rashiHouse": 12,
+        "moved": true
+      },
+      {
+        "name": "Ketu",
+        "house": 5,
+        "rashiHouse": 6,
+        "moved": true
+      }
+    ]
+  }
+}

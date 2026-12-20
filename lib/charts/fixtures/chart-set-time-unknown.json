@@ -1,0 +1,356 @@
+{
+  "version": 1,
+  "timeKnown": false,
+  "chart": {
+    "tradition": "vedic",
+    "ascendant": {
+      "sign": "Aquarius",
+      "degree": 21.59
+    },
+    "houses": [
+      321.59,
+      0.76,
+      31.41,
+      56.56,
+      80.4,
+      107.1,
+      141.59,
+      180.76,
+      211.41,
+      236.56,
+      260.4,
+      287.1
+    ],
+    "planets": [
+      {
+        "name": "Sun",
+        "sign": "Aquarius",
+        "degree": 29.2,
+        "house": 1,
+        "retrograde": false,
+        "nakshatra": "Purva Bhadrapada"
+      },
+      {
+        "name": "Moon",
+        "sign": "Aquarius",
+        "degree": 1.28,
+        "house": 1,
+        "retrograde": false,
+        "nakshatra": "Dhanishta"
+      },
+      {
+        "name": "Mercury",
+        "sign": "Pisces",
+        "degree": 10.29,
+        "house": 2,
+        "retrograde": false,
+        "nakshatra": "Uttara Bhadrapada"
+      },
+      {
+        "name": "Venus",
+        "sign": "Aries",
+        "degree": 0.35,
+        "house": 3,
+        "retrograde": false,
+        "nakshatra": "Ashwini"
+      },
+      {
+        "name": "Mars",
+        "sign": "Taurus",
+        "degree": 26.06,
+        "house": 4,
+        "retrograde": false,
+        "nakshatra": "Mrigashira"
+      },
+      {
+        "name": "Jupiter",
+        "sign": "Cancer",
+        "degree": 10.25,
+        "house": 6,
+        "retrograde": true,
+        "nakshatra": "Pushya"
+      },
+      {
+        "name": "Saturn",
+        "sign": "Capricorn",
+        "degree": 9.96,
+        "house": 12,
+        "retrograde": false,
+        "nakshatra": "Uttara Ashadha"
+      },
+      {
+        "name": "Rahu",
+        "sign": "Capricorn",
+        "degree": 1.58,
+        "house": 12,
+        "retrograde": true,
+        "nakshatra": "Uttara Ashadha"
+      },
+      {
+        "name": "Ketu",
+        "sign": "Cancer",
+        "degree": 1.58,
+        "house": 6,
+        "retrograde": true,
+        "nakshatra": "Punarvasu"
+      }
+    ],
+    "moonSign": "Aquarius",
+    "sunSign": "Aquarius",
+    "ayanamsa": 23.734,
+    "dasha": {
+      "mahadasha": "Jupiter",
+      "mahadashaStart": "2012-01-10",
+      "mahadashaEnd": "2028-01-10",
+      "antardasha": "Rahu",
+      "antardashaStart": "2025-08-16",
+      "antardashaEnd": "2028-01-10"
+    },
+    "schemaVersion": 2,
+    "timeKnown": false,
+    "moonDay": {
+      "startSign": "Capricorn",
+      "endSign": "Aquarius",
+      "startNakshatra": "Dhanishta",
+      "endNakshatra": "Shatabhisha",
+      "changesSign": true,
+      "changesNakshatra": true
+    },
+    "derived": {
+      "planets": [
+        {
+          "name": "Sun",
+          "sign": "Aquarius",
+          "degree": 29.2,
+          "house": 0,
+          "nakshatra": "Purva Bhadrapada",
+          "retrograde": false,
+          "rules": [],
+          "dignity": "neutral",
+          "combust": false,
+          "aspects": [],
+          "aspectsPlanets": [],
+          "conjunct": [
+            "Moon"
+          ]
+        },
+        {
+          "name": "Moon",
+          "sign": "Aquarius",
+          "degree": 1.28,
+          "house": 0,
+          "nakshatra": "Dhanishta",
+          "retrograde": false,
+          "rules": [],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 27.92,
+          "aspects": [],
+          "aspectsPlanets": [],
+          "conjunct": [
+            "Sun"
+          ]
+        },
+        {
+          "name": "Mercury",
+          "sign": "Pisces",
+          "degree": 10.29,
+          "house": 0,
+          "nakshatra": "Uttara Bhadrapada",
+          "retrograde": false,
+          "rules": [],
+          "dignity": "debilitated",
+          "fromDeepPoint": 4.710000000000001,
+          "combust": true,
+          "fromSun": 11.09,
+          "aspects": [],
+          "aspectsPlanets": [],
+          "conjunct": []
+        },
+        {
+          "name": "Venus",
+          "sign": "Aries",
+          "degree": 0.35,
+          "house": 0,
+          "nakshatra": "Ashwini",
+          "retrograde": false,
+          "rules": [],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 31.15,
+          "aspects": [],
+          "aspectsPlanets": [],
+          "conjunct": []
+        },
+        {
+          "name": "Mars",
+          "sign": "Taurus",
+          "degree": 26.06,
+          "house": 0,
+          "nakshatra": "Mrigashira",
+          "retrograde": false,
+          "rules": [],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 86.86,
+          "aspects": [],
+          "aspectsPlanets": [],
+          "conjunct": []
+        },
+        {
+          "name": "Jupiter",
+          "sign": "Cancer",
+          "degree": 10.25,
+          "house": 0,
+          "nakshatra": "Pushya",
+          "retrograde": true,
+          "rules": [],
+          "dignity": "exalted",
+          "fromDeepPoint": 5.25,
+          "combust": false,
+          "fromSun": 131.05,
+          "aspects": [],
+          "aspectsPlanets": [
+            "Saturn",
+            "Rahu",
+            "Mercury"
+          ],
+          "conjunct": [
+            "Ketu"
+          ]
+        },
+        {
+          "name": "Saturn",
+          "sign": "Capricorn",
+          "degree": 9.96,
+          "house": 0,
+          "nakshatra": "Uttara Ashadha",
+          "retrograde": false,
+          "rules": [],
+          "dignity": "own",
+          "combust": false,
+          "fromSun": 49.24,
+          "aspects": [],
+          "aspectsPlanets": [
+            "Jupiter",
+            "Ketu",
+            "Mercury"
+          ],
+          "conjunct": [
+            "Rahu"
+          ]
+        },
+        {
+          "name": "Rahu",
+          "sign": "Capricorn",
+          "degree": 1.58,
+          "house": 0,
+          "nakshatra": "Uttara Ashadha",
+          "retrograde": true,
+          "rules": [],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 57.62,
+          "aspects": [],
+          "aspectsPlanets": [
+            "Jupiter",
+            "Ketu"
+          ],
+          "conjunct": [
+            "Saturn"
+          ]
+        },
+        {
+          "name": "Ketu",
+          "sign": "Cancer",
+          "degree": 1.58,
+          "house": 0,
+          "nakshatra": "Punarvasu",
+          "retrograde": true,
+          "rules": [],
+          "dignity": "neutral",
+          "combust": false,
+          "fromSun": 122.38,
+          "aspects": [],
+          "aspectsPlanets": [
+            "Saturn",
+            "Rahu"
+          ],
+          "conjunct": [
+            "Jupiter"
+          ]
+        }
+      ],
+      "houses": [],
+      "dasha": [
+        {
+          "level": "mahadasha",
+          "lord": "Jupiter",
+          "start": "2012-01-10",
+          "end": "2028-01-10",
+          "placement": {
+            "name": "Jupiter",
+            "sign": "Cancer",
+            "degree": 10.25,
+            "house": 0,
+            "nakshatra": "Pushya",
+            "retrograde": true,
+            "rules": [],
+            "dignity": "exalted",
+            "fromDeepPoint": 5.25,
+            "combust": false,
+            "fromSun": 131.05,
+            "aspects": [],
+            "aspectsPlanets": [
+              "Saturn",
+              "Rahu",
+              "Mercury"
+            ],
+            "conjunct": [
+              "Ketu"
+            ]
+          }
+        },
+        {
+          "level": "antardasha",
+          "lord": "Rahu",
+          "start": "2025-08-16",
+          "end": "2028-01-10",
+          "placement": {
+            "name": "Rahu",
+            "sign": "Capricorn",
+            "degree": 1.58,
+            "house": 0,
+            "nakshatra": "Uttara Ashadha",
+            "retrograde": true,
+            "rules": [],
+            "dignity": "neutral",
+            "combust": false,
+            "fromSun": 57.62,
+            "aspects": [],
+            "aspectsPlanets": [
+              "Jupiter",
+              "Ketu"
+            ],
+            "conjunct": [
+              "Saturn"
+            ]
+          }
+        }
+      ],
+      "conditions": [
+        {
+          "kind": "shrapit_dosha",
+          "signature": "shrapit_dosha:Capricorn",
+          "label": "Shrapit Dosha",
+          "severity": "caution",
+          "scope": "natal",
+          "detail": "Saturn and Rahu are joined in Capricorn."
+        }
+      ]
+    }
+  },
+  "vargas": [],
+  "ashtakavarga": null,
+  "chalit": null
+}
