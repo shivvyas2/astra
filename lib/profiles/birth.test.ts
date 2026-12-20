@@ -13,6 +13,10 @@ const valid = {
   timezone: "Asia/Kolkata",
 };
 
+/** 40 visible characters and 160 UTF-16 units: five different Telugu conjunct syllables in turn. */
+const SYLLABLES = ["\u0C15\u0C4D\u0C37\u0C4D\u0C2E\u0C40", "\u0C38\u0C4D\u0C35\u0C3E", "\u0C2C\u0C4D\u0C30", "\u0C39\u0C4D\u0C2E", "\u0C23\u0C4D\u0C2F\u0C02"];
+const LONG_TELUGU = Array.from({ length: 40 }, (_, i) => SYLLABLES[i % SYLLABLES.length]).join("");
+
 const form = (fields: Record<string, string>) => {
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields)) fd.set(k, v);
@@ -152,7 +156,26 @@ describe("parseBirthFields: the account's own name", () => {
   it("answers a long name in Indic letters with the name-length message, not the storage one", () => {
     const r = parseBirthFields(form({ ...own, first_name: "\u0C15\u0C3F".repeat(41) }), { ownName: { stored: null } });
     expect(r).toEqual({ ok: false, error: "Keep your name to 40 characters or fewer." });
-    const fits = parseBirthFields(form({ ...own, first_name: "\u0C15\u0C3F".repeat(40) }), { ownName: { stored: null } });
-    expect(fits.ok).toBe(true);
+  });
+
+  it("stores a 40-character Telugu name whole, past the 80-unit limit other names keep", () => {
+    expect(LONG_TELUGU.length).toBeGreaterThan(80);
+    const r = parseBirthFields(form({ ...own, first_name: LONG_TELUGU }), { ownName: { stored: null } });
+    expect(r.ok && r.value.firstName).toBe(LONG_TELUGU);
+  });
+
+  it("refuses an own name past 240 units with the name-length message", () => {
+    const heavy = ["\u0C15\u0C4D\u0C37\u0C4D\u0C2E\u0C4D\u0C2F\u0C3E", "\u0C38\u0C4D\u0C24\u0C4D\u0C30\u0C4D\u0C2F\u0C02", "\u0C26\u0C4D\u0C35\u0C4D\u0C30\u0C4D\u0C2F\u0C4B"];
+    const name = Array.from({ length: 40 }, (_, i) => heavy[i % 3]).join("");
+    expect(name.length).toBeGreaterThan(240);
+    expect(parseBirthFields(form({ ...own, last_name: name }), { ownName: { stored: null } })).toEqual({
+      ok: false, error: "Keep your name to 40 characters or fewer.",
+    });
+  });
+
+  it("keeps the 80-unit limit for a saved person", () => {
+    expect(parseBirthFields(form({ ...own, first_name: LONG_TELUGU }), { requireLastName: false })).toEqual({
+      ok: false, error: "Names must be 80 characters or fewer",
+    });
   });
 });

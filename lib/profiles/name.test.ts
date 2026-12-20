@@ -2,6 +2,13 @@ import { describe, it, expect } from "vitest";
 import { checkName, checkOwnName, NAME_MESSAGES, nameMessage, normaliseName, PLACEHOLDER_NAMES, type NamePart } from "./name";
 import { en } from "@/lib/i18n/en";
 
+/**
+ * 40 visible characters and 160 UTF-16 units: five different Telugu conjunct
+ * syllables (క్ష్మీ స్వా బ్ర హ్మ ణ్యం) in turn.
+ */
+const SYLLABLES = ["\u0C15\u0C4D\u0C37\u0C4D\u0C2E\u0C40", "\u0C38\u0C4D\u0C35\u0C3E", "\u0C2C\u0C4D\u0C30", "\u0C39\u0C4D\u0C2E", "\u0C23\u0C4D\u0C2F\u0C02"];
+const LONG_TELUGU = Array.from({ length: 40 }, (_, i) => SYLLABLES[i % SYLLABLES.length]).join("");
+
 const accepted: [NamePart, string, string][] = [
   ["first", "Asha", "Asha"],
   ["first", "Shiv", "Shiv"],
@@ -109,7 +116,13 @@ describe("checkName", () => {
 
   it("allows exactly 40 characters, counted as a person sees them", () => {
     expect(checkName("first", "Abcdefghij".repeat(4)).ok).toBe(true);
-    expect(checkName("first", "\u0C15\u0C3F".repeat(40)).ok).toBe(true);
+    expect(checkName("first", LONG_TELUGU)).toEqual({ ok: true, value: LONG_TELUGU });
+  });
+
+  it("refuses one visible character repeated four or more times, in any script", () => {
+    expect(checkName("first", "\u0C15\u0C4D\u0C37\u0C3F".repeat(40))).toEqual({ ok: false, reason: "repeated" });
+    expect(checkName("first", "\u0C15\u0C3F".repeat(4))).toEqual({ ok: false, reason: "repeated" });
+    expect(checkName("first", "\u0C15\u0C3F".repeat(3)).ok).toBe(true);
   });
 
   it("allows up to six combining marks in a row", () => {

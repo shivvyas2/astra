@@ -86,6 +86,9 @@ export function parseTimeKnown(value: unknown): boolean {
   return true;
 }
 
+/** The account's own name: 40 visible characters at up to 6 UTF-16 units each. */
+const OWN_NAME_STORAGE_UNITS = 240;
+
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -113,10 +116,13 @@ export function parseBirthFields(
   let lastName = text(src, "last_name");
   if (!firstName) return { ok: false, error: "Missing required field: first_name" };
   if (requireLastName && !lastName) return { ok: false, error: "Missing required field: last_name" };
-  if (firstName.length > 80 || lastName.length > 80) {
-    // The storage guard counts UTF-16 units, which a person cannot count; for
-    // the account's own name, say what they can act on.
-    if (opts.ownName) return { ok: false, error: nameMessage(firstName.length > 80 ? "first" : "last", "tooLong") };
+  // A storage guard against the absurd, in UTF-16 units. The account's own
+  // name is held to 40 visible characters (lib/profiles/name.ts), and in
+  // Telugu, Kannada, Malayalam or Sinhala one visible character can take up
+  // to 6 units, so its guard is 240: never the limit a real name meets first.
+  const storageLimit = opts.ownName ? OWN_NAME_STORAGE_UNITS : 80;
+  if (firstName.length > storageLimit || lastName.length > storageLimit) {
+    if (opts.ownName) return { ok: false, error: nameMessage(firstName.length > storageLimit ? "first" : "last", "tooLong") };
     return { ok: false, error: "Names must be 80 characters or fewer" };
   }
 

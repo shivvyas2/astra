@@ -43,7 +43,6 @@ const JOINER = /[\u200C\u200D]/u;
 const LETTER_OR_MARK = /[\p{L}\p{M}]/u;
 const LETTER = /\p{L}/gu;
 const LATIN_LETTER = /\p{Script=Latin}/u;
-const REPEATED = /(\p{L})\1{3,}/u;
 /** Hangul fillers: letters to Unicode, blank to a reader. */
 const FILLER = /[\u3164\u115F\u1160\uFFA0]/u;
 const MAX_MARKS_IN_A_ROW = 6;
@@ -71,6 +70,21 @@ function joinersInPlace(value: string): boolean {
   );
 }
 
+/**
+ * One visible character with a letter in it, four or more times in a row
+ * ("aaaa", or a Telugu syllable four times). Counted in grapheme clusters, so
+ * a syllable made of a letter and its marks counts as one.
+ */
+function repeatsFourTimes(value: string): boolean {
+  const chars = graphemes(value.toLowerCase());
+  let run = 1;
+  for (let i = 1; i < chars.length; i++) {
+    run = chars[i] === chars[i - 1] ? run + 1 : 1;
+    if (run >= 4 && /\p{L}/u.test(chars[i])) return true;
+  }
+  return false;
+}
+
 const segmenter =
   typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
 
@@ -79,7 +93,11 @@ const segmenter =
  * "కి" is one. Code points where Intl.Segmenter is missing.
  */
 export function nameLength(value: string): number {
-  return segmenter ? [...segmenter.segment(value)].length : [...value].length;
+  return graphemes(value).length;
+}
+
+function graphemes(value: string): string[] {
+  return segmenter ? [...segmenter.segment(value)].map((g) => g.segment) : [...value];
 }
 
 /**
@@ -107,7 +125,7 @@ export function checkName(part: NamePart, raw: string): NameCheck {
   if (part === "first" && letters.length < 2 && letters.every((l) => LATIN_LETTER.test(l))) {
     return { ok: false, reason: "tooShort" };
   }
-  if (REPEATED.test(value.toLowerCase())) return { ok: false, reason: "repeated" };
+  if (repeatsFourTimes(value)) return { ok: false, reason: "repeated" };
   if (looksLikeAddress(value)) return { ok: false, reason: "address" };
   if (part === "first" && (PLACEHOLDER_NAMES as readonly string[]).includes(value.toLowerCase())) {
     return { ok: false, reason: "placeholder" };
