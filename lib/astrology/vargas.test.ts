@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { NAKSHATRAS, SIGNS, signIndex } from "./constants";
 import { computeChart } from "./chart";
-import { describeVarga, VARGAS, vargaChart, vargaSign, type Varga } from "./vargas";
+import { describeVarga, VARGAS, vargaChart, vargaPart, vargaSign, type Varga } from "./vargas";
 
 const at = (v: Varga, sign: string, degree: number) => SIGNS[vargaSign(v, signIndex(sign), degree)];
 
@@ -36,6 +36,26 @@ describe("vargaSign", () => {
   });
 });
 
+describe("vargaPart", () => {
+  it("counts the slice inside the sign", () => {
+    expect(vargaPart("D9", 1, 8.0)).toEqual({ part: 3, of: 9 }); // Taurus 8°00′
+    expect(SIGNS[vargaSign("D9", 1, 8.0)]).toBe("Pisces");
+  });
+  it("gives a boundary to the next part, as vargaSign does", () => {
+    expect(vargaPart("D9", 1, 10 / 3).part).toBe(2);
+    expect(vargaPart("D2", 0, 14.99)).toEqual({ part: 1, of: 2 });
+    expect(vargaPart("D2", 0, 15)).toEqual({ part: 2, of: 2 });
+  });
+  it("uses Trimsamsa's five unequal parts", () => {
+    expect(vargaPart("D30", 0, 4.99)).toEqual({ part: 1, of: 5 }); // odd sign: 5, 10, 18, 25, 30
+    expect(vargaPart("D30", 0, 5)).toEqual({ part: 2, of: 5 });
+    expect(vargaPart("D30", 1, 11.9)).toEqual({ part: 2, of: 5 }); // even sign: 5, 12, 20, 25, 30
+  });
+  it("clamps the last instant of a sign into the last part", () => {
+    expect(vargaPart("D60", 0, 30)).toEqual({ part: 60, of: 60 });
+  });
+});
+
 describe("vargaChart", () => {
   const birth = { birthDate: "1999-03-14", birthTime: "06:30", lat: 23.02, lng: 72.57, timezone: "Asia/Kolkata" };
   it("places all nine in whole-sign houses from its own ascendant", async () => {
@@ -45,6 +65,17 @@ describe("vargaChart", () => {
     const ketu = d9.planets.find((p) => p.name === "Ketu")!;
     expect((signIndex(rahu.sign) + 6) % 12).toBe(signIndex(ketu.sign));
     expect(describeVarga(d9)).toContain(`Ascendant ${d9.ascendant}`);
+  });
+  it("numbers every planet's part within the chart's parts", async () => {
+    const chart = await computeChart(birth, "vedic");
+    for (const [varga, parts] of [["D9", 9], ["D2", 2], ["D30", 5]] as const) {
+      const v = vargaChart(chart, varga)!;
+      expect(v.parts).toBe(parts);
+      for (const p of v.planets) {
+        expect(p.part).toBeGreaterThanOrEqual(1);
+        expect(p.part).toBeLessThanOrEqual(v.parts);
+      }
+    }
   });
   it("warns when a few minutes would change it, and not otherwise", async () => {
     const chart = await computeChart(birth, "vedic");
