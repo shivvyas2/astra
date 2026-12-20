@@ -15330,6 +15330,7 @@
       }
     },
     "This is the sky for %@. The newer one could not be loaded.": {
+      "comment": "Transits: under the chart when the chosen day's sky failed to load and an older day's sky is still drawn. %@ is that older date.",
       "localizations": {
         "gu": {
           "stringUnit": {
@@ -15346,6 +15347,7 @@
       }
     },
     "In the sky on %@": {
+      "comment": "Transits: heading over the list of planets on a day. %@ is the date.",
       "localizations": {
         "gu": {
           "stringUnit": {
@@ -15379,6 +15381,7 @@
       }
     },
     "The sky on %@, over your birth chart: %@.": {
+      "comment": "Transits, VoiceOver: the chart's summary. The first %@ is the date, the second a list like \"Sun in house 5; Moon in house 2\".",
       "localizations": {
         "gu": {
           "stringUnit": {
@@ -15395,6 +15398,7 @@
       }
     },
     "The sky on %@, counted from your Moon: %@.": {
+      "comment": "Transits, VoiceOver: the chart's summary, houses counted from the Moon. The first %@ is the date, the second a list like \"Sun in house 5; Moon in house 2\".",
       "localizations": {
         "gu": {
           "stringUnit": {
@@ -15406,6 +15410,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ का आसमान, आपके चंद्र से गिना हुआ: %2$@।"
+          }
+        }
+      }
+    },
+    "The sky for this day needs a connection.": {
+      "comment": "Transits: shown in place of the chart when a day's sky has never loaded.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ દિવસના આકાશ માટે ઇન્ટરનેટ કનેક્શન જોઈએ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस दिन के आसमान के लिए इंटरनेट कनेक्शन चाहिए।"
+          }
+        }
+      }
+    },
+    "Loading the sky for %@…": {
+      "comment": "Transits: under the chart while a newly chosen day's sky loads over an older one. %@ is the new date.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ નું આકાશ લોડ થઈ રહ્યું છે…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ का आसमान लोड हो रहा है…"
           }
         }
       }

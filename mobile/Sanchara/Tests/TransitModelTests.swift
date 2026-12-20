@@ -271,6 +271,82 @@ final class TransitModelTests: XCTestCase {
         XCTAssertEqual(recorder.moments.count, TransitModel.cacheLimit + 2)
     }
 
+    // MARK: - Saying which day is showing
+
+    func testNoLineWhenTheSkyIsTheDayAsked() async {
+        let model = model()
+        await model.today()
+        XCTAssertNil(model.olderSky)
+    }
+
+    func testAFailureOverAnOlderSkySaysWhichDayIsShowing() async {
+        let recorder = Recorder()
+        let model = model(KundliSnapshotTests.shotChart, recorder)
+        await model.today()
+        recorder.answer = { _ in throw Offline() }
+        await model.step(days: 1)
+        XCTAssertEqual(model.olderSky, .offline(showing: now))
+    }
+
+    func testANewDayLoadingOverAnOlderSkySaysSo() async {
+        let held = Held()
+        let model = TransitModel(chart: KundliSnapshotTests.shotChart, timeZone: kolkata,
+                                 fetch: { try await held.fetch($0) }, now: { [now] in now })
+        let first = Task { await model.today() }
+        await waitFor(held, count: 1)
+        XCTAssertNil(model.olderSky, "nothing older to show yet")
+        await held.answer(0, with: .success(Self.sky()))
+        await first.value
+        let next = Task { await model.step(days: 1) }
+        await waitFor(held, count: 2)
+        XCTAssertEqual(model.olderSky, .loading(day: date("2026-12-21T06:30:00Z")))
+        await held.answer(1, with: .success(Self.sky(moon: "Leo")))
+        await next.value
+        XCTAssertNil(model.olderSky)
+    }
+
+    func testTryingAgainOverAKeptSkyFetchesTheDayInTheRow() async {
+        let recorder = Recorder()
+        let model = model(KundliSnapshotTests.shotChart, recorder)
+        await model.today()
+        recorder.answer = { _ in throw Offline() }
+        await model.step(days: 1)
+        recorder.answer = { _ in TransitModelTests.sky(moon: "Leo") }
+        await model.load()
+        XCTAssertEqual(recorder.moments.last, date("2026-12-21T06:30:00Z"))
+        XCTAssertEqual(model.sky, Self.sky(moon: "Leo"))
+        XCTAssertEqual(model.state, .ready)
+        XCTAssertNil(model.olderSky)
+    }
+
+    // MARK: - Today follows the clock
+
+    /// A clock the test moves.
+    private final class Clock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value: Date
+        init(_ value: Date) { self.value = value }
+        var now: Date {
+            get { lock.withLock { value } }
+            set { lock.withLock { value = newValue } }
+        }
+    }
+
+    func testTodayFetchesAgainOnlyOnceTheHourHasTurned() async {
+        let recorder = Recorder()
+        let clock = Clock(now)
+        let model = TransitModel(chart: KundliSnapshotTests.shotChart, timeZone: kolkata,
+                                 fetch: { try recorder.fetch($0) }, now: { clock.now })
+        await model.load()
+        clock.now = now.addingTimeInterval(30 * 60)   // 10:45, the same hour
+        await model.load()
+        XCTAssertEqual(recorder.moments.count, 1)
+        clock.now = now.addingTimeInterval(50 * 60)   // 11:05, the next hour
+        await model.load()
+        XCTAssertEqual(recorder.moments.count, 2)
+        XCTAssertEqual(model.skyMoment, clock.now)
+    }
+
     // MARK: - Answers out of order
 
     /// Holds every fetch until the test answers it.
@@ -407,9 +483,27 @@ final class TransitModelTests: XCTestCase {
             try shoot("transit-offline-last.png", known, lastKept)
 
             try shoot("transit-offline-none.png", known, await loaded(known, fails: true))
+
+            // Today's sky is drawn while the next day's is held.
+            let held = Held()
+            let loading = TransitModel(chart: known, timeZone: kolkata,
+                                       fetch: { try await held.fetch($0) }, now: { [now] in now })
+            let first = Task { await loading.today() }
+            await waitFor(held, count: 1)
+            await held.answer(0, with: .success(sky))
+            await first.value
+            let next = Task { await loading.step(days: 1) }
+            await waitFor(held, count: 2)
+            XCTAssertEqual(loading.olderSky, .loading(day: date("2026-12-21T06:30:00Z")))
+            try shoot("transit-loading-over.png", known, loading)
+            await held.answer(1, with: .success(sky))
+            await next.value
         }
         try await inLanguage("hi") {
             try shoot("transit-hi.png", known, await loaded(known))
+        }
+        try await inLanguage("gu") {
+            try shoot("transit-gu.png", known, await loaded(known))
         }
     }
 

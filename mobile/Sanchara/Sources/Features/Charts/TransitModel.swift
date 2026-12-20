@@ -112,6 +112,24 @@ final class TransitModel {
         return skyChart.counted(from: base.ascendantRashi, degree: base.ascendant.degree).planets
     }
 
+    /// The sky drawn is not the day in the row: the line under the chart says so.
+    enum OlderSky: Equatable {
+        /// `day`'s sky is on its way; an older one is drawn meanwhile.
+        case loading(day: Date)
+        /// The newer sky failed; the sky drawn is the one for `showing`.
+        case offline(showing: Date)
+    }
+
+    /// Nil when the sky drawn is the day asked for, or when there is none.
+    var olderSky: OlderSky? {
+        guard sky != nil, let skyMoment else { return nil }
+        switch state {
+        case .ready: return nil
+        case .loading: return .loading(day: moment)
+        case .offline: return .offline(showing: skyMoment)
+        }
+    }
+
     // MARK: - Moving
 
     func pick(_ day: Date) async {

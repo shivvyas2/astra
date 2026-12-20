@@ -13,6 +13,7 @@ struct TransitScreen: View {
     @State private var model: TransitModel
     @State private var selectedHouse: KundliHouse?
     @State private var choosing = false
+    @Environment(\.scenePhase) private var scenePhase
 
     /// `model` is for pictures and tests; the screen otherwise makes its own.
     init(chart: NatalChart, script: NameScript, model: TransitModel? = nil, keyStartsOpen: Bool = false) {
@@ -40,13 +41,14 @@ struct TransitScreen: View {
         VStack(alignment: .leading, spacing: 24) {
             dateRow
             reference
-            chartArea
-            if model.sky != nil, model.state == .offline, let moment = model.skyMoment {
-                Text(L10n.string("This is the sky for \(Self.longDate(moment, timeZone: model.timeZone)). The newer one could not be loaded."))
-                    .font(.brutBody(13))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 10) {
+                chartArea
+                if let older = model.olderSky {
+                    olderLine(older)
+                        .transition(.opacity)
+                }
             }
+            .animation(Theme.ease, value: model.olderSky)
             Text(ChartCatalogue.entry(.transit).about)
                 .font(.brutBody(13))
                 .foregroundStyle(Theme.fg)
@@ -75,6 +77,45 @@ struct TransitScreen: View {
             let model = model
             Task { await model.load() }
         }
+        // Back in the foreground on today: the hour may have turned, or the
+        // day. Free within the hour, since the sky is kept by the hour.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active, model.day == nil else { return }
+            let model = model
+            Task { await model.load() }
+        }
+    }
+
+    /// Under the chart, when the sky drawn is not the day in the row: the day
+    /// on its way, or the day drawn and a way to try again.
+    @ViewBuilder
+    private func olderLine(_ older: TransitModel.OlderSky) -> some View {
+        switch older {
+        case .loading(let day):
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(Theme.muted)
+                Text(L10n.string("Loading the sky for \(Self.longDate(day, timeZone: model.timeZone))…"))
+                    .font(.brutBody(13))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+        case .offline(let showing):
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.string("This is the sky for \(Self.longDate(showing, timeZone: model.timeZone)). The newer one could not be loaded."))
+                    .font(.brutBody(13))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(L10n.string("Try again")) {
+                    let model = model
+                    Task { await model.load() }
+                }
+                .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
+                .frame(minHeight: 44)
+            }
+        }
     }
 
     /// The birth chart under the sky, as the house sheet describes it.
@@ -85,52 +126,60 @@ struct TransitScreen: View {
 
     // MARK: - The date row
 
+    /// Previous and next at the edges, the date centred on the row's full
+    /// width, and Today under it when another day is shown. Today's line is
+    /// kept when it is hidden, so the page does not move.
     private var dateRow: some View {
         let model = model
-        return HStack(spacing: 8) {
-            if model.canStep(days: -1) {
-                CircleButton(systemImage: "chevron.left", label: L10n.string("Previous day")) {
-                    Task { await model.step(days: -1) }
+        return VStack(spacing: 2) {
+            ZStack {
+                HStack {
+                    if model.canStep(days: -1) {
+                        CircleButton(systemImage: "chevron.left", label: L10n.string("Previous day")) {
+                            Task { await model.step(days: -1) }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if model.canStep(days: 1) {
+                        CircleButton(systemImage: "chevron.right", label: L10n.string("Next day")) {
+                            Task { await model.step(days: 1) }
+                        }
+                    }
                 }
-            } else {
-                Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
-            }
-            Button {
-                choosing = true
-            } label: {
-                HStack(spacing: 6) {
-                    Text(Self.dateText(model.day, timeZone: model.timeZone))
-                        .font(.scaled(size: 16, weight: .semibold))
-                        .foregroundStyle(Theme.fg)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Image(systemName: "chevron.down")
-                        .font(.scaled(size: 11, weight: .bold))
-                        .foregroundStyle(Theme.muted)
-                        .accessibilityHidden(true)
+                Button {
+                    choosing = true
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(Self.dateText(model.day, timeZone: model.timeZone))
+                            .font(.scaled(size: 16, weight: .semibold))
+                            .foregroundStyle(Theme.fg)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Image(systemName: "chevron.down")
+                            .font(.scaled(size: 11, weight: .bold))
+                            .foregroundStyle(Theme.muted)
+                            .accessibilityHidden(true)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                // Clear of the arrows either side.
+                .padding(.horizontal, 52)
+                .accessibilityLabel(L10n.string("Choose a date"))
+                .accessibilityValue(Self.dateText(model.day, timeZone: model.timeZone))
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.string("Choose a date"))
-            .accessibilityValue(Self.dateText(model.day, timeZone: model.timeZone))
-            if model.canStep(days: 1) {
-                CircleButton(systemImage: "chevron.right", label: L10n.string("Next day")) {
-                    Task { await model.step(days: 1) }
-                }
-            } else {
-                Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+            .frame(minHeight: 44)
+            Button(L10n.string("Today")) {
+                Task { await model.today() }
             }
-            if model.day != nil {
-                Button(L10n.string("Today")) {
-                    Task { await model.today() }
-                }
-                .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
+            .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
+            .frame(minHeight: 44)
+            .opacity(model.day == nil ? 0 : 1)
+            .disabled(model.day == nil)
+            .accessibilityHidden(model.day == nil)
         }
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: - Counting
@@ -168,7 +217,7 @@ struct TransitScreen: View {
             .brutCard()
         } else if model.state == .offline {
             VStack(alignment: .leading, spacing: 12) {
-                BrutNotice(text: L10n.string("This chart needs a connection the first time."), tone: .info)
+                BrutNotice(text: L10n.string("The sky for this day needs a connection."), tone: .info)
                 SancharaSecondaryButton(title: L10n.string("Try again")) {
                     let model = model
                     Task { await model.load() }
