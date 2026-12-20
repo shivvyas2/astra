@@ -32,6 +32,8 @@ export function authErrorMessage(i: I18n, raw: string): string {
   if (raw === "passwordSame") return e.passwordSame;
   if (raw === "passwordWeak") return e.passwordWeak;
   const m = raw.toLowerCase();
+  // The sign-up hook's refusal (migration 0027), should it arrive unmapped.
+  if (m.includes("permanent email address")) return e.emailDisposable;
   if (m.includes("rate limit") || m.includes("too many")) return i.locale === "en" ? raw : e.rateLimit;
   if (m.includes("password should be")) return i.locale === "en" ? raw : e.weakPassword;
   if (m.includes("invalid format") || m.includes("invalid email") || m.includes("is invalid")) {

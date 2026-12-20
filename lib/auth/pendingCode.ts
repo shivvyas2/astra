@@ -78,24 +78,41 @@ export function isExistingAccount(user: { identities?: unknown[] | null } | null
 }
 
 /**
- * Inboxes made to be thrown away. A short list of the well-known ones, for new
- * codes only: it stops the lazy kind of spam without turning real people away.
+ * Inboxes made to be thrown away: the well-known ones, not a downloaded list.
+ * It stops the lazy kind of spam without turning real people away.
+ *
+ * This is the one list. The website checks it before asking Supabase for
+ * anything, and migration 0027 seeds the same domains into the table the
+ * sign-up hook reads, which covers every client (the iPhone app signs up with
+ * Supabase directly). A test fails if the two drift apart.
  */
-const DISPOSABLE = new Set([
+export const DISPOSABLE_DOMAINS: readonly string[] = [
   "mailinator.com", "guerrillamail.com", "guerrillamail.info", "sharklasers.com", "10minutemail.com", "10minutemail.net",
   "temp-mail.org", "tempmail.com", "tempmail.dev", "tempmailo.com", "throwawaymail.com", "yopmail.com", "yopmail.fr",
   "getnada.com", "trashmail.com", "maildrop.cc", "dispostable.com", "fakeinbox.com", "mintemail.com", "moakt.com",
   "emailondeck.com", "mohmal.com", "mytemp.email", "spamgourmet.com", "discard.email",
-]);
+  // Guerrilla Mail's other addresses.
+  "guerrillamail.net", "guerrillamail.org", "guerrillamail.biz", "guerrillamail.de", "guerrillamailblock.com", "grr.la",
+  "pokemail.net", "spam4.me",
+  "yopmail.net", "trashmail.net", "trashmail.de", "mytrashmail.com", "mailnesia.com", "mailcatch.com", "jetable.org",
+  "getairmail.com", "dropmail.me", "tempr.email", "harakirimail.com", "anonbox.net", "1secmail.com", "1secmail.net",
+  "1secmail.org", "mailsac.com", "minuteinbox.com", "temp-mail.io", "tempail.com", "wegwerfmail.de", "mailexpire.com",
+  "discardmail.com", "inboxkitten.com",
+];
 
+/** What the sign-up hook answers with. Older app versions show it as it is. */
+export const THROWAWAY_EMAIL_MESSAGE = "Please sign up with a permanent email address.";
+
+/** The domain, or any domain it sits under, is on the list. */
 export function isDisposableEmail(email: string): boolean {
   const domain = email.trim().toLowerCase().split("@").pop() ?? "";
-  return [...DISPOSABLE].some((d) => domain === d || domain.endsWith(`.${d}`));
+  return DISPOSABLE_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
 }
 
 /** Supabase's wording for a code, reduced to codes lib/i18n/errors.ts knows. */
 export function codeError(message: string, fallback = "other"): string {
   const m = message.toLowerCase();
+  if (m.includes(THROWAWAY_EMAIL_MESSAGE.toLowerCase())) return "emailDisposable";
   if (m.includes("email rate limit") || m.includes("sms rate limit") || m.includes("over_email_send")) return "sendBusy";
   if (m.includes("rate") || m.includes("too many") || m.includes("security purposes") || m.includes("seconds")) return "rateLimit";
   if (m.includes("provider") || m.includes("unsupported") || m.includes("disabled")) return "phoneUnavailable";
