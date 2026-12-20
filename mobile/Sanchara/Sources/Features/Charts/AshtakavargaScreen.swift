@@ -45,10 +45,10 @@ enum AshtakavargaTable: Hashable {
     /// A planet missing from the set, or a short or long array, is not.
     static func drawable(_ points: [Int]) -> Bool { points.count == 12 }
 
-    /// The houses, counted from the Lagna, to ring as strongest and weakest.
+    /// The houses, counted from the Lagna, to mark as strongest and weakest.
     /// None when the table cannot be drawn, or when every house is equal
     /// and nothing stands out.
-    static func rings(_ points: [Int], ascendant: Rashi) -> (strongest: Set<Int>, weakest: Set<Int>) {
+    static func marks(_ points: [Int], ascendant: Rashi) -> (strongest: Set<Int>, weakest: Set<Int>) {
         guard drawable(points), points.max() != points.min() else { return ([], []) }
         let found = extremes(points)
         let houses = { (signs: [Int]) in Set(signs.map { AshtakavargaWords.house(sign: $0, ascendant: ascendant) }) }
@@ -119,7 +119,8 @@ enum AshtakavargaWords {
 
 /// Ashtakavarga: a chip for each of the eight tables, the chosen table's
 /// points in the kundli's places with its strongest and weakest houses
-/// ringed, and the same in words, so colour is never the only signal.
+/// washed in colour, and the same in words and aloud, so colour is never the
+/// only signal.
 struct AshtakavargaScreen: View {
     let chart: NatalChart
     let av: Ashtakavarga
@@ -137,7 +138,7 @@ struct AshtakavargaScreen: View {
 
     var body: some View {
         let points = table.points(in: av)
-        let rings = AshtakavargaTable.rings(points, ascendant: ascendant)
+        let marks = AshtakavargaTable.marks(points, ascendant: ascendant)
         VStack(alignment: .leading, spacing: 16) {
             if chipsScroll {
                 ScrollView(.horizontal, showsIndicators: false) { chipRow }
@@ -162,13 +163,14 @@ struct AshtakavargaScreen: View {
             // drawing zeros where it has no numbers.
             if AshtakavargaTable.drawable(points) {
                 PointsChartView(ascendant: ascendant, points: points,
-                                ringed: rings.strongest, ringedWeak: rings.weakest, marksHigh: false)
+                                strongest: marks.strongest, weakest: marks.weakest, marksHigh: false)
                     .frame(maxWidth: 380)
                     .frame(maxWidth: .infinity)
                     .padding(14)
                     .brutCard()
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(spoken(points))
+                    .accessibilityLabel(Self.spoken(points, ascendant: ascendant, script: script,
+                                                       strongest: marks.strongest, weakest: marks.weakest))
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(AshtakavargaWords.sentences(points, ascendant: ascendant, script: script), id: \.self) { line in
                         Text(line)
@@ -198,12 +200,16 @@ struct AshtakavargaScreen: View {
     }
 
     /// Each house read aloud with its points, from the Lagna, as the chat's
-    /// points block reads.
-    private func spoken(_ points: [Int]) -> String {
+    /// points block reads, and "strongest" or "weakest" where the chart
+    /// marks the house in colour.
+    static func spoken(_ points: [Int], ascendant: Rashi, script: NameScript,
+                       strongest: Set<Int>, weakest: Set<Int>) -> String {
         (1...12).map { house in
             let rashi = Rashi(rawValue: (ascendant.rawValue + house - 1) % 12) ?? ascendant
             let place = L10n.string("House \(house), \(rashi.name(in: script)), \(rashi.english)")
             let value = points.indices.contains(rashi.rawValue) ? points[rashi.rawValue] : 0
+            if strongest.contains(house) { return "\(place): \(value), \(L10n.string("strongest"))" }
+            if weakest.contains(house) { return "\(place): \(value), \(L10n.string("weakest"))" }
             return "\(place): \(value)"
         }
         .joined(separator: ". ")

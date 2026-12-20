@@ -159,12 +159,6 @@ final class AshtakavargaTests: XCTestCase {
         }
     }
 
-    func testOnlyTheChatTintsHighTotals() {
-        XCTAssertTrue(PointsChartView.tintsHigh(31, marksHigh: true))
-        XCTAssertFalse(PointsChartView.tintsHigh(29, marksHigh: true))
-        XCTAssertFalse(PointsChartView.tintsHigh(39, marksHigh: false))
-    }
-
     func testTheEyebrowFollowsTheChosenTable() {
         XCTAssertEqual(ChartScreen.eyebrow(ChartScreen.headerID(.sarva, table: .sarva)), "Sarvashtakavarga")
         XCTAssertEqual(ChartScreen.eyebrow(ChartScreen.headerID(.sarva, table: .planet("Saturn"))), "Bhinnashtakavarga")
@@ -186,78 +180,48 @@ final class AshtakavargaTests: XCTestCase {
         XCTAssertFalse(AshtakavargaTable.drawable(AshtakavargaTable.planet("Rahu").points(in: av)))
     }
 
-    func testEqualHousesHaveNoRingsAndNoSentences() {
+    func testEqualHousesHaveNoMarksAndNoSentences() {
         let flat = Array(repeating: 4, count: 12)
-        let rings = AshtakavargaTable.rings(flat, ascendant: .mesha)
-        XCTAssertEqual(rings.strongest, [])
-        XCTAssertEqual(rings.weakest, [])
+        let marks = AshtakavargaTable.marks(flat, ascendant: .mesha)
+        XCTAssertEqual(marks.strongest, [])
+        XCTAssertEqual(marks.weakest, [])
         XCTAssertEqual(AshtakavargaWords.sentences(flat, ascendant: .mesha, script: .english), [])
     }
 
-    func testRingsAreHousesFromTheLagna() throws {
+    func testMarksAreHousesFromTheLagna() throws {
         let av = try XCTUnwrap(try fixture().ashtakavarga)
-        let rings = AshtakavargaTable.rings(AshtakavargaTable.planet("Venus").points(in: av), ascendant: .kumbha)
-        XCTAssertEqual(rings.strongest, [3, 4])
-        XCTAssertEqual(rings.weakest, [5, 6, 7])
+        let marks = AshtakavargaTable.marks(AshtakavargaTable.planet("Venus").points(in: av), ascendant: .kumbha)
+        XCTAssertEqual(marks.strongest, [3, 4])
+        XCTAssertEqual(marks.weakest, [5, 6, 7])
     }
 
-    // MARK: - Rings inside their houses
+    // MARK: - Marked houses
 
-    private let square = CGRect(x: 0, y: 0, width: 340, height: 340)
-
-    private func distance(_ p: CGPoint, toSegment a: CGPoint, _ b: CGPoint) -> CGFloat {
-        let dx = b.x - a.x, dy = b.y - a.y
-        let t = max(0, min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)))
-        return hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy))
-    }
-
-    private func edges(_ points: [CGPoint]) -> [(CGPoint, CGPoint)] {
-        points.indices.map { (points[$0], points[($0 + 1) % points.count]) }
-    }
-
-    /// Inside a convex polygon: on the same side of every edge as its centre.
-    private func inside(_ p: CGPoint, _ polygon: [CGPoint]) -> Bool {
-        let c = CGPoint(x: polygon.map(\.x).reduce(0, +) / CGFloat(polygon.count),
-                        y: polygon.map(\.y).reduce(0, +) / CGFloat(polygon.count))
-        return edges(polygon).allSatisfy { a, b in
-            let side = { (q: CGPoint) in (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x) }
-            return side(p) * side(c) > 0
+    func testAMarkedHousesNumberTakesItsMarksColour() {
+        let strongest: Set<Int> = [3], weakest: Set<Int> = [5]
+        func colour(_ house: Int, _ value: Int, high: Bool) -> Color {
+            PointsChartView.numberColour(house: house, value: value, strongest: strongest, weakest: weakest, marksHigh: high)
         }
+        XCTAssertEqual(colour(3, 6, high: false), Theme.accent)
+        XCTAssertEqual(colour(5, 3, high: false), ChartMark.debilitated.tint)
+        XCTAssertEqual(colour(1, 30, high: true), Theme.accent)
+        XCTAssertEqual(colour(1, 30, high: false), Theme.fg)
+        XCTAssertEqual(colour(1, 29, high: true), Theme.fg)
+        // A house in both sets reads as strongest.
+        XCTAssertEqual(PointsChartView.numberColour(house: 2, value: 4, strongest: [2], weakest: [2], marksHigh: false), Theme.accent)
     }
 
-    private func house(_ n: Int) -> [CGPoint] {
-        KundliGeometry.polygon(house: n).map { CGPoint(x: $0.x * square.width, y: $0.y * square.height) }
-    }
-
-    func testEachRingLiesInsideItsHouseAtTheGap() {
-        let gap = PointsChartView.ringGap
-        for n in 1...12 {
-            let ring = PointsChartView.inset(house: n, in: square, by: gap)
-            XCTAssertEqual(ring.count, KundliGeometry.polygon(house: n).count, "house \(n)")
-            for vertex in ring {
-                XCTAssertTrue(inside(vertex, house(n)), "house \(n)")
-                for (a, b) in edges(house(n)) {
-                    XCTAssertGreaterThanOrEqual(distance(vertex, toSegment: a, b), gap - 0.01, "house \(n)")
-                }
-            }
+    func testAMarkedHouseSaysSoAloud() {
+        inLanguage("en") {
+            let spoken = AshtakavargaScreen.spoken(Array(repeating: 4, count: 12), ascendant: .mesha, script: .english,
+                                                   strongest: [1], weakest: [2])
+            XCTAssertTrue(spoken.hasPrefix("House 1, Aries, Aries: 4, strongest. House 2, Taurus, Taurus: 4, weakest. House 3, Gemini, Gemini: 4. "), spoken)
         }
-    }
-
-    func testRingsOfNeighbouringHousesNeverTouch() {
-        let gap = PointsChartView.ringGap
-        for a in 1...12 {
-            for b in 1...12 where b > a {
-                let shared = Set(house(a).map { "\(Int($0.x.rounded())),\(Int($0.y.rounded()))" })
-                    .intersection(house(b).map { "\(Int($0.x.rounded())),\(Int($0.y.rounded()))" })
-                guard shared.count >= 2 else { continue }   // they share an edge
-                let ra = PointsChartView.inset(house: a, in: square, by: gap)
-                let rb = PointsChartView.inset(house: b, in: square, by: gap)
-                let apart = min(
-                    ra.flatMap { p in edges(rb).map { distance(p, toSegment: $0.0, $0.1) } }.min() ?? 0,
-                    rb.flatMap { p in edges(ra).map { distance(p, toSegment: $0.0, $0.1) } }.min() ?? 0
-                )
-                XCTAssertGreaterThanOrEqual(apart, 2 * gap - 0.01, "houses \(a) and \(b)")
-            }
+        inLanguage("hi") {
+            let spoken = AshtakavargaScreen.spoken(Array(repeating: 4, count: 12), ascendant: .mesha, script: .hindi,
+                                                   strongest: [1], weakest: [2])
+            XCTAssertTrue(spoken.contains(": 4, सबसे मज़बूत."), spoken)
+            XCTAssertTrue(spoken.contains(": 4, सबसे कमज़ोर."), spoken)
         }
     }
 

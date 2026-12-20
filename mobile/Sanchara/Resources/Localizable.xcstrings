@@ -8597,6 +8597,23 @@
         }
       }
     },
+    "strongest": {
+      "comment": "Ashtakavarga, read aloud after a house's points when the chart marks it as the strongest.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી મજબૂત"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे मज़बूत"
+          }
+        }
+      }
+    },
     "Strongest, tied: %@, %lld points.": {
       "comment": "Ashtakavarga, several houses tied for strongest, so the adjective is plural where the language needs it. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
       "localizations": {
@@ -8633,7 +8650,7 @@
       }
     },
     "Strongest: %@, %lld points.": {
-      "comment": "Ashtakavarga, one strongest house. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
+      "comment": "Ashtakavarga, one strongest house. Arguments: that house with its sign, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
       "localizations": {
         "en": {
           "variations": {
@@ -10351,6 +10368,23 @@
         }
       }
     },
+    "weakest": {
+      "comment": "Ashtakavarga, read aloud after a house's points when the chart marks it as the weakest.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી નબળો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे कमज़ोर"
+          }
+        }
+      }
+    },
     "Weakest, tied: %@, %lld points.": {
       "comment": "Ashtakavarga, several houses tied for weakest, so the adjective is plural where the language needs it. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
       "localizations": {
@@ -10387,7 +10421,7 @@
       }
     },
     "Weakest: %@, %lld points.": {
-      "comment": "Ashtakavarga, one weakest house. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
+      "comment": "Ashtakavarga, one weakest house. Arguments: that house with its sign, as \"9th house (Libra)\" made from the \"%@ house (%@)\" entry, then the points.",
       "localizations": {
         "en": {
           "variations": {
