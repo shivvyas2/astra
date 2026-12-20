@@ -59,6 +59,22 @@ describe("buildChartSet", () => {
     const western = await computeChart(BIRTH_NORTH, "western");
     expect(() => buildChartSet(western)).toThrow("Vedic");
   });
+  // Confirmed against an independent calculation on 2026-12-20; see
+  // docs/design/2026-12-20-charts-reference-check.md.
+  it("keeps the values an independent calculation agreed with", () => {
+    const set = buildChartSet(north);
+    const varga = (name: string) => set.vargas.find((v) => v.varga === name)!;
+    const signIn = (name: string, planet: string) => varga(name).planets.find((p) => p.name === planet)!.sign;
+    expect(varga("D9").ascendant).toBe("Aries");
+    expect(varga("D10").ascendant).toBe("Virgo");
+    expect(signIn("D9", "Sun")).toBe("Gemini");
+    expect(signIn("D9", "Moon")).toBe("Libra");
+    expect(signIn("D9", "Saturn")).toBe("Pisces");
+    expect(set.ashtakavarga!.sarva[8]).toBe(39); // Sagittarius
+    const moon = set.chalit!.planets.find((p) => p.name === "Moon")!;
+    expect(moon.house).toBe(12);
+    expect(moon.rashiHouse).toBe(1);
+  });
   it("matches the fixture the iPhone tests decode", () => {
     fixture("chart-set.json", buildChartSet(north));
   });
