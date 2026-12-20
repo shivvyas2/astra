@@ -1,6 +1,6 @@
 import { createRouteSupabase } from "@/lib/supabase/route";
 import { loadTiming } from "@/lib/timing/load";
-import { timingIcs } from "@/lib/timing/ics";
+import { ENGLISH_ICS, timingIcs } from "@/lib/timing/ics";
 import { routeI18n } from "@/lib/i18n/route";
 import { shortDate, timingText } from "@/lib/i18n/astro";
 
@@ -16,9 +16,13 @@ export async function GET(request: Request) {
   // The events land in the person's own calendar, so they are in their language.
   const i18n = await routeI18n(request, supabase);
   const { t, f } = i18n;
+  // English for a reader whose region is unknown stays exactly the engine's
+  // file; with a region, its dates (and the closing date) are in their order.
   const words =
     i18n.locale === "en"
-      ? undefined
+      ? i18n.regionTag
+        ? { ...ENGLISH_ICS, closes: (date: string) => ENGLISH_ICS.closes(shortDate(i18n, date)), text: (e: (typeof timing.events)[number]) => timingText(i18n, e) }
+        : undefined
       : {
           calendarName: t.keyDates.calendarName,
           tone: t.keyDates.tone,

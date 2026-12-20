@@ -87,16 +87,16 @@ describe("the chat's dates follow the reader's region", () => {
   it("writes month first for the United States", async () => {
     const t = today(await sent("US"));
     expect(t).toContain("Today is Friday, December 18, 2026, afternoon in Asia/Kolkata.");
-    expect(t).toContain("Write dates month first, as in December 18, 2026.");
-    expect(t).not.toContain("day first");
+    expect(t).toContain("When you write a date in English, put the month first, as in December 18, 2026.");
+    expect(t).not.toContain("the day first");
   });
 
   it("writes day first for India, Britain and an unknown region", async () => {
-    for (const region of ["IN", "GB", null, "usa"]) {
+    for (const region of ["IN", "GB", null, "usa", "CN", "BR", "KR"]) {
       const t = today(await sent(region));
       expect(t, String(region)).toContain("Today is Friday, 18 December 2026, afternoon in Asia/Kolkata.");
-      expect(t, String(region)).toContain("Write dates day first, as in 18 December 2026.");
-      expect(t, String(region)).not.toContain("month first");
+      expect(t, String(region)).toContain("When you write a date in English, put the day first, as in 18 December 2026.");
+      expect(t, String(region)).not.toContain("the month first");
     }
   });
 
@@ -105,7 +105,7 @@ describe("the chat's dates follow the reader's region", () => {
       const [us, india, none] = [await sent("US", tradition), await sent("IN", tradition), await sent(null, tradition)];
       expect(us.system[0].text, tradition).toBe(none.system[0].text);
       expect(india.system[0].text, tradition).toBe(none.system[0].text);
-      expect(us.system[0].text).not.toContain("Write dates");
+      expect(us.system[0].text).not.toContain("When you write a date");
       expect(JSON.stringify(us.tools), tradition).toBe(JSON.stringify(none.tools));
       expect(JSON.stringify(india.tools), tradition).toBe(JSON.stringify(none.tools));
       expect(today(us)).not.toBe(today(none));

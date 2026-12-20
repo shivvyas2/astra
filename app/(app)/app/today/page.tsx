@@ -7,7 +7,7 @@ import { ScreenHeader } from "@/components/ScreenHeader";
 import { WebPushControls } from "@/components/WebPushControls";
 import { SponsorCard } from "@/components/SponsorCard";
 import { getI18n, getRegion } from "@/lib/i18n/server";
-import { displayZone } from "@/lib/i18n/region";
+import { alertDay } from "@/lib/i18n/region";
 import type { I18n } from "@/lib/i18n/core";
 
 export const dynamic = "force-dynamic";
@@ -26,18 +26,17 @@ function day(i: I18n, iso: string): string {
  * shows. Also where this browser turns notifications on.
  */
 export default async function TodayPage() {
-  await requireBirthProfile();
+  const profile = await requireBirthProfile();
   const db = await createServerSupabase();
   const [i18n, { zone: requestZone }] = await Promise.all([getI18n(), getRegion()]);
   const { t, f } = i18n;
-  const [{ data: readings }, { data: alerts }, { data: profile }] = await Promise.all([
+  const [{ data: readings }, { data: alerts }] = await Promise.all([
     db.from("daily_readings").select("id, for_date, slot, title, body, detail").order("for_date", { ascending: false }).order("slot", { ascending: true }).limit(14),
     db.from("alerts").select("id, severity, kinds, title, body, detail, created_at").order("created_at", { ascending: false }).limit(20),
-    db.from("birth_profiles").select("timezone").maybeSingle(),
   ]);
   // An alert's created_at is a moment: shown on the day it was where the
   // reader is now, else where they were born, else UTC; never the server's.
-  const zone = displayZone(requestZone, (profile as { timezone?: string | null } | null)?.timezone);
+  const when = (createdAt: string) => alertDay(i18n, createdAt, requestZone, profile?.timezone);
 
   return (
     <div className="h-full overflow-y-auto">
@@ -88,7 +87,7 @@ export default async function TodayPage() {
                 <summary className="flex cursor-pointer list-none items-start justify-between gap-4 [&::-webkit-details-marker]:hidden">
                   <span>
                     <span className={`block text-sm ${a.severity === "warning" ? "text-ember" : "text-muted"}`}>
-                      {t.today.severity[a.severity]}, {i18n.date(a.created_at, { month: "long", day: "numeric", timeZone: zone })}
+                      {t.today.severity[a.severity]}, {when(a.created_at)}
                     </span>
                     <span className="mt-1 block text-[17px] font-semibold">{a.title}</span>
                     <span className="mt-1 block text-[15px] text-muted">{a.body}</span>

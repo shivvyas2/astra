@@ -69,17 +69,27 @@ export function resolveLocale(input: {
 
 const englishTags = new Map<string, string | null>();
 
+/** World English: day first. For a country Intl has no English of its own for. */
+export const WORLD_ENGLISH = "en-001";
+
 /**
- * `en-<REGION>` when Intl has English for that region (en-IN, en-US, en-GB),
- * else null. A region Intl does not know would quietly fall back to plain
- * "en", which writes dates the American way; null lets the caller choose.
+ * The one rule for English dates by region, used by every English site:
+ * - no region (or not two capital letters): null, and each site writes dates
+ *   exactly as it did before regions existed;
+ * - a region Intl has English for: `en-<REGION>` (en-IN, en-US, en-GB);
+ * - a region Intl has no English for (CN, BR, KR): `en-001`, day first.
+ *   Left alone, Intl would quietly turn `en-CN` into plain "en", which writes
+ *   dates the American way.
+ *
+ * Worked out on the server and handed to the browser (I18nProvider), so both
+ * render the same tag whatever locale data the browser carries.
  */
 export function englishForRegion(region: string | null | undefined): string | null {
   if (!region || !/^[A-Z]{2}$/.test(region)) return null;
   let tag = englishTags.get(region);
   if (tag === undefined) {
     const wanted = `en-${region}`;
-    tag = new Intl.DateTimeFormat(wanted).resolvedOptions().locale === wanted ? wanted : null;
+    tag = new Intl.DateTimeFormat(wanted).resolvedOptions().locale === wanted ? wanted : WORLD_ENGLISH;
     englishTags.set(region, tag);
   }
   return tag;
@@ -94,7 +104,12 @@ export function englishForRegion(region: string | null | undefined): string | nu
  * write the day first wherever the reader is.
  */
 export function intlLocale(locale: Locale, region?: string | null, english = "en-US"): string {
+  return localeTag(locale, englishForRegion(region), english);
+}
+
+/** intlLocale with the region's English tag already resolved (see englishForRegion). */
+export function localeTag(locale: Locale, regionTag: string | null | undefined, english = "en-US"): string {
   if (locale === "hi") return "hi-IN-u-nu-latn";
   if (locale === "gu") return "gu-IN-u-nu-latn";
-  return englishForRegion(region) ?? english;
+  return regionTag ?? english;
 }

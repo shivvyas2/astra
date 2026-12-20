@@ -1,5 +1,6 @@
 import "server-only";
 import { englishForRegion } from "./config";
+import type { I18n } from "./core";
 
 /**
  * Where a request comes from, as Vercel's edge reports it: the country
@@ -17,8 +18,11 @@ export function parseRegion(value: string | null | undefined): string | null {
   return typeof value === "string" && /^[A-Z]{2}$/.test(value) ? value : null;
 }
 
+/** Longer than any IANA name; a header past it is not tried at all. */
+const MAX_ZONE = 64;
+
 export function parseZone(value: string | null | undefined): string | null {
-  if (typeof value !== "string" || !value) return null;
+  if (typeof value !== "string" || !value || value.length > MAX_ZONE) return null;
   try {
     new Intl.DateTimeFormat("en", { timeZone: value });
     return value;
@@ -50,4 +54,9 @@ export function dateOrder(region: string | null | undefined): "month" | "day" {
 /** The zone an instant is shown in: the request's, then the profile's (their birthplace's), then UTC. */
 export function displayZone(requestZone: string | null | undefined, profileZone: string | null | undefined): string {
   return parseZone(requestZone) ?? parseZone(profileZone) ?? "UTC";
+}
+
+/** An alert's day on the Today page: a moment, on the day it was where the reader is (see displayZone). */
+export function alertDay(i: I18n, createdAt: string, requestZone: string | null | undefined, profileZone: string | null | undefined): string {
+  return i.date(createdAt, { month: "long", day: "numeric", timeZone: displayZone(requestZone, profileZone) });
 }

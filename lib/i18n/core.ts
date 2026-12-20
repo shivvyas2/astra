@@ -1,5 +1,5 @@
 import type { Messages } from "./en";
-import { intlLocale, languageForLocale, type Locale } from "./config";
+import { englishForRegion, intlLocale, languageForLocale, localeTag, type Locale } from "./config";
 import { scriptForLanguage, type NameScript } from "@/lib/astrology/nameScript";
 
 /**
@@ -54,6 +54,8 @@ export type I18n = {
   f: (template: string | Plural, params?: Params) => string;
   /** The reader's country (two letters), or null; English dates follow it. */
   region: string | null;
+  /** English for that region as the server resolved it (lib/i18n/config.ts englishForRegion), or null. */
+  regionTag: string | null;
   /** The Intl locale dates and times are written in: the language, and for English the region. */
   intl: string;
   /**
@@ -70,17 +72,20 @@ export function createI18n(
   t: Messages,
   names: NameScript = scriptForLanguage(languageForLocale(locale)),
   region: string | null = null,
+  /** Pass the server's value in the browser, so both render the same tag. */
+  regionTag: string | null = englishForRegion(region),
 ): I18n {
   return {
     locale,
     names,
     t,
     region,
-    intl: intlLocale(locale, region),
+    regionTag,
+    intl: localeTag(locale, regionTag),
     f: (template, params) => format(locale, template, params),
     date: (value, options, english) => {
       const d = typeof value === "string" ? new Date(value) : value;
-      return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(intlLocale(locale, region, english), options);
+      return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(localeTag(locale, regionTag, english), options);
     },
     list: (items) => new Intl.ListFormat(intlLocale(locale), { style: "long", type: "conjunction" }).format(items),
   };

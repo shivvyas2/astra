@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { dateOrder, displayZone, parseRegion, parseZone, regionFromHeaders } from "./region";
+import { alertDay, dateOrder, displayZone, parseRegion, parseZone, regionFromHeaders } from "./region";
+import { createI18n } from "./core";
+import { messagesFor } from "./dictionaries";
 
 describe("parseRegion", () => {
   it("keeps a two-letter country code", () => {
@@ -22,7 +24,7 @@ describe("parseZone", () => {
   });
 
   it("rejects a zone Intl does not know", () => {
-    for (const bad of ["Mars/Olympus_Mons", "not a zone", "<script>", "", null, undefined]) {
+    for (const bad of ["Mars/Olympus_Mons", "not a zone", "<script>", "", `Asia/${"K".repeat(5000)}`, "Asia/Kolkata".padEnd(65, "x"), null, undefined]) {
       expect(parseZone(bad), String(bad)).toBeNull();
     }
   });
@@ -45,6 +47,7 @@ describe("dateOrder", () => {
   it("is day first elsewhere, and when the region is unknown", () => {
     expect(dateOrder("IN")).toBe("day");
     expect(dateOrder("GB")).toBe("day");
+    for (const region of ["CN", "BR", "KR"]) expect(dateOrder(region), region).toBe("day");
     expect(dateOrder(null)).toBe("day");
     expect(dateOrder(undefined)).toBe("day");
   });
@@ -65,5 +68,18 @@ describe("displayZone", () => {
     expect(day(displayZone("America/Chicago", "Asia/Kolkata"))).toBe("December 18");
     expect(day(displayZone(null, "Asia/Kolkata"))).toBe("December 19");
     expect(day(displayZone(null, null))).toBe("December 18");
+  });
+});
+
+describe("alertDay (the Today page)", () => {
+  const at = "2026-12-18T20:30:00Z";
+  it("uses the request's zone, then the profile's, then UTC, in the reader's order", () => {
+    const us = createI18n("en", messagesFor("en"), undefined, "US");
+    const india = createI18n("en", messagesFor("en"), undefined, "IN");
+    expect(alertDay(us, at, "America/Chicago", "Asia/Kolkata")).toBe("December 18");
+    expect(alertDay(india, at, null, "Asia/Kolkata")).toBe("19 December");
+    expect(alertDay(india, at, null, null)).toBe("18 December");
+    expect(alertDay(india, at, "Bad/Zone", "Bad/Zone")).toBe("18 December");
+    expect(alertDay(createI18n("en", messagesFor("en"), undefined, "CN"), at, null, null)).toBe("18 December");
   });
 });

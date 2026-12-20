@@ -12,10 +12,26 @@ const I18nContext = createContext<I18n | null>(null);
  * renders it with the one dictionary getLocale picked; a language change
  * refreshes the router, which renders it again with the new one.
  */
-export function I18nProvider({ locale, messages, names, region = null, children }: { locale: Locale; messages: Messages; names?: NameScript; region?: string | null; children: React.ReactNode }) {
-  // The region comes from the server's request, never navigator.language, so
-  // a date reads the same in the server's render and after hydration.
-  const value = useMemo(() => createI18n(locale, messages, names, region), [locale, messages, names, region]);
+export function I18nProvider({
+  locale,
+  messages,
+  names,
+  region = null,
+  regionTag = null,
+  children,
+}: {
+  locale: Locale;
+  messages: Messages;
+  names?: NameScript;
+  region?: string | null;
+  /** The server's resolved English tag; never recomputed with the browser's own locale data. */
+  regionTag?: string | null;
+  children: React.ReactNode;
+}) {
+  // The region comes from the server's request, never navigator.language, and
+  // its tag is the one the server resolved, so a date reads the same in the
+  // server's render and after hydration.
+  const value = useMemo(() => createI18n(locale, messages, names, region, regionTag), [locale, messages, names, region, regionTag]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

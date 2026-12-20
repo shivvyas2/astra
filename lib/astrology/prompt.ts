@@ -292,10 +292,15 @@ Format:
 Never invent, and never flatter. If the honest reading is unremarkable, say so plainly.`;
 }
 
-/** How the reader writes a date, so the model writes them the same way. */
+/**
+ * How the reader writes a date in English, so the model writes them the same
+ * way. Limited to English on purpose: the reply follows the language of the
+ * newest message, and Hindi and Gujarati write the day first wherever the
+ * reader is, so this says nothing about them.
+ */
 const DATE_ORDER_RULE = {
-  month: "Write dates month first, as in December 18, 2026.",
-  day: "Write dates day first, as in 18 December 2026.",
+  month: "When you write a date in English, put the month first, as in December 18, 2026.",
+  day: "When you write a date in English, put the day first, as in 18 December 2026.",
 } as const;
 
 /** "Friday, December 18, 2026" or "Friday, 18 December 2026": today in the reader's order. */

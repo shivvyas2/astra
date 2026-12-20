@@ -83,9 +83,12 @@ describe("intlLocale and the reader's region", () => {
     expect(intlLocale("en", null, "en-GB")).toBe("en-GB");
   });
 
-  it("falls back when Intl has no English for the region", () => {
-    expect(intlLocale("en", "ZZ")).toBe("en-US");
-    expect(intlLocale("en", "ZZ", "en-GB")).toBe("en-GB");
+  it("uses world English, day first, for a country Intl has no English for", () => {
+    for (const region of ["CN", "BR", "KR", "ZZ"]) {
+      expect(intlLocale("en", region), region).toBe("en-001");
+      expect(intlLocale("en", region, "en-GB"), region).toBe("en-001");
+      expect(long(intlLocale("en", region)), region).toBe("18 December 2026");
+    }
   });
 
   it("leaves Hindi and Gujarati as they are for any region", () => {
@@ -102,6 +105,15 @@ describe("intlLocale and the reader's region", () => {
     expect(createI18n("en", messagesFor("en"), undefined, "US").date(at, opts)).toBe("December 18, 2026");
     expect(createI18n("en", messagesFor("en")).date(at, opts)).toBe("December 18, 2026");
     expect(createI18n("en", messagesFor("en"), undefined, "IN").region).toBe("IN");
+  });
+
+  it("uses the tag the server resolved, not the browser's own", () => {
+    // As I18nProvider builds it in the browser: the server's tag wins over a recomputation.
+    const i = createI18n("en", messagesFor("en"), undefined, "IN", "en-GB");
+    expect(i.intl).toBe("en-GB");
+    expect(i.date("2026-12-18T12:00:00Z", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })).toBe("18 December 2026");
+    expect(createI18n("en", messagesFor("en"), undefined, "CN").regionTag).toBe("en-001");
+    expect(createI18n("en", messagesFor("en")).regionTag).toBeNull();
   });
 });
 

@@ -5,6 +5,7 @@ import type { DoshaException, DoshaNote, MangalResult } from "@/lib/compat/ashta
 import type { ElementPair, SynastryAspect } from "@/lib/compat/synastry";
 import type { Stretch, StretchReason } from "@/lib/compat/overTime";
 import type { TimingEvent } from "@/lib/timing/engine";
+import { engineDate } from "@/lib/timing/engineDate";
 import type { Factor } from "@/lib/timing/compare";
 import type { Pattern } from "@/lib/mood/patterns";
 import type { Topic } from "@/lib/memory/types";
@@ -62,9 +63,30 @@ export function clockTime(i: I18n, hhmm: string): string {
 
 // --- Key dates -------------------------------------------------------------------
 
+/**
+ * The engine's English text with its dates in the reader's order. `regionTag`
+ * is englishForRegion's answer: null (region unknown) keeps the text exactly
+ * as the engine wrote it; otherwise each date the engine wrote ("12 Mar 2027",
+ * only ever an event's start or end) is written the region's way. The words,
+ * and the way a list of planets is joined, stay the engine's.
+ */
+export function engineText(regionTag: string | null, e: TimingEvent): { title: string; detail: string } {
+  if (!regionTag) return { title: e.title, detail: e.detail };
+  let { title, detail } = e;
+  for (const iso of [e.date, e.end]) {
+    if (!iso) continue;
+    const from = engineDate(iso);
+    const to = new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString(regionTag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    title = title.replaceAll(from, to);
+    detail = detail.replaceAll(from, to);
+  }
+  return { title, detail };
+}
+
 export function timingText(i: I18n, e: TimingEvent): { title: string; detail: string } {
   const facts = e.facts;
-  if (i.locale === "en" || !facts) return { title: e.title, detail: e.detail };
+  if (i.locale === "en") return engineText(i.regionTag, e);
+  if (!facts) return { title: e.title, detail: e.detail };
   const { t, f } = i;
   const where =
     e.houseFromAsc != null
