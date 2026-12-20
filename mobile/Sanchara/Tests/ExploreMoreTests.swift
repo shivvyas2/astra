@@ -173,6 +173,24 @@ final class ExploreMoreTests: XCTestCase {
         XCTAssertEqual(content(.chalit, true, true, .ready), C.withheld)
     }
 
+    /// A view starts a load only when nothing has been tried: never while
+    /// one runs, never after a failure (that would loop), never when the
+    /// chart needs no set or there is no birth time.
+    func testAViewStartsALoadOnlyWhenNothingHasBeenTried() {
+        for state in [ChartSetStore.State.idle, .loading, .ready, .offline] {
+            XCTAssertEqual(ChartLoad.shouldStart(needsSet: true, timeKnown: true, state: state), state == .idle, "\(state)")
+            XCTAssertFalse(ChartLoad.shouldStart(needsSet: false, timeKnown: true, state: state), "\(state)")
+            XCTAssertFalse(ChartLoad.shouldStart(needsSet: true, timeKnown: false, state: state), "\(state)")
+        }
+    }
+
+    func testWhichChartsNeedTheSet() {
+        XCTAssertTrue(ChartCatalogue.needsSet(.varga("D7")))
+        XCTAssertTrue(ChartCatalogue.needsSet(.chalit))
+        XCTAssertFalse(ChartCatalogue.needsSet(.sun))
+        XCTAssertFalse(ChartCatalogue.needsSet(.transit))
+    }
+
     /// A row and the screen it opens read the same store state the same way.
     func testARowAndItsScreenNeverDisagree() {
         let pairs: [(ChartCatalogue.ExploreRow, ChartID)] = [(.divisional, .varga("D2")), (.chart(.chalit), .chalit), (.chart(.sun), .sun)]
@@ -277,6 +295,9 @@ final class ExploreMoreTests: XCTestCase {
             try KundliSnapshotTests.shoot("explore.png", width: 390, section(set.chart, loaded))
             try KundliSnapshotTests.shoot("explore-time-unknown.png", width: 390, section(unknown.chart, unknownStore))
             try KundliSnapshotTests.shoot("explore-offline.png", width: 390, section(set.chart, offline))
+            try KundliSnapshotTests.shoot("explore-offline-ax5.png", width: 390,
+                section(set.chart, offline).environment(\.dynamicTypeSize, .accessibility5)
+                    .fixedSize(horizontal: false, vertical: true))
             try KundliSnapshotTests.shoot("divisional-list.png", width: 390,
                 DivisionalListScreen(chart: set.chart, store: loaded, script: .english).page)
             for (name, id) in [("chart-d7.png", ChartID.varga("D7")), ("chart-chalit.png", .chalit), ("chart-sun.png", .sun)] {

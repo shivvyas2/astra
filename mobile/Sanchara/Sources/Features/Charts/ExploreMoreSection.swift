@@ -14,6 +14,10 @@ struct ExploreMoreSection: View {
     var onOpen: (ChartCatalogue.ExploreRow) -> Void = { _ in }
 
     @Environment(\.navigator) private var navigator
+    /// The reason column: 150 points at the default text size.
+    @ScaledMetric(relativeTo: .footnote) private var reasonColumn: CGFloat = 150
+    @State private var rowWidth: CGFloat = 0
+    private var reasonWidth: CGFloat { rowWidth > 0 ? min(reasonColumn, rowWidth / 2) : reasonColumn }
 
     /// What a row says in place of its arrow.
     enum RowStatus: Equatable { case open, needsBirthTime, loading, needsConnection }
@@ -81,11 +85,15 @@ struct ExploreMoreSection: View {
             }
             BrutDivider()
         }
-        // A row is loading with nothing running: nothing has been tried for
-        // this chart yet, so try.
-        .task(id: rows.contains(where: { $0.1 == .loading }) && state == .idle) {
-            if rows.contains(where: { $0.1 == .loading }), store.state(for: chart) == .idle {
-                await store.load(for: chart)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { rowWidth = $0 }
+        // Nothing tried yet for this chart: try. Keyed by the chart alone,
+        // which a load cannot change, and the load runs outside this view's
+        // task, so nothing here ever cancels a fetch other views wait on.
+        .task(id: KundliReveal.key(for: chart)) {
+            if ChartLoad.shouldStart(needsSet: MainChart.needsSet(chart: chart),
+                                     timeKnown: MainChart.timeKnown(chart: chart, set: store.set(for: chart)),
+                                     state: store.state(for: chart)) {
+                Task { await store.load(for: chart) }
             }
         }
     }
@@ -160,13 +168,14 @@ struct ExploreMoreSection: View {
     }
 
     /// The reason a row cannot open, in a column of one width, so every
-    /// reason sits and wraps the same way down the list.
+    /// reason sits and wraps the same way down the list. The width grows
+    /// with the text size, up to half the row.
     private func reason(_ text: String) -> some View {
         Text(text)
             .font(.brutBody(13))
             .foregroundStyle(Theme.muted)
             .multilineTextAlignment(.trailing)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(width: 150, alignment: .trailing)
+            .frame(width: reasonWidth, alignment: .trailing)
     }
 }

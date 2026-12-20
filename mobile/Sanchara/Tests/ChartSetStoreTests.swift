@@ -236,6 +236,27 @@ final class ChartSetStoreTests: XCTestCase {
         XCTAssertEqual(store.state(for: b.chart), .idle, "ready, but not for this chart")
     }
 
+    /// A second caller for the same chart joins the fetch in flight: one
+    /// fetch, and cancelling the second caller leaves the first untouched.
+    /// The Explore more screens rely on this to start loads freely.
+    func testASecondCallerJoinsTheFetchAndCannotCancelIt() async throws {
+        let (a, _) = try two()
+        let gate = Gate()
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { try await gate.fetch() })
+        let first = Task { await store.load(for: a.chart) }
+        while gate.calls == 0 { await Task.yield() }
+        let second = Task { await store.load(for: a.chart) }
+        second.cancel()
+        await second.value
+        XCTAssertEqual(gate.calls, 1)
+        XCTAssertEqual(store.state(for: a.chart), .loading, "the first fetch is still running")
+        gate.release(0, with: a)
+        await first.value
+        XCTAssertEqual(gate.calls, 1)
+        XCTAssertEqual(store.state(for: a.chart), .ready)
+        XCTAssertEqual(store.set(for: a.chart), a)
+    }
+
     /// Only a fetch that failed for this chart says offline; another chart
     /// has still not been tried.
     func testOnlyAFailedFetchIsOffline() async throws {

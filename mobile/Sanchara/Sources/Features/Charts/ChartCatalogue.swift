@@ -119,7 +119,7 @@ enum ChartCatalogue {
     }
 
     /// The charts only the server's chart set can draw.
-    private static func needsSet(_ id: ChartID) -> Bool {
+    static func needsSet(_ id: ChartID) -> Bool {
         switch id {
         case .varga, .sarva, .bhinna, .chalit: true
         default: false

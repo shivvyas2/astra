@@ -38,6 +38,16 @@ enum ChalitWords {
     }
 }
 
+/// When a view in Explore more starts a chart set fetch: only when the chart
+/// needs the set, the birth time is known, and nothing has been tried
+/// (`.idle`). Never while one runs, and never after a failure, which would
+/// retry in a loop; Try again and a tap on an offline row are the retries.
+enum ChartLoad {
+    static func shouldStart(needsSet: Bool, timeKnown: Bool, state: ChartSetStore.State) -> Bool {
+        needsSet && timeKnown && state == .idle
+    }
+}
+
 /// One chart from Explore more: its name, the chart, what it is for and how to
 /// read it, its planets, and a way to ask about it. A divisional chart can
 /// step to the one before or after it without leaving the screen. A chart
@@ -123,14 +133,15 @@ struct ChartScreen: View {
         .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         // Ask pops this screen, which takes the sheet down with it.
         .houseSheet(selected: $selectedHouse, reading: reading, onAsk: houseAsk, closesItselfOnAsk: false)
-        // Each time the screen appears or steps, not per render: fetch the
-        // set it needs when there is none and no fetch is running. After a
-        // failed attempt this is the retry, so coming back online and
-        // returning to the screen draws the chart.
-        .task(id: current) {
-            if ChartCatalogue.availability(current, timeKnown: timeKnown, hasSet: set != nil) == .needsConnection,
-               store.state(for: chart) != .loading {
-                await store.load(for: chart)
+        // When the screen appears, steps, or its chart changes: fetch the set
+        // this chart needs if nothing has been tried. Keyed by the chart and
+        // the step, which a load cannot change; the load runs outside this
+        // view's task, so stepping or leaving never cancels it. After a
+        // failure, Try again is the retry.
+        .task(id: "\(KundliReveal.key(for: chart))|\(current)") {
+            if ChartLoad.shouldStart(needsSet: ChartCatalogue.needsSet(current), timeKnown: timeKnown,
+                                     state: store.state(for: chart)) {
+                Task { await store.load(for: chart) }
             }
         }
         .onChange(of: content == .withheld, initial: true) { _, withheld in
