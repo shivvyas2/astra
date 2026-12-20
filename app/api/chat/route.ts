@@ -12,6 +12,7 @@ import {
   buildMemoryNote,
   systemBlocks,
   ageOn,
+  longDateFor,
 } from "@/lib/astrology/prompt";
 import {
   computeNumerology,
@@ -46,6 +47,7 @@ import { readLookup, runLookup, type LookupContext, type StoredReading, type Sub
 import { LOOKUP_RULES, LOOKUP_TOOL } from "@/lib/lookups/tool";
 import { chatLanguageRule, isReadingLanguage, loadReadingLanguage, type ReadingLanguage } from "@/lib/astrology/language";
 import { localeForLanguage } from "@/lib/i18n/config";
+import { dateOrder as dateOrderFor, regionFromHeaders } from "@/lib/i18n/region";
 import { messagesFor } from "@/lib/i18n/dictionaries";
 import { selectHistory, HISTORY_BUDGET_CHARS } from "@/lib/data/history";
 import { loadTimeline } from "@/lib/timeline/load";
@@ -158,6 +160,9 @@ export async function POST(request: Request) {
   // they are now, which the connection says and the birthplace does not.
   const crisis = isCrisis(body.message);
   const country = request.headers.get("x-vercel-ip-country");
+  // The same header, validated, for the order the reply writes dates in:
+  // month first in the United States, day first elsewhere and when unknown.
+  const dateOrder = dateOrderFor(regionFromHeaders(request.headers).region);
 
   let conversationId: string;
   let messages: Anthropic.MessageParam[];
@@ -213,7 +218,7 @@ export async function POST(request: Request) {
     const userTz = String(profile.timezone || "UTC");
     const nowLocal = DateTime.now().setZone(userTz);
     const today = describeToday({
-      weekdayLongDate: nowLocal.toFormat("cccc, LLLL d, yyyy"),
+      weekdayLongDate: longDateFor(nowLocal, dateOrder),
       hour: nowLocal.hour,
       zone: userTz,
     });
@@ -241,6 +246,7 @@ export async function POST(request: Request) {
         age,
         maxWords,
         personal: personalCycle(String(profile.birth_date), nowLocal.toFormat("yyyy-LL-dd")),
+        dateOrder,
       });
     } else {
       const tradition = body.tradition as Tradition;
@@ -372,7 +378,7 @@ export async function POST(request: Request) {
           : "";
       const upcoming = [upcomingTransits, upcomingPeriods].filter(Boolean).join("\n");
 
-      todaySystem = buildTodaySystem({ today, age, transits, upcoming, maxWords });
+      todaySystem = buildTodaySystem({ today, age, transits, upcoming, maxWords, dateOrder });
       // Saved people change, so they sit with the day, after the cached chart.
       const { people } = await listPeople(supabase);
       todaySystem += describeSavedPeople(people, personInPrompt);

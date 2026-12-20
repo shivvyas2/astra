@@ -292,6 +292,17 @@ Format:
 Never invent, and never flatter. If the honest reading is unremarkable, say so plainly.`;
 }
 
+/** How the reader writes a date, so the model writes them the same way. */
+const DATE_ORDER_RULE = {
+  month: "Write dates month first, as in December 18, 2026.",
+  day: "Write dates day first, as in 18 December 2026.",
+} as const;
+
+/** "Friday, December 18, 2026" or "Friday, 18 December 2026": today in the reader's order. */
+export function longDateFor(now: DateTime, order: "month" | "day"): string {
+  return now.setLocale("en").toFormat(order === "month" ? "cccc, LLLL d, yyyy" : "cccc, d LLLL yyyy");
+}
+
 /**
  * The half that changes: the date, the live sky, and how long to answer.
  *
@@ -314,8 +325,14 @@ export function buildTodaySystem(args: {
   upcoming?: string;
   maxWords?: number;
   personal?: { year: number; month: number };
+  /**
+   * The order the reader writes dates in (lib/i18n/region.ts). Left out by
+   * the scheduled jobs, which have no reader's request to read it from.
+   */
+  dateOrder?: "month" | "day";
 }): string {
   const lines = [`Today is ${args.today}. Use it for anything about "today", "now", or the current period.`];
+  if (args.dateOrder) lines.push(DATE_ORDER_RULE[args.dateOrder]);
   if (args.age !== undefined) lines.push(`They are ${args.age} years old.`);
   if (args.personal) {
     lines.push(

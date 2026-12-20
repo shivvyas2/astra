@@ -20,7 +20,7 @@ export function messagesFor(locale: Locale): Messages {
   return DICTIONARIES[locale];
 }
 
-/** An I18n for a known locale, as a route handler or a job builds it. */
-export function i18nFor(locale: Locale, names?: NameScript): I18n {
-  return createI18n(locale, DICTIONARIES[locale], names);
+/** An I18n for a known locale, as a route handler or a job builds it; a job has no region. */
+export function i18nFor(locale: Locale, names?: NameScript, region?: string | null): I18n {
+  return createI18n(locale, DICTIONARIES[locale], names, region ?? null);
 }

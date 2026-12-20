@@ -8,6 +8,7 @@ import { languageForLocale, LOCALE_COOKIE, resolveLocale, type Locale } from "./
 import { TOOL_PATHS } from "@/lib/tools/paths";
 import type { I18n } from "./core";
 import { i18nFor, LEGAL } from "./dictionaries";
+import { regionFromHeaders, type RequestRegion } from "./region";
 
 /** The path the middleware saw, so the admin dashboard can stay in English. */
 export const PATH_HEADER = "x-astrya-path";
@@ -65,8 +66,15 @@ export const getNames = cache(async (): Promise<NameScript> => {
   return stored === "sanskrit" ? "sanskrit" : scriptForLanguage(languageForLocale(locale));
 });
 
+/**
+ * Where this request comes from (lib/i18n/region.ts): the country dates are
+ * ordered for and the zone instants are shown in. Reads the same headers
+ * getLocale already does, so a page that uses it was dynamic before.
+ */
+export const getRegion = cache(async (): Promise<RequestRegion> => regionFromHeaders(await headers()));
+
 /** `const { t, f } = await getI18n()` in a server component or route handler. */
-export const getI18n = cache(async (): Promise<I18n> => i18nFor(await getLocale(), await getNames()));
+export const getI18n = cache(async (): Promise<I18n> => i18nFor(await getLocale(), await getNames(), (await getRegion()).region));
 
 export async function getLegal() {
   const locale = await getLocale();

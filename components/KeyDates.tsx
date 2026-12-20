@@ -5,7 +5,6 @@ import type { Timing } from "@/lib/timing/load";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { CompareDates } from "@/components/CompareDates";
 import { getI18n } from "@/lib/i18n/server";
-import { intlLocale } from "@/lib/i18n/config";
 import { timingText } from "@/lib/i18n/astro";
 
 const TONE_CLASS: Record<Tone, string> = { supportive: "bg-accent", challenging: "bg-ember", mixed: "bg-fg/80" };
@@ -15,7 +14,7 @@ export async function KeyDates({ timing }: { timing: Pick<Timing, "events" | "to
   const i18n = await getI18n();
   const { t } = i18n;
   // Month names in the reader's language, Western digits.
-  const when = (iso: string) => DateTime.fromISO(iso).setLocale(intlLocale(i18n.locale));
+  const when = (iso: string) => DateTime.fromISO(iso).setLocale(i18n.intl);
   const months = new Map<string, TimingEvent[]>();
   for (const e of timing.events) {
     const key = e.date.slice(0, 7);

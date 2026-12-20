@@ -38,9 +38,26 @@ export function ordinal(i: I18n, n: number): string {
 export const vedicSign = (i: I18n, name: string) => signIn(i.names, name);
 export const vedicPlanet = (i: I18n, name: string) => planetIn(i.names, name);
 
-/** "12 Mar 2027", as the engine writes it. */
+// The dates below are calendar days, read at noon UTC and written in UTC, so
+// no zone moves them. English follows the reader's region and keeps the day
+// first, as these always were, when the region is unknown.
+
+/** "12 Mar 2027" ("Mar 12, 2027" in the United States). */
 export function shortDate(i: I18n, iso: string): string {
   return i.date(`${iso.slice(0, 10)}T12:00:00Z`, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }, "en-GB");
+}
+
+/** "Fri, 18 December 2026" ("Fri, December 18, 2026" in the United States). */
+export function longDate(i: I18n, iso: string): string {
+  return i.date(`${iso.slice(0, 10)}T12:00:00Z`, { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }, "en-GB");
+}
+
+/** A wall-clock time such as a birth time ("06:30") as the reader writes it: "6:30 AM", "6:30 am". */
+export function clockTime(i: I18n, hhmm: string): string {
+  const m = /^(\d{2}):(\d{2})/.exec(hhmm);
+  if (!m) return "";
+  // Built and read in UTC: a time of day, not a moment, so no zone applies.
+  return new Date(Date.UTC(2000, 0, 1, Number(m[1]), Number(m[2]))).toLocaleTimeString(i.intl, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
 }
 
 // --- Key dates -------------------------------------------------------------------

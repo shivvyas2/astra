@@ -2,6 +2,7 @@ import "server-only";
 import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
 import type { Chart } from "@/lib/astrology/types";
 import { SIGNS } from "@/lib/astrology/constants";
+import { intlLocale } from "@/lib/i18n/config";
 
 /**
  * The kundli, as a document worth keeping.
@@ -103,6 +104,8 @@ export type KundliInput = {
   timezone: string;
   chart: Chart; // the vedic chart
   numerology: { mulank: number; bhagyank: number; namank: number };
+  /** The reader's country, for the order dates are written in; day first when unknown. */
+  region?: string | null;
 };
 
 // The brand orange is 3.3:1 on white — fine for a rule or a fill, short of the
@@ -168,27 +171,28 @@ function rashiOf(sign: string) {
 }
 
 /**
- * `12 September 1994`.
+ * `12 September 1994`, or `September 12, 1994` for a reader in the United
+ * States. The PDF is in English; `region` only orders the date.
  *
  * Exported for the test, not for callers: the UTC pinning below is the kind of
  * thing that silently regresses, and it cannot be asserted through the finished
  * PDF because pdf-lib compresses its content streams.
  */
-export function prettyDate(iso: string) {
+export function prettyDate(iso: string, region?: string | null) {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return iso;
   // Constructed in UTC and read back in UTC: a bare date formatted in a local
   // zone west of Greenwich comes back as the day before.
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", {
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(intlLocale("en", region, "en-GB"), {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   });
 }
 
 /** `Apr 2032`. Exported for the same reason as `prettyDate`. */
-export function shortDate(iso: string) {
+export function shortDate(iso: string, region?: string | null) {
   const [y, m, d] = iso.slice(0, 10).split("-").map(Number);
   if (!y || !m || !d) return iso;
-  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("en-GB", {
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString(intlLocale("en", region, "en-GB"), {
     month: "short", year: "numeric", timeZone: "UTC",
   });
 }
@@ -340,7 +344,7 @@ export async function generateKundliPdf(input: KundliInput): Promise<Uint8Array>
   p1.drawText(input.name, { x: M, y, size: 27, font: fonts.serifBold, color: INK });
 
   y -= 20;
-  p1.drawText(`Born ${prettyDate(input.birthDate)} at ${input.birthTime}`, {
+  p1.drawText(`Born ${prettyDate(input.birthDate, input.region)} at ${input.birthTime}`, {
     x: M, y, size: 9.5, font: fonts.sans, color: MUTED,
   });
   y -= 13;
@@ -468,8 +472,8 @@ export async function generateKundliPdf(input: KundliInput): Promise<Uint8Array>
     section(p2, fonts, "VIMSHOTTARI DASHA", y);
     y -= 24;
     const periods: [string, string, string][] = [
-      ["Mahadasha", input.chart.dasha.mahadasha, `${shortDate(input.chart.dasha.mahadashaStart)} to ${shortDate(input.chart.dasha.mahadashaEnd)}`],
-      ["Antardasha", input.chart.dasha.antardasha, `${shortDate(input.chart.dasha.antardashaStart)} to ${shortDate(input.chart.dasha.antardashaEnd)}`],
+      ["Mahadasha", input.chart.dasha.mahadasha, `${shortDate(input.chart.dasha.mahadashaStart, input.region)} to ${shortDate(input.chart.dasha.mahadashaEnd, input.region)}`],
+      ["Antardasha", input.chart.dasha.antardasha, `${shortDate(input.chart.dasha.antardashaStart, input.region)} to ${shortDate(input.chart.dasha.antardashaEnd, input.region)}`],
     ];
     for (const [label, lord, span] of periods) {
       p2.drawText(label, { x: M, y, size: 9, font: fonts.sans, color: MUTED });
@@ -496,7 +500,7 @@ export async function generateKundliPdf(input: KundliInput): Promise<Uint8Array>
     p2.drawText(note, { x: x + 22, y: y - 26, size: 8, font: fonts.sans, color: MUTED });
   });
 
-  footer(p2, fonts, `Astrya · ${input.name} · born ${prettyDate(input.birthDate)} at ${input.birthTime}, ${input.place}`);
+  footer(p2, fonts, `Astrya · ${input.name} · born ${prettyDate(input.birthDate, input.region)} at ${input.birthTime}, ${input.place}`);
 
   return doc.save();
 }

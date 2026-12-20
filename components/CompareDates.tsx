@@ -3,12 +3,7 @@ import { useState } from "react";
 import type { Comparison, DayReading } from "@/lib/timing/compare";
 import { TOPICS } from "@/lib/memory/types";
 import { useI18n } from "@/lib/i18n/client";
-import type { I18n } from "@/lib/i18n/core";
-import { factorText } from "@/lib/i18n/astro";
-
-function longDate(i: I18n, iso: string) {
-  return i.date(`${iso}T12:00:00Z`, { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }, "en-GB");
-}
+import { factorText, longDate } from "@/lib/i18n/astro";
 
 /** Two dates for one decision, side by side, from GET /api/timing/compare. */
 export function CompareDates({ today }: { today: string }) {

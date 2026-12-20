@@ -20,8 +20,9 @@ const linkCls = "font-semibold text-fg underline underline-offset-2";
 export default async function TermsPage() {
   const [i18n, { legal }] = await Promise.all([getI18n(), getLegal()]);
   const { f } = i18n;
-  // LEGAL_UPDATED is written in English; the translations show it in their own month names.
-  const updated = i18n.locale === "en" ? LEGAL_UPDATED : i18n.date(`${LEGAL_UPDATED} 12:00`, { day: "numeric", month: "long", year: "numeric" });
+  // LEGAL_UPDATED is written in English; the translations show it in their own
+  // month names, and English in the reader's order (as written when unknown).
+  const updated = i18n.locale === "en" && !i18n.region ? LEGAL_UPDATED : i18n.date(`${LEGAL_UPDATED} 12:00`, { day: "numeric", month: "long", year: "numeric" });
   const terms = legal.terms;
   const links = {
     apple: (s: string) => <a href={TERMS_URL} className={linkCls}>{s}</a>,

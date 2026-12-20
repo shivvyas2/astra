@@ -52,21 +52,35 @@ export type I18n = {
   t: Messages;
   /** `f(t.chat.askAbout, { name })`. */
   f: (template: string | Plural, params?: Params) => string;
-  /** A date in the active language, Western digits. `english` is the tag used for English. */
+  /** The reader's country (two letters), or null; English dates follow it. */
+  region: string | null;
+  /** The Intl locale dates and times are written in: the language, and for English the region. */
+  intl: string;
+  /**
+   * A date in the active language, Western digits, in the reader's order.
+   * `english` is the tag English falls back to when the region is unknown.
+   */
   date: (value: Date | string, options: Intl.DateTimeFormatOptions, english?: string) => string;
   /** "A, B and C" in the active language. */
   list: (items: string[]) => string;
 };
 
-export function createI18n(locale: Locale, t: Messages, names: NameScript = scriptForLanguage(languageForLocale(locale))): I18n {
+export function createI18n(
+  locale: Locale,
+  t: Messages,
+  names: NameScript = scriptForLanguage(languageForLocale(locale)),
+  region: string | null = null,
+): I18n {
   return {
     locale,
     names,
     t,
+    region,
+    intl: intlLocale(locale, region),
     f: (template, params) => format(locale, template, params),
     date: (value, options, english) => {
       const d = typeof value === "string" ? new Date(value) : value;
-      return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(intlLocale(locale, english), options);
+      return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(intlLocale(locale, region, english), options);
     },
     list: (items) => new Intl.ListFormat(intlLocale(locale), { style: "long", type: "conjunction" }).format(items),
   };
