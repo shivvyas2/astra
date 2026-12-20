@@ -41,6 +41,20 @@ enum AshtakavargaTable: Hashable {
         }
     }
 
+    /// A table the screen can draw: one value for each of the twelve signs.
+    /// A planet missing from the set, or a short or long array, is not.
+    static func drawable(_ points: [Int]) -> Bool { points.count == 12 }
+
+    /// The houses, counted from the Lagna, to ring as strongest and weakest.
+    /// None when the table cannot be drawn, or when every house is equal
+    /// and nothing stands out.
+    static func rings(_ points: [Int], ascendant: Rashi) -> (strongest: Set<Int>, weakest: Set<Int>) {
+        guard drawable(points), points.max() != points.min() else { return ([], []) }
+        let found = extremes(points)
+        let houses = { (signs: [Int]) in Set(signs.map { AshtakavargaWords.house(sign: $0, ascendant: ascendant) }) }
+        return (houses(found.strongest), houses(found.weakest))
+    }
+
     /// The signs holding the most and the fewest points. A tie returns every
     /// tied sign, in sign order.
     static func extremes(_ points: [Int]) -> (strongest: [Int], weakest: [Int]) {
@@ -57,16 +71,27 @@ enum AshtakavargaWords {
         (sign - ascendant.rawValue + 12) % 12 + 1
     }
 
-    /// "Strongest: 11th house, 39 points." and "Weakest: 9th house, 20
-    /// points." A tie names every tied house, in house order, joined as the
-    /// language joins a list. Houses are ordinals in English and plain
-    /// numbers in Hindi and Gujarati, as `ChalitWords` writes them.
-    static func sentences(_ points: [Int], ascendant: Rashi) -> [String] {
+    /// "Strongest: 11th house (Sagittarius), 39 points." and the same for
+    /// the weakest. A tie has a sentence of its own, "Strongest, tied: 3rd
+    /// house (Aries) and 4th house (Taurus), 6 points.", so each language can
+    /// agree in number, and names every tied house in house order, joined as
+    /// the language joins a list. Each house carries its sign, named as the
+    /// planet table names it, because the chart's numerals are signs. Nothing
+    /// when the table cannot be drawn or every house is equal.
+    static func sentences(_ points: [Int], ascendant: Rashi, script: NameScript) -> [String] {
+        guard AshtakavargaTable.drawable(points) else { return [] }
         let found = AshtakavargaTable.extremes(points)
-        guard let high = found.strongest.first, let low = found.weakest.first else { return [] }
+        guard let high = found.strongest.first, let low = found.weakest.first,
+              points[high] != points[low] else { return [] }
+        let strongest = named(found.strongest, ascendant, script)
+        let weakest = named(found.weakest, ascendant, script)
         return [
-            L10n.string("Strongest: \(houses(found.strongest, ascendant)) house, \(points[high]) points."),
-            L10n.string("Weakest: \(houses(found.weakest, ascendant)) house, \(points[low]) points."),
+            found.strongest.count > 1
+                ? L10n.string("Strongest, tied: \(strongest), \(points[high]) points.")
+                : L10n.string("Strongest: \(strongest), \(points[high]) points."),
+            found.weakest.count > 1
+                ? L10n.string("Weakest, tied: \(weakest), \(points[low]) points.")
+                : L10n.string("Weakest: \(weakest), \(points[low]) points."),
         ]
     }
 
@@ -74,14 +99,20 @@ enum AshtakavargaWords {
     static func scale(_ table: AshtakavargaTable) -> String {
         switch table {
         case .sarva: L10n.string("Out of 337 across twelve houses; 28 is an average house.")
-        case .planet: L10n.string("Out of 8 in each house; 4 is average.")
+        case .planet: L10n.string("Out of 8 in each house; 4 or more counts as support.")
         }
     }
 
-    private static func houses(_ signs: [Int], _ ascendant: Rashi) -> String {
+    /// Each house with its sign, "11th house (Sagittarius)", in house order,
+    /// as one list. Houses are ordinals in English and plain numbers in
+    /// Hindi and Gujarati, as `ChalitWords` writes them.
+    private static func named(_ signs: [Int], _ ascendant: Rashi, _ script: NameScript) -> String {
         let formatter = ListFormatter()
         formatter.locale = L10n.locale
-        let names = signs.map { house(sign: $0, ascendant: ascendant) }.sorted().map(ChalitWords.house)
+        let names = signs
+            .map { (house: house(sign: $0, ascendant: ascendant), rashi: Rashi(rawValue: $0) ?? .mesha) }
+            .sorted { $0.house < $1.house }
+            .map { L10n.string("\(ChalitWords.house($0.house)) house (\($0.rashi.name(in: script)))") }
         return formatter.string(from: names) ?? names.joined(separator: ", ")
     }
 }
@@ -93,15 +124,11 @@ struct AshtakavargaScreen: View {
     let chart: NatalChart
     let av: Ashtakavarga
     let script: NameScript
-
-    @State private var table: AshtakavargaTable
-
-    init(chart: NatalChart, av: Ashtakavarga, script: NameScript, table: AshtakavargaTable = .sarva) {
-        self.chart = chart
-        self.av = av
-        self.script = script
-        _table = State(initialValue: table)
-    }
+    /// The chosen table. The chart screen holds it, so its eyebrow follows the chip.
+    @Binding var table: AshtakavargaTable
+    /// The chips scroll sideways when they do not fit. Only pictures turn it
+    /// off, since a picture cannot draw a scroll view.
+    var chipsScroll = true
 
     /// The table's Lagna, or the birth chart's if the table's is unreadable.
     private var ascendant: Rashi {
@@ -110,45 +137,56 @@ struct AshtakavargaScreen: View {
 
     var body: some View {
         let points = table.points(in: av)
-        let found = AshtakavargaTable.extremes(points)
-        let houses = { (signs: [Int]) in Set(signs.map { AshtakavargaWords.house(sign: $0, ascendant: ascendant) }) }
+        let rings = AshtakavargaTable.rings(points, ascendant: ascendant)
         VStack(alignment: .leading, spacing: 16) {
-            chips
+            if chipsScroll {
+                ScrollView(.horizontal, showsIndicators: false) { chipRow }
+            } else {
+                // As the scrolling row looks at rest: at its start, or at its
+                // end once a chip in the second half has been scrolled to.
+                let late = (AshtakavargaTable.all.firstIndex(of: table) ?? 0) >= AshtakavargaTable.all.count / 2
+                // The hidden row only takes the width there is; the drawn
+                // one keeps its full width and is cut at the edge.
+                chipRow.hidden()
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: late ? .trailing : .leading) {
+                        chipRow.fixedSize(horizontal: true, vertical: false)
+                    }
+                    .clipped()
+            }
             Text(ChartCatalogue.entry(table.id).about)
                 .font(.brutBody(13))
                 .foregroundStyle(Theme.fg)
                 .fixedSize(horizontal: false, vertical: true)
-            PointsChartView(ascendant: ascendant, points: points,
-                            ringed: houses(found.strongest), ringedWeak: houses(found.weakest))
-                .frame(maxWidth: 380)
-                .frame(maxWidth: .infinity)
-                .padding(14)
-                .brutCard()
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(spoken(points))
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(AshtakavargaWords.sentences(points, ascendant: ascendant), id: \.self) { line in
-                    Text(line)
-                        .font(.brutBody(15))
-                        .foregroundStyle(Theme.fg)
+            // A table that is not twelve values says nothing rather than
+            // drawing zeros where it has no numbers.
+            if AshtakavargaTable.drawable(points) {
+                PointsChartView(ascendant: ascendant, points: points,
+                                ringed: rings.strongest, ringedWeak: rings.weakest, marksHigh: false)
+                    .frame(maxWidth: 380)
+                    .frame(maxWidth: .infinity)
+                    .padding(14)
+                    .brutCard()
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(spoken(points))
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(AshtakavargaWords.sentences(points, ascendant: ascendant, script: script), id: \.self) { line in
+                        Text(line)
+                            .font(.brutBody(15))
+                            .foregroundStyle(Theme.fg)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(AshtakavargaWords.scale(table))
+                        .font(.brutBody(13))
+                        .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(AshtakavargaWords.scale(table))
-                    .font(.brutBody(13))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    /// The chips in a row that scrolls when it does not fit.
-    private var chips: some View {
-        ScrollView(.horizontal, showsIndicators: false) { chipRow }
-    }
-
-    /// One chip per table. Not private, so a snapshot can render the row
-    /// without the scroll view around it.
-    var chipRow: some View {
+    /// One chip per table.
+    private var chipRow: some View {
         HStack(spacing: 8) {
             ForEach(AshtakavargaTable.all, id: \.self) { option in
                 BrutChip(text: option.label(script: script), active: table == option, color: Theme.accent) {

@@ -99,6 +99,23 @@
         }
       }
     },
+    "%@ house (%@)": {
+      "comment": "Ashtakavarga: one house with its sign. Arguments: the house (English gets an ordinal, 11th; Hindi and Gujarati get a plain number, 11, so write it as a house number), then the sign's name.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ભાવ %1$@ (%2$@)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाव %1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "%@ icon": {
       "localizations": {
         "gu": {
@@ -6678,19 +6695,19 @@
         }
       }
     },
-    "Out of 8 in each house; 4 is average.": {
+    "Out of 8 in each house; 4 or more counts as support.": {
       "comment": "Ashtakavarga: the scale of one planet's table.",
       "localizations": {
         "gu": {
           "stringUnit": {
             "state": "translated",
-            "value": "દરેક ભાવમાં 8 માંથી; 4 સરેરાશ છે."
+            "value": "દરેક ભાવમાં 8 માંથી; 4 કે વધુ અંક ટેકો ગણાય."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "हर भाव में 8 में से; 4 औसत है।"
+            "value": "हर भाव में 8 में से; 4 या ज़्यादा अंक सहारा माने जाते हैं।"
           }
         }
       }
@@ -8580,8 +8597,8 @@
         }
       }
     },
-    "Strongest: %@ house, %lld points.": {
-      "comment": "Ashtakavarga. Arguments: the house or houses with the most points (English gets ordinals, 11th; Hindi and Gujarati get plain numbers, 11, so write them as house numbers; ties arrive as a list, 3 and 4), then the points.",
+    "Strongest, tied: %@, %lld points.": {
+      "comment": "Ashtakavarga, several houses tied for strongest, so the adjective is plural where the language needs it. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
       "localizations": {
         "en": {
           "variations": {
@@ -8589,13 +8606,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Strongest: %1$@ house, %2$lld point."
+                  "value": "Strongest, tied: %1$@, %2$lld point."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Strongest: %1$@ house, %2$lld points."
+                  "value": "Strongest, tied: %1$@, %2$lld points."
                 }
               }
             }
@@ -8604,13 +8621,48 @@
         "gu": {
           "stringUnit": {
             "state": "translated",
-            "value": "સૌથી મજબૂત: ભાવ %1$@, %2$lld અંક."
+            "value": "સૌથી મજબૂત, બરાબરીમાં: %1$@, %2$lld અંક."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सबसे मज़बूत: भाव %1$@, %2$lld अंक।"
+            "value": "सबसे मज़बूत, बराबरी पर: %1$@, %2$lld अंक।"
+          }
+        }
+      }
+    },
+    "Strongest: %@, %lld points.": {
+      "comment": "Ashtakavarga, one strongest house. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Strongest: %1$@, %2$lld point."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Strongest: %1$@, %2$lld points."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી મજબૂત: %1$@, %2$lld અંક."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे मज़बूत: %1$@, %2$lld अंक।"
           }
         }
       }
@@ -10299,8 +10351,8 @@
         }
       }
     },
-    "Weakest: %@ house, %lld points.": {
-      "comment": "Ashtakavarga. Arguments: the house or houses with the fewest points (English gets ordinals, 9th; Hindi and Gujarati get plain numbers, 9, so write them as house numbers; ties arrive as a list, 5, 6 and 7), then the points.",
+    "Weakest, tied: %@, %lld points.": {
+      "comment": "Ashtakavarga, several houses tied for weakest, so the adjective is plural where the language needs it. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
       "localizations": {
         "en": {
           "variations": {
@@ -10308,13 +10360,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Weakest: %1$@ house, %2$lld point."
+                  "value": "Weakest, tied: %1$@, %2$lld point."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Weakest: %1$@ house, %2$lld points."
+                  "value": "Weakest, tied: %1$@, %2$lld points."
                 }
               }
             }
@@ -10323,13 +10375,48 @@
         "gu": {
           "stringUnit": {
             "state": "translated",
-            "value": "સૌથી નબળો: ભાવ %1$@, %2$lld અંક."
+            "value": "સૌથી નબળા, બરાબરીમાં: %1$@, %2$lld અંક."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "सबसे कमज़ोर: भाव %1$@, %2$lld अंक।"
+            "value": "सबसे कमज़ोर, बराबरी पर: %1$@, %2$lld अंक।"
+          }
+        }
+      }
+    },
+    "Weakest: %@, %lld points.": {
+      "comment": "Ashtakavarga, one weakest house. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weakest: %1$@, %2$lld point."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weakest: %1$@, %2$lld points."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી નબળો: %1$@, %2$lld અંક."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे कमज़ोर: %1$@, %2$lld अंक।"
           }
         }
       }

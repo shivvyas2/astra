@@ -64,18 +64,23 @@ struct ChartScreen: View {
     var onClose: () -> Void = {}
     /// The key starts open. Only pictures use it.
     var keyStartsOpen = false
+    /// Ashtakavarga's chips sit in a row that scrolls. Only pictures turn it
+    /// off, since a picture cannot draw a scroll view.
+    var chipsScroll = true
 
     /// The chart shown: `id`, or where previous and next have stepped to.
     @State private var current: ChartID
     @State private var selectedHouse: KundliHouse?
     /// The spoke picked on the Sudarshan Chakra, which opens its own sheet.
     @State private var sudarshanHouse: Int?
+    /// The Ashtakavarga table its chips have chosen; the eyebrow follows it.
+    @State private var table: AshtakavargaTable
     @Environment(\.navigator) private var navigator
     @Environment(\.dismiss) private var dismiss
 
     init(id: ChartID, chart: NatalChart, store: ChartSetStore, script: NameScript,
          onAddBirthTime: @escaping () -> Void = {}, onClose: @escaping () -> Void = {},
-         keyStartsOpen: Bool = false) {
+         keyStartsOpen: Bool = false, table: AshtakavargaTable? = nil, chipsScroll: Bool = true) {
         self.id = id
         self.chart = chart
         self.store = store
@@ -83,7 +88,9 @@ struct ChartScreen: View {
         self.onAddBirthTime = onAddBirthTime
         self.onClose = onClose
         self.keyStartsOpen = keyStartsOpen
+        self.chipsScroll = chipsScroll
         _current = State(initialValue: id)
+        _table = State(initialValue: table ?? AshtakavargaTable(id) ?? .sarva)
     }
 
     /// What the screen shows in place of the chart, or the chart itself.
@@ -108,6 +115,12 @@ struct ChartScreen: View {
     static func eyebrow(_ id: ChartID) -> String? {
         let entry = ChartCatalogue.entry(id)
         return entry.titleKey == entry.traditional ? nil : entry.traditional
+    }
+
+    /// The chart the header describes: on Ashtakavarga, the table its chips
+    /// have chosen, so the eyebrow says Bhinnashtakavarga for one planet.
+    static func headerID(_ current: ChartID, table: AshtakavargaTable) -> ChartID {
+        AshtakavargaTable(current) == nil ? current : table.id
     }
 
     /// The divisional charts either side of `code`, nil at an end.
@@ -157,7 +170,7 @@ struct ChartScreen: View {
     var page: some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 12) {
-                if let eyebrow = Self.eyebrow(current) {
+                if let eyebrow = Self.eyebrow(Self.headerID(current, table: table)) {
                     // As `ScreenHeader` draws its eyebrow.
                     Text(eyebrow)
                         .font(.scaled(size: 13, weight: .semibold))
@@ -264,7 +277,7 @@ struct ChartScreen: View {
         if content != .chart {
             diamond(content)
         } else if let av = set?.ashtakavarga {
-            AshtakavargaScreen(chart: chart, av: av, script: script, table: AshtakavargaTable(current) ?? .sarva)
+            AshtakavargaScreen(chart: chart, av: av, script: script, table: $table, chipsScroll: chipsScroll)
             askButton
         } else {
             about
