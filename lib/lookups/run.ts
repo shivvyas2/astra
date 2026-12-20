@@ -32,7 +32,7 @@ export type LookupContext = {
   readings: (date: string) => Promise<StoredReading[] | null>;
 };
 
-export type LookupInput = { topics: LookupTopic[]; whose: "self" | "other" | "both"; draw: boolean; activity: Activity; from: string | null; to: string | null; place: string | null };
+export type LookupInput = { topics: LookupTopic[]; whose: "self" | "other" | "both"; draw: boolean; activity: Activity; from: string | null; to: string | null; place: string | null; /** For day: a from that was given but is not a real date, as given. */ badFrom: string | null };
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (v: unknown): v is string => typeof v === "string" && DATE.test(v) && DateTime.fromISO(v).isValid;
@@ -42,6 +42,11 @@ export function readLookup(input: unknown): LookupInput | null {
   const o = (input ?? {}) as Record<string, unknown>;
   const topics = Array.isArray(o.topics) ? [...new Set(o.topics)].filter((t): t is LookupTopic => (TOPICS as readonly unknown[]).includes(t)) : [];
   if (!topics.length) return null;
+  // Null from is today. A day asked for that does not exist (2026-11-31) is
+  // kept apart, so it is turned back rather than answered as today, whose
+  // stored reading would then pass for that day's. Muhurat still sees null.
+  const given = typeof o.from === "string" ? o.from.trim() : "";
+  const badFrom = topics.includes("day") && given && !isDate(given as unknown) ? given.slice(0, 40) : null;
   return {
     topics: topics.slice(0, 6),
     whose: o.whose === "other" || o.whose === "both" ? o.whose : "self",
@@ -50,6 +55,7 @@ export function readLookup(input: unknown): LookupInput | null {
     from: isDate(o.from) ? o.from : null,
     to: isDate(o.to) ? o.to : null,
     place: typeof o.place === "string" && o.place.trim() ? o.place.trim().slice(0, 120) : null,
+    badFrom,
   };
 }
 
@@ -66,7 +72,7 @@ export async function runLookup(input: LookupInput, ctx: LookupContext): Promise
   for (const who of people) {
     for (const topic of input.topics) {
       if (topic === "muhurat") continue;
-      const { text, block } = await one(topic, who, ctx, input.from, who === people[0]);
+      const { text, block } = await one(topic, who, ctx, input, who === people[0]);
       out.push(`${who.name}'s ${text}`);
       if (input.draw && block && blocks.length < MAX_BLOCKS) blocks.push(block);
     }
@@ -85,7 +91,7 @@ export async function runLookup(input: LookupInput, ctx: LookupContext): Promise
 
 const NEEDS_TIME = "needs an exact birth time, which is not known. Say so in one sentence and suggest adding it in the profile; read what the signs do show.";
 
-async function one(topic: LookupTopic, who: Subject, ctx: LookupContext, from: string | null, first: boolean): Promise<{ text: string; block?: string }> {
+async function one(topic: LookupTopic, who: Subject, ctx: LookupContext, input: LookupInput, first: boolean): Promise<{ text: string; block?: string }> {
   const { chart, name } = who;
   const { today } = ctx;
   if ((VARGAS as readonly string[]).includes(topic)) {
@@ -107,7 +113,7 @@ async function one(topic: LookupTopic, who: Subject, ctx: LookupContext, from: s
     return { text: describeAshtakavarga(av), block: writeChart("SAV", name, rows) };
   }
   if (topic === "dasha") return dasha(who, today);
-  if (topic === "day") return { text: await day(who, from ?? today, ctx, first) };
+  if (topic === "day") return { text: await day(who, input.badFrom ?? input.from ?? today, ctx, first) };
   return { text: await describeSadeSati({ moonSign: chart.moonSign, birthDate: who.birthDate, today, moonCertain: moonIsCertain(chart) }) };
 }
 
@@ -208,18 +214,20 @@ const LAST_DAY = "2100-12-31";
 
 /**
  * What a particular day held or holds for someone: the readings they were
- * sent that day, word for word, then that day's sky over their chart. A past
+ * sent that day, as they were stored, then that day's sky over their chart. A past
  * day with nothing stored is answered from the sky and says so, so a reading
  * written now is never passed off as the one they received. Stored readings
  * are only ever their own: the other person in a match was never sent any.
  */
 async function day(who: Subject, date: string, ctx: LookupContext, first: boolean): Promise<string> {
   const at = DateTime.fromISO(date, { zone: "utc" }).setLocale("en");
-  if (!DATE.test(date) || !at.isValid || date < FIRST_DAY || date > LAST_DAY) {
-    return `day ${date} cannot be looked up: only real dates from ${FIRST_DAY} to ${LAST_DAY} can. Say so in one sentence.`;
+  const real = DATE.test(date) && at.isValid;
+  if (!real || date < FIRST_DAY || date > LAST_DAY) {
+    const why = real ? "is outside 1900 to 2100" : "is not a real calendar date";
+    return `day "${date}" cannot be looked up: the date given ${why}. Work the date out again from today's date and call look_up again, or ask them which day they mean.`;
   }
   const lines = [`day: ${at.toFormat("cccc, d LLLL yyyy")} (${date}), ${relative(date, ctx.today)}.`];
-  if (who === ctx.self && date <= ctx.today) lines.push(await sent(date, ctx));
+  if (who === ctx.self && date <= ctx.today) lines.push(await sent(date, ctx.today, ctx));
   lines.push(await skyOn(who, date, ctx));
   if (first) {
     const line = await panchangLine(date, ctx);
@@ -239,7 +247,7 @@ function relative(date: string, today: string): string {
 
 const SLOTS = ["morning", "night"];
 
-async function sent(date: string, ctx: LookupContext): Promise<string> {
+async function sent(date: string, today: string, ctx: LookupContext): Promise<string> {
   const found = await ctx.readings(date).catch(() => null);
   // A failed read is not an empty day: saying none was sent would be untrue.
   if (!found) return "The reading stored for that day could not be read just now. Say so; do not say none was sent. What follows is computed now from that day's sky.";
@@ -247,8 +255,10 @@ async function sent(date: string, ctx: LookupContext): Promise<string> {
   const rank = (slot: string) => (SLOTS.includes(slot) ? SLOTS.indexOf(slot) : SLOTS.length);
   const ordered = [...found].sort((a, b) => rank(a.slot) - rank(b.slot));
   return [
-    "This is the reading they were sent that day, word for word:",
+    "This is the reading they were sent that day. Give it faithfully, and translate it faithfully when they write in another language:",
     ...ordered.map((r) => [`[${r.slot}] ${r.title}`, r.body, ...(r.detail ? [r.detail] : [])].join("\n")),
+    // The job sends the night reading later in the day; until then it is not missing.
+    ...(date === today && !found.some((r) => r.slot === "night") ? ["The night reading for today has not been sent yet."] : []),
   ].join("\n\n");
 }
 

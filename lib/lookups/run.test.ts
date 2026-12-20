@@ -5,6 +5,19 @@ import { splitCharts, type ChartBlock } from "./chartBlock";
 import { periodsOf, pratyantars, readLookup, runLookup, type LookupContext, type LookupInput, type Subject } from "./run";
 import { LOOKUP_TOOL, TOPICS } from "./tool";
 
+const sky = vi.hoisted(() => ({ fail: false, calls: 0 }));
+vi.mock("@/lib/astrology/transits", async (orig) => {
+  const real = await orig<typeof import("@/lib/astrology/transits")>();
+  return {
+    ...real,
+    transitChart: async (a: Parameters<typeof real.transitChart>[0]) => {
+      sky.calls++;
+      if (sky.fail) throw new Error("down");
+      return real.transitChart(a);
+    },
+  };
+});
+
 const BIRTH = { birthDate: "1999-03-14", birthTime: "06:30", lat: 23.02, lng: 72.57, timezone: "Asia/Kolkata" };
 let self: Subject, other: Subject, timeless: Subject;
 beforeAll(async () => {
@@ -17,21 +30,24 @@ const find = vi.fn(async () => [{ name: "Surat, Gujarat, India", lat: 21.17, lng
 const readings = vi.fn<LookupContext["readings"]>(async () => []);
 const run = (input: Partial<LookupInput>, ctx: Partial<LookupContext> = {}) =>
   runLookup(
-    { topics: ["D9"], whose: "self", draw: false, activity: "general", from: null, to: null, place: null, ...input },
+    { topics: ["D9"], whose: "self", draw: false, activity: "general", from: null, to: null, place: null, badFrom: null, ...input },
     { self, other: null, today: "2026-11-25", find, skyPlace: { lat: 23.02, lng: 72.57, tradition: "vedic" }, readings, ...ctx },
   );
 
 describe("readLookup", () => {
   it("takes what the tool sends and drops what it should not", () => {
-    expect(readLookup({ topics: ["D9", "D9", "nope"], whose: "x", draw: "yes", activity: "party", from: "soon", to: "2026-13-40", place: " " })).toEqual({ topics: ["D9"], whose: "self", draw: false, activity: "general", from: null, to: null, place: null });
+    expect(readLookup({ topics: ["D9", "D9", "nope"], whose: "x", draw: "yes", activity: "party", from: "soon", to: "2026-13-40", place: " " })).toEqual({ topics: ["D9"], whose: "self", draw: false, activity: "general", from: null, to: null, place: null, badFrom: null });
     expect(readLookup({ topics: [] })).toBeNull();
     expect(readLookup(null)).toBeNull();
   });
-  it("takes a day, with a date or with none, and reads a malformed date as today", () => {
+  it("takes a day, with a date or with none, and keeps a date that does not exist apart from today", () => {
     const day = { topics: ["day"], whose: "self", draw: false, activity: null, to: null, place: null };
-    expect(readLookup({ ...day, from: "2026-12-18" })).toMatchObject({ topics: ["day"], from: "2026-12-18" });
-    expect(readLookup({ ...day, from: null })).toMatchObject({ topics: ["day"], from: null });
-    expect(readLookup({ ...day, from: "18 December" })).toMatchObject({ topics: ["day"], from: null });
+    expect(readLookup({ ...day, from: "2026-12-18" })).toMatchObject({ topics: ["day"], from: "2026-12-18", badFrom: null });
+    expect(readLookup({ ...day, from: null })).toMatchObject({ topics: ["day"], from: null, badFrom: null });
+    expect(readLookup({ ...day, from: "2026-11-31" })).toMatchObject({ topics: ["day"], from: null, badFrom: "2026-11-31" });
+    // Muhurat is handed exactly what it was before: a bad from is null.
+    expect(readLookup({ ...day, topics: ["muhurat"], from: "2026-11-31" })).toMatchObject({ from: null, badFrom: null });
+    expect(readLookup({ ...day, topics: ["day", "muhurat"], from: "2026-11-31" })).toMatchObject({ from: null, badFrom: "2026-11-31" });
   });
   it("is the same bytes every time, with no date in it", async () => {
     vi.resetModules();
@@ -111,7 +127,16 @@ describe("a particular day", () => {
   const NIGHT = { slot: "night", title: "Let it rest", body: "Leave the hard talk for tomorrow.", detail: null };
   const SKY = "SKY ON THAT DAY";
   const day = (from: string | null, ctx: Partial<LookupContext> = {}, input: Partial<LookupInput> = {}) => run({ topics: ["day"], from, ...input }, ctx);
-  beforeEach(() => readings.mockReset().mockResolvedValue([]));
+  beforeEach(() => {
+    readings.mockReset().mockResolvedValue([]);
+    sky.fail = false;
+    sky.calls = 0;
+  });
+  // The path the chat takes: what the model sent, read, then run.
+  const asSent = (from: unknown, today = "2026-11-25") =>
+    runLookup(readLookup({ topics: ["day"], whose: "self", draw: false, activity: null, from, to: null, place: null })!, {
+      self, other: null, today, find, skyPlace: { lat: 23.02, lng: 72.57, tradition: "vedic" }, readings,
+    });
 
   it("gives back the readings they were sent, word for word, morning first", async () => {
     readings.mockResolvedValueOnce([NIGHT, MORNING]);
@@ -178,6 +203,58 @@ describe("a particular day", () => {
       expect(content).not.toContain(SKY);
     }
     expect(readings).not.toHaveBeenCalled();
+  });
+  it("turns back a date that does not exist, as the chat sends it, and never answers it as today", async () => {
+    for (const from of ["2026-11-31", "2027-02-30", "the last day of November"]) {
+      const { content } = await asSent(from);
+      const first = content.split("\n\n")[0];
+      expect(first).toContain(`Asha's day "${from}" cannot be looked up: the date given is not a real calendar date`);
+      expect(first).toContain("Work the date out again from today's date");
+      expect(first).toContain("ask them which day they mean");
+      expect(content).not.toMatch(/\), today\./);
+      expect(content).not.toContain("SKY ON THAT DAY");
+    }
+    expect(readings).not.toHaveBeenCalled();
+    expect(sky.calls).toBe(0);
+    expect((await asSent("1899-12-31")).content).toContain("the date given is outside 1900 to 2100");
+  });
+  it("knows a leap day", async () => {
+    expect((await asSent("2028-02-29")).content).toContain("Tuesday, 29 February 2028 (2028-02-29)");
+    expect((await asSent("2027-02-29")).content).toContain("is not a real calendar date");
+  });
+  it("says today's night reading is still to come, and only for today", async () => {
+    readings.mockResolvedValue([MORNING]);
+    expect((await day("2026-11-25")).content).toContain("The night reading for today has not been sent yet.");
+    expect((await day("2026-11-24")).content).not.toContain("has not been sent yet");
+    readings.mockResolvedValue([MORNING, NIGHT]);
+    expect((await day("2026-11-25")).content).not.toContain("has not been sent yet");
+  });
+  it("asks for it to be given faithfully, in their language too", async () => {
+    readings.mockResolvedValueOnce([MORNING]);
+    expect((await day("2026-11-20")).content).toContain("Give it faithfully, and translate it faithfully when they write in another language");
+  });
+  it("prints no empty detail", async () => {
+    readings.mockResolvedValueOnce([NIGHT]);
+    const { content } = await day("2026-11-20");
+    expect(content).toContain(`[night] ${NIGHT.title}\n${NIGHT.body}\n\n${SKY}`);
+    expect(content).not.toContain("null");
+  });
+  it("keeps the reading that was found when the sky cannot be computed", async () => {
+    readings.mockResolvedValueOnce([MORNING]);
+    sky.fail = true;
+    const { content, error } = await day("2026-11-20");
+    expect(error).toBeUndefined();
+    expect(content).toContain(MORNING.body);
+    expect(content).toContain("That day's sky could not be computed just now");
+    expect(content).not.toContain(SKY);
+  });
+  it("for the other person alone gives the sky only", async () => {
+    const { content } = await day("2026-11-20", { other }, { whose: "other" });
+    expect(readings).not.toHaveBeenCalled();
+    expect(content).toContain("Kabir's day: Friday, 20 November 2026");
+    expect(content).toContain(SKY);
+    expect(content).not.toContain("Asha's");
+    expect(content).not.toMatch(/reading (was|they were) sent|could not be read/);
   });
   it("without a birth time counts no houses from the ascendant", async () => {
     const { content } = await day("2026-11-20", { self: timeless });
