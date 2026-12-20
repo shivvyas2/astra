@@ -88,6 +88,16 @@ describe("POST /api/profile", () => {
     );
   });
 
+  it("keeps the submitted birth time when the time is unknown and no rough part is sent", async () => {
+    getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
+    const res = await POST(form({ ...valid, birth_time: "18:00", birth_time_known: "false" }));
+    expect(res.status).toBe(200);
+    expect(saveBirthProfile).toHaveBeenCalledWith(
+      expect.objectContaining({ birthTimeKnown: false, birthTime: "18:00" }),
+      expect.anything(),
+    );
+  });
+
   it("stores a rough part of day as its approximate time, still unknown", async () => {
     getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
     const res = await POST(form({ ...valid, birth_time_known: "false", birth_time_approx: "evening" }));
