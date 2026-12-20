@@ -170,43 +170,61 @@ final class SudarshanTests: XCTestCase {
     // MARK: - Labels
 
     /// A chart with `count` planets in Aries and the rest spread one to a
-    /// sign, risen in `rising`, so Aries falls in a different house of each
-    /// ring as `rising` turns.
-    private func crowded(_ count: Int, rising: String = "Leo", moon: String = "Scorpio", sun: String = "Capricorn") throws -> SudarshanRings {
+    /// sign. The Moon's and the Sun's signs turn with `rising`, so as
+    /// `rising` runs through the zodiac Aries visits every house of every ring.
+    private func crowded(_ count: Int, rising: Int = 4) throws -> SudarshanRings {
+        let names = Rashi.englishNames
         let others = ["Taurus", "Gemini", "Cancer", "Virgo", "Libra", "Sagittarius", "Aquarius", "Pisces", "Leo"]
         let planets = ChartPlanet.order.enumerated().map { index, name in
             ChartPlanet(name: name, sign: index < count ? "Aries" : others[index], degree: 10, house: 1,
                         retrograde: false, nakshatra: nil)
         }
-        let rashi = try XCTUnwrap(Rashi(english: rising))
-        let chart = NatalChart(tradition: "vedic", ascendant: .init(sign: rising, degree: 3), planets: planets,
-                               moonSign: moon, sunSign: sun, ayanamsa: 24, dasha: nil, derived: nil)
+        let sign = names[rising % 12]
+        let rashi = try XCTUnwrap(Rashi(english: sign))
+        let chart = NatalChart(tradition: "vedic", ascendant: .init(sign: sign, degree: 3), planets: planets,
+                               moonSign: names[(rising + 5) % 12], sunSign: names[(rising + 7) % 12],
+                               ayanamsa: 24, dasha: nil, derived: nil)
             .counted(from: rashi, degree: 3)
         return try XCTUnwrap(SudarshanRings(chart: chart))
     }
 
-    /// Every label's upright frame is inside its own segment at all four
-    /// corners, judged by the segment's path, not by the layout's own test.
+    private func square(_ side: CGFloat) -> CGRect { CGRect(x: 0, y: 0, width: side, height: side) }
+
+    /// Every label's turned box is inside its own segment at all four
+    /// corners, judged by the segment's path.
     private func assertInside(_ layout: SudarshanLayout, _ rect: CGRect, file: StaticString = #filePath, line: UInt = #line) {
         for label in layout.labels {
             let path = SudarshanGeometry.segment(ring: label.ring, house: label.house, in: rect)
-            let f = label.frame
-            for corner in [CGPoint(x: f.minX, y: f.minY), CGPoint(x: f.maxX, y: f.minY),
-                           CGPoint(x: f.minX, y: f.maxY), CGPoint(x: f.maxX, y: f.maxY)] {
+            for corner in label.corners {
                 XCTAssertTrue(path.contains(corner), "ring \(label.ring) house \(label.house) \(label.text)", file: file, line: line)
             }
         }
     }
 
+    /// Two convex polygons overlap unless some edge's normal separates them.
+    private func overlap(_ a: [CGPoint], _ b: [CGPoint]) -> Bool {
+        for polygon in [a, b] {
+            for index in polygon.indices {
+                let p = polygon[index], q = polygon[(index + 1) % polygon.count]
+                let normal = CGPoint(x: q.y - p.y, y: p.x - q.x)
+                let pa = a.map { $0.x * normal.x + $0.y * normal.y }
+                let pb = b.map { $0.x * normal.x + $0.y * normal.y }
+                if pa.max()! <= pb.min()! || pb.max()! <= pa.min()! { return false }
+            }
+        }
+        return true
+    }
+
     private func assertApart(_ layout: SudarshanLayout, file: StaticString = #filePath, line: UInt = #line) {
         for (i, a) in layout.labels.enumerated() {
             for b in layout.labels.dropFirst(i + 1) {
-                XCTAssertFalse(a.frame.intersects(b.frame), "\(a.text) and \(b.text) touch", file: file, line: line)
+                XCTAssertFalse(overlap(a.corners, b.corners), "\(a.text) and \(b.text) touch", file: file, line: line)
             }
         }
     }
 
-    /// Each segment's planets are drawn, or counted in its "+N".
+    /// Each segment's planets are drawn, or counted in its "+N", and a "+N"
+    /// always has a planet beside it.
     private func assertAccounted(_ layout: SudarshanLayout, _ rings: SudarshanRings, file: StaticString = #filePath, line: UInt = #line) {
         for ring in 0..<3 {
             for house in rings.houses(ring: ring) {
@@ -215,128 +233,143 @@ final class SudarshanTests: XCTestCase {
                 let drawn = here.filter { $0.kind == .planet }.count
                 let more = here.first { $0.kind == .more }.map { Int($0.text.dropFirst()) ?? 0 } ?? 0
                 XCTAssertEqual(drawn + more, house.planets.count, "ring \(ring) house \(house.number)", file: file, line: line)
+                if more > 0 { XCTAssertGreaterThan(drawn, 0, "a count with no planet", file: file, line: line) }
             }
         }
     }
 
-    private let wheel320 = CGRect(x: 0, y: 0, width: 320, height: 320)
+    private func assertSound(_ rings: SudarshanRings, _ rect: CGRect, script: NameScript = .english,
+                             file: StaticString = #filePath, line: UInt = #line) -> SudarshanLayout {
+        let layout = SudarshanLayout(rings: rings, script: script, in: rect)
+        assertInside(layout, rect, file: file, line: line)
+        assertApart(layout, file: file, line: line)
+        assertAccounted(layout, rings, file: file, line: line)
+        return layout
+    }
 
-    func testOneToFourPlanetsInASignStayInsideTheirSegments() throws {
-        for count in 1...4 {
-            for rising in Rashi.englishNames {
-                let rings = try crowded(count, rising: rising)
-                let layout = SudarshanLayout(rings: rings, script: .english, in: wheel320)
-                assertInside(layout, wheel320)
-                assertApart(layout)
-                assertAccounted(layout, rings)
+    func testOneToSixPlanetsInEverySegment() throws {
+        for count in 1...6 {
+            for rising in 0..<12 {
+                _ = assertSound(try crowded(count, rising: rising), square(305))
             }
         }
     }
 
-    func testSixPlanetsInASign() throws {
-        let rings = try crowded(6)
-        let layout = SudarshanLayout(rings: rings, script: .english, in: wheel320)
-        assertInside(layout, wheel320)
-        assertApart(layout)
-        assertAccounted(layout, rings)
-        XCTAssertEqual(layout.planetSize, SudarshanLayout.floor(side: 320))
+    func testFourInASignFitEveryRingOnPhoneSizedWheels() throws {
+        for side: CGFloat in [290, 305, 320, 350, 390] {
+            for rising in 0..<12 {
+                let layout = assertSound(try crowded(4, rising: rising), square(side))
+                XCTAssertNil(layout.labels.first { $0.kind == .more }, "side \(side)")
+                XCTAssertGreaterThanOrEqual(layout.planetSize, SudarshanLayout.floor(side: side))
+            }
+            XCTAssertTrue(SudarshanLayout.capacity(planetSize: SudarshanLayout.floor(side: side), in: square(side)).allSatisfy { $0 >= 4 },
+                          "side \(side)")
+        }
+    }
+
+    func testSixPlanetsShowWhatFitsAndACount() throws {
+        let layout = assertSound(try crowded(6), square(305))
+        XCTAssertEqual(layout.planetSize, SudarshanLayout.floor(side: 305))
+    }
+
+    func testATooSmallWheelDrawsTheSignNumbersOnly() throws {
+        let rings = try crowded(4)
+        let layout = SudarshanLayout(rings: rings, script: .english, in: square(90))
+        XCTAssertTrue(layout.labels.allSatisfy { $0.kind == .numeral })
     }
 
     func testANonSquareRect() throws {
-        let rect = CGRect(x: 10, y: 40, width: 500, height: 360)
-        let rings = try crowded(3)
-        let layout = SudarshanLayout(rings: rings, script: .english, in: rect)
-        assertInside(layout, rect)
-        assertApart(layout)
-        assertAccounted(layout, rings)
-    }
-
-    /// What one sign can hold in each ring at the floor on a 320-point wheel.
-    func testWhatASignHoldsAtTheFloor() throws {
-        let capacity = SudarshanLayout.capacity(planetSize: SudarshanLayout.floor(side: 320), in: wheel320)
-        XCTAssertEqual(capacity, [2, 2, 4])
-        // Four in the outer ring draw every planet; four in the inner ring
-        // show what fits and a count.
-        let four = SudarshanLayout(rings: try crowded(4, rising: "Leo", moon: "Leo", sun: "Aries"), script: .english, in: wheel320)
-        XCTAssertNil(four.labels.first { $0.kind == .more && $0.ring == 2 })
-        XCTAssertEqual(four.labels.first { $0.kind == .more && $0.ring == 0 }?.text, "+3")
+        _ = assertSound(try crowded(3), CGRect(x: 10, y: 40, width: 500, height: 330))
     }
 
     func testOnePlanetSizeAndOneNumeralSize() throws {
         for rings in [try crowded(1), try crowded(4), try XCTUnwrap(SudarshanRings(chart: KundliSnapshotTests.shotChart))] {
-            let layout = SudarshanLayout(rings: rings, script: .english, in: wheel320)
+            let layout = SudarshanLayout(rings: rings, script: .english, in: square(320))
             XCTAssertEqual(Set(layout.labels.filter { $0.kind != .numeral }.map(\.size)), [layout.planetSize])
             XCTAssertEqual(Set(layout.labels.filter { $0.kind == .numeral }.map(\.size)), [layout.numeralSize])
             XCTAssertGreaterThanOrEqual(layout.planetSize, SudarshanLayout.floor(side: 320))
-            XCTAssertLessThanOrEqual(layout.planetSize, 320 * 0.036)
+            XCTAssertLessThanOrEqual(layout.planetSize, SudarshanLayout.cap(side: 320))
         }
-        // The sign numbers keep their size when the planets shrink.
-        XCTAssertEqual(SudarshanLayout(rings: try crowded(1), script: .english, in: wheel320).numeralSize,
-                       SudarshanLayout(rings: try crowded(6), script: .english, in: wheel320).numeralSize)
+        XCTAssertEqual(SudarshanLayout(rings: try crowded(1), script: .english, in: square(320)).numeralSize,
+                       SudarshanLayout(rings: try crowded(6), script: .english, in: square(320)).numeralSize)
     }
 
-    /// Where each label sits, relative to its segment: distance from the
-    /// centre and angle from the segment's mid-angle.
-    private func slots(_ layout: SudarshanLayout, ring: Int, house: Int, in rect: CGRect) -> [[Double]] {
-        layout.labels.filter { $0.ring == ring && $0.house == house }.map { label in
-            let polar = SudarshanGeometry.polar(CGPoint(x: label.frame.midX, y: label.frame.midY), in: rect)
-            var offset = polar.angle - SudarshanGeometry.angle(house: house)
-            if offset > .pi { offset -= 2 * .pi }
-            if offset < -.pi { offset += 2 * .pi }
-            return [Double(polar.radius * 100).rounded() / 100, Double(offset * 10_000).rounded() / 10_000]
+    /// A label's centre turned back to twelve o'clock: across the segment
+    /// (right is positive) and out from the centre.
+    private func unturned(_ label: SudarshanLayout.Label, in rect: CGRect) -> [Double] {
+        let c = SudarshanGeometry.centre(rect)
+        let a = SudarshanGeometry.angle(house: label.house)
+        let dx = label.center.x - c.x, dy = label.center.y - c.y
+        // Turn clockwise on screen by `a`.
+        let x = dx * cos(a) - dy * sin(a), y = dx * sin(a) + dy * cos(a)
+        return [Double(x * 100).rounded() / 100, Double(-y * 100).rounded() / 100]
+    }
+
+    private func places(_ layout: SudarshanLayout, ring: Int, house: Int, in rect: CGRect) -> Set<[Double]> {
+        Set(layout.labels.filter { $0.ring == ring && $0.house == house }.map { unturned($0, in: rect) })
+    }
+
+    func testEverySegmentIsTheTopSegmentTurned() throws {
+        let rect = square(320)
+        // Rising Aries puts the crowded Aries in house 1 of the inner ring.
+        for count in 1...4 {
+            let top = SudarshanLayout(rings: try crowded(count, rising: 0), script: .english, in: rect)
+            XCTAssertEqual(top.planetSize, SudarshanLayout(rings: try crowded(count, rising: 3), script: .english, in: rect).planetSize)
+            let expected = places(top, ring: 0, house: 1, in: rect)
+            XCTAssertEqual(expected.count, count + 1)
+            for rising in 1..<12 {
+                let layout = SudarshanLayout(rings: try crowded(count, rising: rising), script: .english, in: rect)
+                let house = (12 - rising) % 12 + 1
+                XCTAssertEqual(places(layout, ring: 0, house: house, in: rect), expected, "\(count) in house \(house)")
+            }
         }
     }
 
-    func testSegmentsWithTheSameCountLookTheSame() throws {
-        // Two planets in Aries, rising Leo: Aries is house 9 of the inner
-        // ring; rising Aries puts the same two in house 1.
-        let a = SudarshanLayout(rings: try crowded(2, rising: "Leo"), script: .english, in: wheel320)
-        let b = SudarshanLayout(rings: try crowded(2, rising: "Aries"), script: .english, in: wheel320)
-        XCTAssertEqual(a.planetSize, b.planetSize)
-        XCTAssertEqual(slots(a, ring: 0, house: 9, in: wheel320), slots(b, ring: 0, house: 1, in: wheel320))
-        XCTAssertEqual(slots(a, ring: 0, house: 9, in: wheel320).count, 3)
-        // Every empty segment of a ring holds its number in the same place.
-        let empties = Set((1...12).filter { house in a.labels.filter { $0.ring == 1 && $0.house == house }.count == 1 }
-            .map { slots(a, ring: 1, house: $0, in: wheel320) })
-        XCTAssertEqual(empties.count, 1)
+    func testNothingIsUpsideDown() throws {
+        let layout = SudarshanLayout(rings: try crowded(3), script: .english, in: square(320))
+        for label in layout.labels {
+            let turn = atan2(sin(label.angle), cos(label.angle))
+            XCTAssertLessThanOrEqual(abs(turn), .pi / 2 + 1e-9, "\(label.text) in house \(label.house)")
+        }
+    }
+
+    /// The planets of a row, taken in the direction their own text runs,
+    /// come in the diamond's order, above and below the middle of the wheel.
+    func testRowsReadInPlanetOrder() throws {
+        let rect = square(320)
+        let order = ChartPlanet.order.map { ChartPlanet(name: $0, sign: "", degree: 0, house: 0, retrograde: false, nakshatra: nil).chartLabel(in: .english) }
+        for (rising, house) in [(0, 1), (6, 7), (2, 11), (8, 5)] {
+            let layout = SudarshanLayout(rings: try crowded(4, rising: rising), script: .english, in: rect)
+            let planets = layout.labels.filter { $0.ring == 0 && $0.house == house && $0.kind == .planet }
+            XCTAssertEqual(planets.count, 4)
+            let rows = Dictionary(grouping: planets) { unturned($0, in: rect)[1] }
+            XCTAssertGreaterThan(rows.values.map(\.count).max() ?? 0, 1, "a row with two or more")
+            for row in rows.values {
+                let read = row.sorted { a, b in
+                    a.center.x * cos(a.angle) + a.center.y * sin(a.angle) < b.center.x * cos(b.angle) + b.center.y * sin(b.angle)
+                }.map(\.text)
+                XCTAssertEqual(read, read.sorted { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! }, "house \(house)")
+            }
+        }
     }
 
     func testTheSameSlotsInEveryLanguage() throws {
+        let rect = square(320)
         let rings = try XCTUnwrap(SudarshanRings(chart: KundliSnapshotTests.shotChart))
-        let english = SudarshanLayout(rings: rings, script: .english, in: wheel320)
+        let english = SudarshanLayout(rings: rings, script: .english, in: rect)
         for script in [NameScript.hindi, .gujarati] {
-            let other = SudarshanLayout(rings: rings, script: script, in: wheel320)
+            let other = assertSound(rings, rect, script: script)
             XCTAssertEqual(other.planetSize, english.planetSize, "\(script)")
-            for ring in 0..<3 {
-                for house in 1...12 {
-                    XCTAssertEqual(slots(other, ring: ring, house: house, in: wheel320),
-                                   slots(english, ring: ring, house: house, in: wheel320), "\(script) \(ring) \(house)")
-                }
-            }
-            assertInside(other, wheel320)
-            assertApart(other)
-        }
-    }
-
-    func testOnePlanetSitsOnTheMidAngle() throws {
-        let layout = SudarshanLayout(rings: try crowded(1), script: .english, in: wheel320)
-        for ring in 0..<3 {
-            for house in 1...12 {
-                for slot in slots(layout, ring: ring, house: house, in: wheel320) {
-                    XCTAssertEqual(slot[1], 0, accuracy: 1e-3, "ring \(ring) house \(house)")
-                }
-            }
+            XCTAssertEqual(other.labels.map(\.center), english.labels.map(\.center), "\(script)")
         }
     }
 
     func testTheAppFixtureDrawsEveryPlanet() throws {
-        let set = try fixture()
-        let rings = try XCTUnwrap(SudarshanRings(chart: set.chart))
-        let layout = SudarshanLayout(rings: rings, script: .english, in: wheel320)
-        XCTAssertNil(layout.labels.first { $0.kind == .more })
-        assertInside(layout, wheel320)
-        assertApart(layout)
-        assertAccounted(layout, rings)
+        let rings = try XCTUnwrap(SudarshanRings(chart: try fixture().chart))
+        for side: CGFloat in [290, 305, 320] {
+            let layout = assertSound(rings, square(side))
+            XCTAssertNil(layout.labels.first { $0.kind == .more })
+        }
     }
 
     private func fixture() throws -> ChartSet {
@@ -423,14 +456,15 @@ final class SudarshanTests: XCTestCase {
         func wheel(_ rings: SudarshanRings, _ selected: Int? = nil) -> some View {
             SudarshanView(rings: rings, selectedHouse: .constant(selected), script: .english).wheel
         }
+        let four = try crowded(4)
         let fixtureRings = try XCTUnwrap(SudarshanRings(chart: try fixture().chart))
         try inLanguage("en") {
             try KundliSnapshotTests.shoot("sudarshan.png", width: 390, page())
-            try KundliSnapshotTests.shoot("sudarshan-key.png", width: 390, page(key: true))
-            try KundliSnapshotTests.shoot("sudarshan-320.png", width: 320, wheel(rings))
+            try KundliSnapshotTests.shoot("sudarshan-305.png", width: 305, wheel(four))
+            try KundliSnapshotTests.shoot("sudarshan-320.png", width: 320, wheel(four))
             try KundliSnapshotTests.shoot("sudarshan-selected.png", width: 320, wheel(rings, 3))
-            try KundliSnapshotTests.shoot("sudarshan-fixture-320.png", width: 320, wheel(fixtureRings))
-            try KundliSnapshotTests.shoot("sudarshan-five-320.png", width: 320, wheel(try crowded(5)))
+            try KundliSnapshotTests.shoot("sudarshan-fixture-305.png", width: 305, wheel(fixtureRings))
+            try KundliSnapshotTests.shoot("sudarshan-six-305.png", width: 305, wheel(try crowded(6)))
             try KundliSnapshotTests.shoot("sudarshan-sheet.png", width: 390,
                 SudarshanHouseSheet(rings: rings, house: 3, script: .english).details)
         }

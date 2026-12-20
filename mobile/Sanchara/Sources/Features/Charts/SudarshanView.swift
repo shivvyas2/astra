@@ -25,7 +25,7 @@ enum SudarshanGeometry {
     /// across, so it gets its room along the radius. The hub is kept small;
     /// near the centre a segment is too narrow to hold anything. No band is
     /// shallower than 0.22 of the radius.
-    static let edges: [CGFloat] = [0.1, 0.5, 0.74, 1]
+    static let edges: [CGFloat] = [0.1, 0.52, 0.76, 1]
 
     /// One house's arc.
     static let span = CGFloat.pi / 6
@@ -166,19 +166,22 @@ enum SudarshanGeometry {
 /// Where every sign number and planet sits on the wheel: a pure function of
 /// the rings, the wheel's rect and the name script.
 ///
-/// The wheel has its own polar grid, the same for every segment of a ring.
-/// Each ring has a few concentric lines at fixed radii. The outermost
-/// carries the sign number on the segment's mid-angle; the lines inside it
-/// carry the planets, in the diamond's order, at even angular steps centred
-/// on the mid-angle, as many to a line as the line holds, then the next line
-/// inward. Labels are upright; only where they sit follows the ring. So a
-/// segment's layout depends on how many planets it holds and nothing else.
+/// Labels follow the ring, as the chakra is drawn by hand. One segment is laid
+/// out as it sits at twelve o'clock: the sign number centred on the top row,
+/// on the rim side, and under it rows of planets, centred, in the diamond's
+/// order reading left to right, each row holding as many as the segment's
+/// width there allows, rows filling from the rim toward the centre. Every
+/// other segment is that layout turned about the wheel's centre by its
+/// mid-angle. Where the turn would leave text more than a quarter turn from
+/// upright (houses 5 to 9), each label is turned half a turn in place and the
+/// order along each row is reversed, so the planets still read in order.
 ///
-/// One planet size and one sign-number size serve the whole wheel. The planet
-/// size is the largest, up to the diamond's cap, at which the fullest segment
-/// of every ring fits; it never goes under the floor. Only if a segment does
-/// not fit at the floor does it show the planets that fit and a muted "+N" in
-/// its last place. The sheet and VoiceOver always name every planet.
+/// One planet size and one sign-number size serve the whole wheel. The
+/// planet size is the largest, up to the diamond's cap, at which the fullest
+/// segment of every ring fits; it never goes under the floor. A segment that
+/// does not fit at the floor shows the planets that fit and a muted "+N" in
+/// its last place. A wheel too small to show a planet beside a count draws
+/// the sign numbers only. The sheet and VoiceOver always name every planet.
 struct SudarshanLayout {
     enum Kind: Equatable { case numeral, planet, more }
 
@@ -187,17 +190,31 @@ struct SudarshanLayout {
         let kind: Kind
         let ring: Int
         let house: Int
-        /// The text's upright box, in the wheel's rect.
-        let frame: CGRect
+        /// The centre of the text, in the wheel's rect.
+        let center: CGPoint
+        /// How far the text is turned on screen, in radians, clockwise
+        /// positive as `CGAffineTransform` turns.
+        let angle: CGFloat
+        /// The text's box before it is turned.
+        let box: CGSize
         let size: CGFloat
+
+        /// The four corners of the turned box, in order around it.
+        var corners: [CGPoint] {
+            let c = cos(angle), s = sin(angle)
+            return [(-1, -1), (1, -1), (1, 1), (-1, 1)].map { (x: CGFloat, y: CGFloat) in
+                let dx = x * box.width / 2, dy = y * box.height / 2
+                return CGPoint(x: center.x + dx * c - dy * s, y: center.y + dx * s + dy * c)
+            }
+        }
     }
 
-    /// One line of a ring: its radius, the angle between neighbouring
-    /// places, and how many places it has.
-    struct Line: Equatable {
+    /// One row of the twelve o'clock segment: how far out it sits and how
+    /// many places it has, a place's width plus the gap apart.
+    struct Row: Equatable {
         let radius: CGFloat
-        let step: CGFloat
         let places: Int
+        let step: CGFloat
     }
 
     /// Room kept clear between a label's box and a line.
@@ -243,31 +260,46 @@ struct SudarshanLayout {
         self.planetSize = size
         self.numeralSize = numeralSize
 
+        let grids = (0..<3).map { Self.grid(ring: $0, planetSize: size, numeralSize: numeralSize, in: rect) }
+        // A ring that holds a planet only where a count is needed could not
+        // show a planet beside its count: then the wheel shows numbers only.
+        let honest = zip(grids, fullest).allSatisfy { grid, fullest in
+            grid.numeral != nil && grid.capacity >= min(fullest, 2)
+        }
+
+        let centre = SudarshanGeometry.centre(rect)
         var labels: [Label] = []
         for ring in 0..<3 {
-            let grid = Self.grid(ring: ring, planetSize: size, numeralSize: numeralSize, in: rect)
-            let capacity = grid.lines.map(\.places).reduce(0, +)
+            let grid = grids[ring]
+            guard let numeralRadius = grid.numeral else { continue }
             for house in rings.houses(ring: ring) {
                 let mid = SudarshanGeometry.angle(house: house.number)
-                func label(_ text: String, _ kind: Kind, size: CGFloat, angle: CGFloat, radius: CGFloat) -> Label {
+                // Houses 5 to 9 sit below the wheel's middle.
+                let flipped = abs(atan2(sin(mid), cos(mid))) > .pi / 2 + 1e-9
+                let turn = -mid + (flipped ? .pi : 0)
+                func label(_ text: String, _ kind: Kind, size: CGFloat, across u: CGFloat, out r: CGFloat) -> Label {
+                    // The twelve o'clock place, turned anticlockwise by `mid`.
+                    let dx = u, dy = -r
+                    let point = CGPoint(x: centre.x + dx * cos(-mid) - dy * sin(-mid),
+                                        y: centre.y + dx * sin(-mid) + dy * cos(-mid))
                     let box = Self.measure(text, size: size, weight: kind == .planet ? Self.planetWeight : Self.numeralWeight)
-                    let centre = SudarshanGeometry.point(angle: angle, radius: radius, in: rect)
                     return Label(text: text, kind: kind, ring: ring, house: house.number,
-                                 frame: CGRect(x: centre.x - box.width / 2, y: centre.y - box.height / 2,
-                                               width: box.width, height: box.height), size: size)
+                                 center: point, angle: turn, box: box, size: size)
                 }
-                labels.append(label("\(house.rashi.number)", .numeral, size: numeralSize, angle: mid, radius: grid.numeral))
+                labels.append(label("\(house.rashi.number)", .numeral, size: numeralSize, across: 0, out: numeralRadius))
+                guard honest else { continue }
                 let planets = Self.ordered(house.planets)
-                let overflow = planets.count > capacity
-                let shown = overflow ? Array(planets.prefix(max(0, capacity - 1))) : planets
+                let overflow = planets.count > grid.capacity
+                let shown = overflow ? Array(planets.prefix(grid.capacity - 1)) : planets
                 var texts: [(String, Kind)] = shown.map { ($0.chartLabel(in: script), .planet) }
                 if overflow { texts.append(("+\(planets.count - shown.count)", .more)) }
                 var next = 0
-                for line in grid.lines where next < texts.count {
-                    let here = Array(texts[next..<min(next + line.places, texts.count)])
+                for row in grid.rows where next < texts.count {
+                    var here = Array(texts[next..<min(next + row.places, texts.count)])
+                    if flipped { here.reverse() }
                     for (index, item) in here.enumerated() {
-                        let offset = (CGFloat(index) - CGFloat(here.count - 1) / 2) * line.step
-                        labels.append(label(item.0, item.1, size: size, angle: mid + offset, radius: line.radius))
+                        let u = (CGFloat(index) - CGFloat(here.count - 1) / 2) * row.step
+                        labels.append(label(item.0, item.1, size: size, across: u, out: row.radius))
                     }
                     next += here.count
                 }
@@ -284,66 +316,57 @@ struct SudarshanLayout {
     /// How many planets one sign can hold in each ring at `planetSize`.
     static func capacity(planetSize: CGFloat, numeralSize: CGFloat? = nil, in rect: CGRect) -> [Int] {
         let numeral = numeralSize ?? Self.numeral(side: min(rect.width, rect.height))
-        return (0..<3).map { grid(ring: $0, planetSize: planetSize, numeralSize: numeral, in: rect).lines.map(\.places).reduce(0, +) }
+        return (0..<3).map { grid(ring: $0, planetSize: planetSize, numeralSize: numeral, in: rect).capacity }
     }
 
-    /// A ring's lines at these sizes. Every place is sized for the widest and
-    /// tallest two-letter form in any script (and a count), so the places
-    /// are the same in every language; each is checked, at every house's
-    /// angle, to lie inside its segment clear of the lines.
+    /// One ring's twelve o'clock segment at these sizes: the sign number's
+    /// radius (nil if it does not fit) and the planet rows under it. Places
+    /// are sized for the widest and tallest two-letter form in any script
+    /// (and a count), so they are the same in every language.
     static func grid(ring: Int, planetSize: CGFloat, numeralSize: CGFloat, in rect: CGRect)
-        -> (numeral: CGFloat, lines: [Line]) {
+        -> (numeral: CGFloat?, rows: [Row], capacity: Int) {
         let radii = SudarshanGeometry.radii(in: rect)
         let inner = radii[ring], outer = radii[ring + 1]
         let place = Self.place(size: planetSize)
         let number = (1...12).map { measure("\($0)", size: numeralSize, weight: numeralWeight) }
             .reduce(CGSize.zero) { CGSize(width: max($0.width, $1.width), height: max($0.height, $1.height)) }
-        // Houses 1 to 4 stand for all twelve: every other segment is one of
-        // them mirrored across an axis, which an upright box survives.
-        let houses = 1...4
-        let angles = houses.map { SudarshanGeometry.angle(house: $0) }
-        // How far an upright box reaches along the radius, and across it,
-        // at the angle where that is most.
-        func reach(_ box: CGSize) -> CGFloat { angles.map { box.width * abs(sin($0)) + box.height * abs(cos($0)) }.max() ?? 0 }
-        func across(_ box: CGSize) -> CGFloat { angles.map { box.width * abs(cos($0)) + box.height * abs(sin($0)) }.max() ?? 0 }
-        func fits(_ box: CGSize, radius: CGFloat, offsets: [CGFloat]) -> Bool {
-            houses.allSatisfy { house in
-                offsets.allSatisfy { offset in
-                    let c = SudarshanGeometry.point(angle: SudarshanGeometry.angle(house: house) + offset, radius: radius, in: rect)
-                    let frame = CGRect(x: c.x - box.width / 2, y: c.y - box.height / 2, width: box.width, height: box.height)
-                    return SudarshanGeometry.holds(frame, ring: ring, house: house, padding: padding, in: rect)
-                }
+        let half = SudarshanGeometry.span / 2
+        // A box centred `u` across and `r` out, at twelve o'clock, clear of
+        // both circles and both spokes by the padding.
+        func fits(_ box: CGSize, across u: CGFloat, out r: CGFloat) -> Bool {
+            let left = u - box.width / 2, right = u + box.width / 2
+            let bottom = r - box.height / 2, top = r + box.height / 2
+            for (x, y) in [(left, bottom), (left, top), (right, bottom), (right, top)] {
+                if (x * x + y * y).squareRoot() > outer - padding { return false }
+                if x * cos(half) - y * sin(half) > -padding { return false }
+                if -x * cos(half) - y * sin(half) > -padding { return false }
             }
+            let nx = min(max(0, left), right), ny = min(max(0, bottom), top)
+            return (nx * nx + ny * ny).squareRoot() >= inner + padding
         }
-        // The highest radius, at or under `start`, where one box fits on the mid-angle.
+        // The highest radius at or under `start` where one box fits, centred.
         func settle(_ box: CGSize, from start: CGFloat) -> CGFloat? {
             var r = start
-            while r > inner {
-                if fits(box, radius: r, offsets: [0]) { return r }
+            while r - box.height / 2 >= inner + padding {
+                if fits(box, across: 0, out: r) { return r }
                 r -= 0.25
             }
             return nil
         }
-        guard let numeralRadius = settle(number, from: outer - padding - reach(number) / 2) else { return (outer, []) }
-        var lines: [Line] = []
-        var previous = reach(number)
-        var start = numeralRadius
-        while true {
-            start -= (previous + reach(place)) / 2 + gap
-            guard let r = settle(place, from: start) else { break }
-            let step = (across(place) + gap) / r
+        guard let numeral = settle(number, from: outer - padding - number.height / 2) else { return (nil, [], 0) }
+        var rows: [Row] = []
+        var start = numeral - number.height / 2 - gap - place.height / 2
+        let step = place.width + gap
+        while let r = settle(place, from: start) {
             var places = 1
-            while fits(place, radius: r, offsets: (0...places).map { (CGFloat($0) - CGFloat(places) / 2) * step }) {
-                places += 1
-            }
-            lines.append(Line(radius: r, step: step, places: places))
-            previous = reach(place)
-            start = r
+            while fits(place, across: CGFloat(places) * step / 2, out: r) { places += 1 }
+            rows.append(Row(radius: r, places: places, step: step))
+            start = r - place.height - gap
         }
-        return (numeralRadius, lines)
+        return (numeral, rows, rows.map(\.places).reduce(0, +))
     }
 
-    /// One place on a line: the widest and tallest two-letter form in any
+    /// One place on a row: the widest and tallest two-letter form in any
     /// script at `size`, or a count.
     static func place(size: CGFloat) -> CGSize {
         let names = NameScript.allCases.flatMap { script in
@@ -359,6 +382,39 @@ struct SudarshanLayout {
         let font = UIFont.systemFont(ofSize: size, weight: weight == .semibold ? .semibold : .medium)
         let box = (text as NSString).size(withAttributes: [.font: font])
         return CGSize(width: ceil(box.width), height: ceil(max(box.height, font.lineHeight)))
+    }
+
+    /// What a layout depends on, so a view can keep one until it changes.
+    struct Key: Equatable {
+        let rings: [[String]]
+        let side: CGFloat
+        let script: NameScript
+
+        init(rings: SudarshanRings, side: CGFloat, script: NameScript) {
+            self.rings = (0..<3).map { ring in
+                rings.houses(ring: ring).map { house in
+                    "\(house.rashi.number):" + house.planets.map(\.name).joined(separator: ",")
+                }
+            }
+            self.side = side
+            self.script = script
+        }
+    }
+}
+
+/// One wheel's last layout, held in that view's state, so `body` (which a
+/// drawing animation re-evaluates every frame) does not lay it out again.
+final class SudarshanLayoutStore {
+    private var key: SudarshanLayout.Key?
+    private var layout: SudarshanLayout?
+
+    func layout(rings: SudarshanRings, script: NameScript, in rect: CGRect) -> SudarshanLayout {
+        let key = SudarshanLayout.Key(rings: rings, side: min(rect.width, rect.height), script: script)
+        if key == self.key, let layout { return layout }
+        let layout = SudarshanLayout(rings: rings, script: script, in: rect)
+        self.key = key
+        self.layout = layout
+        return layout
     }
 }
 
@@ -460,12 +516,13 @@ private struct SudarshanWheel: View {
     @Binding var selectedHouse: Int?
     let script: NameScript
     let drawn: Double
+    @State private var store = SudarshanLayoutStore()
 
     var body: some View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             let rect = CGRect(x: 0, y: 0, width: side, height: side)
-            let layout = SudarshanLayout(rings: rings, script: script, in: rect)
+            let layout = store.layout(rings: rings, script: script, in: rect)
             ZStack {
                 Canvas { context, _ in draw(in: &context, rect: rect, layout: layout) }
                     .accessibilityHidden(true)
@@ -552,7 +609,10 @@ private struct SudarshanWheel: View {
                 let text = Text(verbatim: label.text)
                     .font(BrutFont.scaled(size: label.size, weight: weight).font(at: .large))
                     .foregroundStyle(color)
-                layer.draw(text, at: CGPoint(x: label.frame.midX, y: label.frame.midY))
+                var turned = layer
+                turned.translateBy(x: label.center.x, y: label.center.y)
+                turned.rotate(by: .radians(label.angle))
+                turned.draw(text, at: .zero)
             }
         }
     }
