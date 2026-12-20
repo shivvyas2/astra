@@ -453,8 +453,13 @@ struct KundliView: View {
         }
     }
 
-    private func shortDate(_ iso: String) -> String {
-        ChartFacts.calendarDay(iso, format: "MMM yyyy")
+    private func shortDate(_ iso: String) -> String { Self.dashaMonth(iso) }
+
+    /// "Apr 2032" in the app's language. The end is a calendar day, read and
+    /// written in UTC so it never slides into the month before.
+    static func dashaMonth(_ iso: String) -> String {
+        guard let date = TimelineDate.parse(String(iso.prefix(10))) else { return iso }
+        return TimelineDate.month.string(from: date)
     }
 
     // MARK: - Footer

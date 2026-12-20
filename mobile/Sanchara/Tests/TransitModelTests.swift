@@ -556,6 +556,19 @@ final class TransitModelTests: XCTestCase {
         try await inLanguage("hi") {
             try shoot("transit-hi.png", known, await loaded(known))
         }
+        // The date row and the list heading as phones in India and the United
+        // States write them, and in Hindi.
+        let device = AppLanguage.shared.device
+        defer { AppLanguage.shared.device = device }
+        for (name, code, region) in [("dates-en-in.png", "en", "en_IN"), ("dates-en-us.png", "en", "en_US"),
+                                     ("dates-hi.png", "hi", "hi_IN")] {
+            AppLanguage.shared.device = Locale(identifier: region)
+            try await inLanguage(code) {
+                let picked = await loaded(known)
+                await picked.pick(day(2027, 3, 5))
+                try shoot(name, known, picked)
+            }
+        }
         try await inLanguage("gu") {
             try shoot("transit-gu.png", known, await loaded(known))
         }

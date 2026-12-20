@@ -74,7 +74,7 @@ enum KeyDates {
         let f = DateFormatter()
         f.timeZone = TimeZone(identifier: "UTC")
         f.locale = L10n.locale
-        f.dateFormat = "LLLL yyyy"
+        f.setLocalizedDateFormatFromTemplate("MMMMy")
         return f.string(from: d)
     }
 

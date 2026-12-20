@@ -31,10 +31,15 @@ final class AppLanguage {
     /// "en", "hi" or "gu".
     private(set) var code: String
 
-    /// What dates, numbers and catalog lookups use. Hindi and Gujarati keep
-    /// Western digits, so degrees, times and figures read the same as they do
-    /// in the readings.
-    var locale: Locale { Self.locale(for: code) }
+    /// The phone's own locale (Settings › General › Language & Region), whose
+    /// region decides how dates are written. Settable so tests can stand in
+    /// for a phone set to another region.
+    var device: Locale = .autoupdatingCurrent
+
+    /// What dates, numbers and catalog lookups use: the app's language with
+    /// the phone's region. Hindi and Gujarati keep Western digits, so degrees,
+    /// times and figures read the same as they do in the readings.
+    var locale: Locale { Self.locale(for: code, device: device) }
 
     init() {
         code = Self.stored()
@@ -91,8 +96,24 @@ final class AppLanguage {
         return "en"
     }
 
-    static func locale(for code: String) -> Locale {
-        code == "en" ? Locale(identifier: "en") : Locale(identifier: "\(code)@numbers=latn")
+    /// The app's language written the way the phone's region writes dates:
+    /// English on a phone set to India reads "18 December 2026", on one set
+    /// to the United States "December 18, 2026". The words come from `code`;
+    /// the order, separators, 12 or 24 hour clock and first weekday come from
+    /// `device`. Always the Gregorian calendar and Western digits, whatever
+    /// the phone uses. A phone with no region gets the language alone.
+    static func locale(for code: String, device: Locale = .autoupdatingCurrent) -> Locale {
+        guard let region = device.region else {
+            return code == "en" ? Locale(identifier: "en") : Locale(identifier: "\(code)@numbers=latn")
+        }
+        var parts = Locale.Components(locale: device)
+        parts.languageComponents = Locale.Language.Components(
+            languageCode: Locale.LanguageCode(code), script: nil, region: region)
+        parts.calendar = .gregorian
+        parts.numberingSystem = Locale.NumberingSystem("latn")
+        parts.hourCycle = device.hourCycle
+        parts.firstDayOfWeek = device.firstDayOfWeek
+        return Locale(components: parts)
     }
 
     /// "hi-IN", "gu_IN" and "hi" all mean Hindi or Gujarati; "en-GB" is English.
