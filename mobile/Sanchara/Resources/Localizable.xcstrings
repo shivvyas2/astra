@@ -14575,6 +14575,294 @@
           }
         }
       }
+    },
+    "Explore more": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વધુ ચાર્ટ જુઓ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "और चार्ट देखें"
+          }
+        }
+      }
+    },
+    "Divisional charts": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વર્ગ ચાર્ટ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वर्ग चार्ट"
+          }
+        }
+      }
+    },
+    "D2 to D60": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D2 થી D60"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D2 से D60"
+          }
+        }
+      }
+    },
+    "Needs your birth time": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારા જન્મનો સમય જોઈએ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके जन्म का समय चाहिए"
+          }
+        }
+      }
+    },
+    "Needs a connection the first time": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પહેલી વાર ઇન્ટરનેટ કનેક્શન જોઈએ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पहली बार इंटरनेट कनेक्शन चाहिए"
+          }
+        }
+      }
+    },
+    "This chart needs a connection the first time.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ ચાર્ટને પહેલી વાર ઇન્ટરનેટ કનેક્શન જોઈએ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस चार्ट को पहली बार इंटरनेट कनेक्शन चाहिए।"
+          }
+        }
+      }
+    },
+    "Tries to load it again": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તેને ફરી લોડ કરે છે"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसे फिर से लोड करता है"
+          }
+        }
+      }
+    },
+    "Each one cuts every sign into parts and is read for one part of life.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દરેક ચાર્ટ દરેક રાશિને ભાગોમાં વહેંચે છે અને જીવનના એક પાસા માટે વંચાય છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर चार्ट हर राशि को भागों में बाँटता है और जीवन के एक हिस्से के लिए पढ़ा जाता है।"
+          }
+        }
+      }
+    },
+    "What stands out in my birth chart?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારી જન્મ કુંડળીમાં શું ખાસ છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरी जन्म कुंडली में क्या खास है?"
+          }
+        }
+      }
+    },
+    "What does my chart from the Moon show?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્રથી ગણેલી મારી કુંડળી શું બતાવે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्रमा से गिनी मेरी कुंडली क्या दिखाती है?"
+          }
+        }
+      }
+    },
+    "What does my %@ %@ chart show?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારો %1$@ %2$@ ચાર્ટ શું બતાવે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरा %1$@ %2$@ चार्ट क्या दिखाता है?"
+          }
+        }
+      }
+    },
+    "What does my Ashtakavarga show?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારો અષ્ટકવર્ગ શું બતાવે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरा अष्टकवर्ग क्या दिखाता है?"
+          }
+        }
+      }
+    },
+    "What is my dasha timeline telling me?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારી દશાની સમયરેખા મને શું કહે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरी दशा की समयरेखा मुझे क्या बता रही है?"
+          }
+        }
+      }
+    },
+    "%@ moves from the %@ to the %@.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ ભાવમાંથી %3$@ ભાવમાં જાય છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ भाव से %3$@ भाव में जाता है।"
+          }
+        }
+      }
+    },
+    "No planet changes house.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કોઈ ગ્રહ ભાવ બદલતો નથી."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोई ग्रह भाव नहीं बदलता।"
+          }
+        }
+      }
+    },
+    "Ask Astrya about this chart": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ ચાર્ટ વિશે Astryaને પૂછો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस चार्ट के बारे में Astrya से पूछें"
+          }
+        }
+      }
+    },
+    "Previous chart, %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પાછલો ચાર્ટ, %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पिछला चार्ट, %@"
+          }
+        }
+      }
+    },
+    "Next chart, %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આગળનો ચાર્ટ, %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगला चार्ट, %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

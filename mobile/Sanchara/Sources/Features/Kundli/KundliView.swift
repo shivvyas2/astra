@@ -27,10 +27,8 @@ struct KundliView: View {
     @Binding var selection: ChartID
 
     @Environment(\.dismiss) private var dismiss
-    /// The house picked on the chart or in the table; it opens `openHouse`.
+    /// The house picked on the chart or in the table; it opens the house sheet.
     @State private var selectedHouse: KundliHouse?
-    /// The house sheet's subject, with the chart it was picked on.
-    @State private var openHouse: ChartHouse?
     @State private var share: SharePayload?
     @State private var isPreparingPDF = false
     @State private var errorMessage: String?
@@ -93,14 +91,9 @@ struct KundliView: View {
             .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         }
         .presentationBackground(Theme.bg)
-        .onChange(of: selectedHouse?.number) { _, _ in
-            // The chart is captured now, so the sheet keeps its meaning even
-            // if the switch's chart set arrives while it is open.
-            if let selectedHouse, let shown { openHouse = ChartHouse(house: selectedHouse, reading: shown) }
-        }
-        .sheet(item: $openHouse, onDismiss: { selectedHouse = nil }) { tapped in
-            HouseDetailSheet(house: tapped.house, onAsk: askFromHouse, reading: tapped.reading)
-        }
+        // The chart is captured when a house is picked, so the sheet keeps its
+        // meaning even if the switch's chart set arrives while it is open.
+        .houseSheet(selected: $selectedHouse, reading: shown, onAsk: askFromHouse)
         // Every tab stays mounted, so the tab's first load runs once at launch.
         // Try again when the page is shown, or a chart that needs the set is
         // picked, while this chart's set is missing.
@@ -161,13 +154,20 @@ struct KundliView: View {
             chart: chart, store: store, selection: $selection, selectedHouse: $selectedHouse,
             script: script, switchable: embedded, onAsk: askFromHouse
         )
-        // Explore more goes here: last in this column on iPhone.
+        // Last in this column on iPhone, one scroll from the chart.
+        if embedded && !wide { exploreMore }
+    }
+
+    /// Every other chart. Only as a tab: its rows open inside this stack, and
+    /// its dasha row and Ask buttons need the other tabs behind it.
+    private var exploreMore: some View {
+        ExploreMoreSection(chart: chart, store: store, script: script, onAddBirthTime: { showAddTime = true })
     }
 
     @ViewBuilder
     private var detailColumn: some View {
-        // Explore more goes here: first in this column on the wide layout, so
-        // the chart keeps its column.
+        // First in this column on the wide layout, so the chart keeps its column.
+        if embedded && wide { exploreMore }
         // Nothing while the chart on the switch is loading or out of reach.
         if let shown {
             ChartPlanetTable(reading: shown, script: script, onSelect: { selectedHouse = $0 })
@@ -525,12 +525,14 @@ struct HouseDetailSheet: View {
             : L10n.string("What does my \(ordinal) house (\(rashi)) say about \(domain)?")
     }
 
-    /// "1st", "2nd", "7th", "11th".
-    private var ordinal: String {
+    private var ordinal: String { Self.ordinal(house.number) }
+
+    /// "1st", "2nd", "7th", "11th", in the app's language.
+    static func ordinal(_ number: Int) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .ordinal
         formatter.locale = L10n.locale
-        return formatter.string(from: NSNumber(value: house.number)) ?? "\(house.number)"
+        return formatter.string(from: NSNumber(value: number)) ?? "\(number)"
     }
 
     var body: some View {

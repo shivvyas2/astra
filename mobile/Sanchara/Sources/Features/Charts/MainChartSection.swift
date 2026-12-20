@@ -16,7 +16,12 @@ enum MainChart {
 
     /// The options for this chart and set: the set can say the time is unknown too.
     static func options(chart: NatalChart, set: ChartSet?) -> [ChartID] {
-        options(timeKnown: chart.isTimeKnown && (set?.timeKnown ?? true))
+        options(timeKnown: timeKnown(chart: chart, set: set))
+    }
+
+    /// The birth time is known: the chart says so, and so does the set when there is one.
+    static func timeKnown(chart: NatalChart, set: ChartSet?) -> Bool {
+        chart.isTimeKnown && (set?.timeKnown ?? true)
     }
 
     /// The chart to draw, or nil when it needs the chart set and there is none.
@@ -24,18 +29,21 @@ enum MainChart {
         switch id {
         case .birth: chart
         case .moon: chart.chandraLagna()
+        case .sun: chart.suryaLagna()
         case .varga(let code): set?.varga(code)?.natal(from: chart)
+        case .chalit: set?.chalit?.natal(from: chart)
         default: nil
         }
     }
 
-    /// What each planet is marked with. The Moon chart carries the birth
-    /// chart's marks: dignity, retrograde and closeness to the Sun do not
-    /// change when houses are counted from the Moon.
+    /// What each planet is marked with. The Moon and Sun charts carry the
+    /// birth chart's marks: dignity, retrograde and closeness to the Sun do
+    /// not change when houses are counted from another planet.
     static func marks(for id: ChartID, chart: NatalChart, set: ChartSet?) -> [String: [ChartMark]] {
         switch id {
-        case .birth, .moon: ChartMarks.birth(chart)
+        case .birth, .moon, .sun: ChartMarks.birth(chart)
         case .varga(let code): set?.varga(code).map(ChartMarks.varga) ?? [:]
+        case .chalit: set?.chalit.map(ChartMarks.chalit) ?? [:]
         default: [:]
         }
     }
@@ -44,7 +52,12 @@ enum MainChart {
     /// describe it. Nil while it needs the chart set and there is none: then
     /// nothing is described, rather than the birth chart under another name.
     static func shown(_ selection: ChartID, chart: NatalChart, set: ChartSet?) -> ChartReading? {
-        let id = current(selection, options: options(chart: chart, set: set))
+        reading(current(selection, options: options(chart: chart, set: set)), chart: chart, set: set)
+    }
+
+    /// Any one diamond chart as it is drawn and described, whether or not the
+    /// switch offers it. Nil while it needs the chart set and there is none.
+    static func reading(_ id: ChartID, chart: NatalChart, set: ChartSet?) -> ChartReading? {
         guard let drawn = natal(for: id, chart: chart, set: set) else { return nil }
         var varga: VargaChart?
         if case .varga(let code) = id { varga = set?.varga(code) }
@@ -88,18 +101,58 @@ struct MainChartSection: View {
                 Text(timeKnown ? "Rashi chart" : "Chandra chart · houses from the Moon").eyebrow()
             }
 
-            if reading == nil, store.state == .offline {
+            ChartPanel(
+                id: current, reading: reading, state: store.state, timeKnown: timeKnown,
+                script: script, selectedHouse: $selectedHouse, onAsk: onAsk,
+                showsAbout: showsSwitch,
+                // The birth chart draws itself the first time it is seen, and
+                // so does the Moon chart when it is the only one.
+                drawsItself: current == .birth || !timeKnown
+            )
+
+            if switchable, let onAsk, reading != nil, let question = ChartQuestion.text(for: current) {
+                ViewMoreRow(title: L10n.string("Ask Astrya about this chart")) { onAsk(question) }
+                    .accessibilityHint(L10n.string("Opens Ask with this question ready to send"))
+            }
+        }
+        .onChange(of: options) { _, offered in
+            if !offered.contains(selection) { selection = MainChart.current(selection, options: offered) }
+        }
+    }
+}
+
+/// One diamond chart and what goes with it: the zoomable chart, what it is
+/// for, how its houses are counted, how far the birth time may be off, and
+/// the key. The Charts tab's switch and the chart screen both draw this, so a
+/// chart reads the same wherever it is opened.
+struct ChartPanel: View {
+    let id: ChartID
+    /// Nil while the chart needs the chart set and there is none.
+    let reading: ChartReading?
+    let state: ChartSetStore.State
+    let timeKnown: Bool
+    let script: NameScript
+    @Binding var selectedHouse: KundliHouse?
+    /// Carries a house's question to Ask, from the full-screen chart's own sheet.
+    var onAsk: ((String) -> Void)? = nil
+    var showsAbout = true
+    /// The chart draws itself the first time it is seen.
+    var drawsItself = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if reading == nil, state == .offline {
                 // A notice is its own card.
-                chartArea(reading)
+                chartArea
             } else {
-                chartArea(reading)
+                chartArea
                     .padding(14)
                     .brutCard()
-                    .id(Self.anchor)
+                    .id(MainChartSection.anchor)
             }
 
-            if showsSwitch {
-                Text(ChartCatalogue.entry(current).about)
+            if showsAbout {
+                Text(ChartCatalogue.entry(id).about)
                     .font(.brutBody(13))
                     .foregroundStyle(Theme.fg)
                     .fixedSize(horizontal: false, vertical: true)
@@ -130,14 +183,11 @@ struct MainChartSection: View {
                 )
             }
         }
-        .onChange(of: options) { _, offered in
-            if !offered.contains(selection) { selection = MainChart.current(selection, options: offered) }
-        }
     }
 
     /// How the houses are counted, for the two charts read from the birth chart.
     private var legend: LocalizedStringKey? {
-        switch current {
+        switch id {
         case .birth:
             "Houses sit in fixed places. The top diamond is always the first. The numeral in each is its rashi, counted from Mesha. Tap a house to see what it holds."
         case .moon:
@@ -148,16 +198,14 @@ struct MainChartSection: View {
     }
 
     @ViewBuilder
-    private func chartArea(_ reading: ChartReading?) -> some View {
-        let title = ChartCatalogue.entry(current).title
+    private var chartArea: some View {
+        let title = ChartCatalogue.entry(id).title
         if let reading {
             // Degrees in full screen only where they are positions in this
             // chart: not a divisional chart's (they are birth degrees), and not
             // without a birth time (the Moon's is a noon guess).
             let degrees = timeKnown && reading.varga == nil
-            if current == .birth || !timeKnown {
-                // The birth chart draws itself the first time it is seen, and
-                // so does the Moon chart when it is the only one.
+            if drawsItself {
                 ZoomableChart(title: title) { fullScreen in
                     if fullScreen {
                         FullScreenHouses(reading: reading, script: script, onAsk: onAsk, showsDegrees: degrees)
@@ -174,8 +222,13 @@ struct MainChartSection: View {
                     }
                 }
             }
-        } else if store.state == .offline {
-            BrutNotice(text: L10n.string("Navamsa needs a connection the first time."), tone: .info)
+        } else if state == .offline {
+            BrutNotice(
+                text: id == .varga("D9")
+                    ? L10n.string("Navamsa needs a connection the first time.")
+                    : L10n.string("This chart needs a connection the first time."),
+                tone: .info
+            )
         } else {
             ProgressView()
                 .tint(Theme.muted)
@@ -183,6 +236,33 @@ struct MainChartSection: View {
                 .aspectRatio(1, contentMode: .fit)
                 .accessibilityLabel(L10n.string("Loading your chart"))
         }
+    }
+}
+
+/// Opens the house sheet for a house picked on `reading`'s chart. The chart
+/// is captured when the house is picked, so the sheet keeps its meaning even
+/// if the chart behind it changes while it is open.
+struct HouseSheetHost: ViewModifier {
+    @Binding var selected: KundliHouse?
+    let reading: ChartReading?
+    let onAsk: ((String) -> Void)?
+
+    @State private var open: ChartHouse?
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: selected?.number) { _, _ in
+                if let selected, let reading { open = ChartHouse(house: selected, reading: reading) }
+            }
+            .sheet(item: $open, onDismiss: { selected = nil }) { tapped in
+                HouseDetailSheet(house: tapped.house, onAsk: onAsk, reading: tapped.reading)
+            }
+    }
+}
+
+extension View {
+    func houseSheet(selected: Binding<KundliHouse?>, reading: ChartReading?, onAsk: ((String) -> Void)?) -> some View {
+        modifier(HouseSheetHost(selected: selected, reading: reading, onAsk: onAsk))
     }
 }
 
@@ -195,18 +275,12 @@ private struct FullScreenHouses: View {
     let showsDegrees: Bool
 
     @State private var selected: KundliHouse?
-    @State private var open: ChartHouse?
     /// Closes the full-screen chart itself.
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         KundliChartView(chart: reading.chart, selected: $selected, script: script, marks: reading.marks, showsDegrees: showsDegrees)
-            .onChange(of: selected?.number) { _, _ in
-                if let selected { open = ChartHouse(house: selected, reading: reading) }
-            }
-            .sheet(item: $open, onDismiss: { selected = nil }) { tapped in
-                HouseDetailSheet(house: tapped.house, onAsk: ask, reading: tapped.reading)
-            }
+            .houseSheet(selected: $selected, reading: reading, onAsk: ask)
     }
 
     /// Ask is behind the full-screen chart: close it, then go.
