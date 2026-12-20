@@ -160,7 +160,7 @@ struct ChatView: View {
                                 .foregroundStyle(Theme.fg)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
-                            Text(conversation.createdAt.formatted(.relative(presentation: .named).locale(L10n.locale)))
+                            Text(conversation.createdAt.formatted(L10n.relativeStyle(presentation: .named)))
                                 .font(.brutBody(12))
                                 .foregroundStyle(Theme.muted)
                         }

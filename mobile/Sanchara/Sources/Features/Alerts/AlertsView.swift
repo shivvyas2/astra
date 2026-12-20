@@ -14,7 +14,7 @@ struct AlertDetailView: View {
                     VStack(alignment: .leading, spacing: 18) {
                         HStack(spacing: 10) {
                             BrutTag(text: severityLabel(alert.severity), fill: severityColor(alert.severity), textColor: Theme.ink)
-                            Text(alert.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(L10n.locale)))
+                            Text(alert.createdAt.formatted(L10n.dateStyle(date: .abbreviated, time: .shortened)))
                                 .font(.brutMono(11))
                                 .foregroundStyle(Theme.muted)
                         }

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 /// The language the app's own words are shown in: English, Hindi or Gujarati.
 ///
@@ -34,22 +35,74 @@ final class AppLanguage {
     /// The phone's own locale (Settings › General › Language & Region), whose
     /// region decides how dates are written. Settable so tests can stand in
     /// for a phone set to another region.
-    var device: Locale = .autoupdatingCurrent
+    var device: Locale = .autoupdatingCurrent {
+        didSet { forget() }
+    }
+
+    /// Counts region changes. `locale` reads it, so a change of region
+    /// redraws every view that wrote a date, the same way a change of
+    /// language does through `code`.
+    private var regionChanges = 0
 
     /// What dates, numbers and catalog lookups use: the app's language with
     /// the phone's region. Hindi and Gujarati keep Western digits, so degrees,
     /// times and figures read the same as they do in the readings.
-    var locale: Locale { Self.locale(for: code, device: device) }
+    ///
+    /// Built once and kept, because every string lookup reads it. Kept behind
+    /// a lock rather than on the main actor: the widget's timelines and the
+    /// intents read it off the main thread.
+    var locale: Locale {
+        let code = code
+        let device = device
+        _ = regionChanges
+        return kept.withLock { kept in
+            if let kept, kept.code == code { return kept.locale }
+            let made = builder(code, device)
+            kept = (code, made)
+            return made
+        }
+    }
+
+    /// Makes the locale from a language and the phone's locale. Replaceable
+    /// so tests can count how often it runs.
+    @ObservationIgnored var builder: (String, Locale) -> Locale = { AppLanguage.locale(for: $0, device: $1) }
+
+    @ObservationIgnored private let kept = OSAllocatedUnfairLock<(code: String, locale: Locale)?>(initialState: nil)
 
     init() {
         code = Self.stored()
+        NotificationCenter.default.addObserver(
+            forName: NSLocale.currentLocaleDidChangeNotification, object: nil, queue: nil
+        ) { [weak self] _ in
+            self?.regionDidChange()
+        }
     }
 
     /// Reads the choice again. The widget calls this before each timeline:
-    /// its process can outlive a change made in the app.
+    /// its process can outlive a change made in the app, of language or of
+    /// the phone's region.
     func reload() {
+        forget()
         let current = Self.stored()
         if current != code { code = current }
+    }
+
+    private func forget() {
+        kept.withLock { $0 = nil }
+    }
+
+    /// iOS does not restart the app when the region changes: drop the kept
+    /// locale, redraw, and have the widgets write their dates again.
+    private func regionDidChange() {
+        forget()
+        if Thread.isMainThread {
+            regionChanges += 1
+        } else {
+            DispatchQueue.main.async { self.regionChanges += 1 }
+        }
+        if !Bundle.main.bundlePath.hasSuffix(".appex") {
+            WidgetRefresh.reloadAll()
+        }
     }
 
     /// The app's own choice, else the one it mirrored for the widget, else
@@ -141,4 +194,37 @@ enum L10n {
     /// For formatters built by hand (`DateFormatter`, `.formatted(...)`), so
     /// month and weekday names follow the app rather than the device.
     static var locale: Locale { AppLanguage.shared.locale }
+
+    /// "18 December 2026" or "December 18, 2026", by the phone's region.
+    /// A template rather than `.long`, which adds an era ("AD") where the
+    /// phone's own calendar is not the Gregorian one.
+    static func longDate(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate("dMMMMy")
+        return formatter.string(from: date)
+    }
+
+    /// A date style in the app's locale and on its Gregorian calendar.
+    /// `.locale(_:)` alone would keep the phone's calendar, which shows
+    /// Buddhist years on a phone set to Thailand.
+    static func dateStyle(date: Date.FormatStyle.DateStyle, time: Date.FormatStyle.TimeStyle) -> Date.FormatStyle {
+        let locale = locale
+        return Date.FormatStyle(date: date, time: time, locale: locale, calendar: locale.calendar)
+    }
+
+    /// `style` with the app's locale and Gregorian calendar.
+    static func dateStyle(_ style: Date.FormatStyle) -> Date.FormatStyle {
+        let locale = locale
+        var style = style
+        style.locale = locale
+        style.calendar = locale.calendar
+        return style
+    }
+
+    /// "yesterday", "2 hours ago", in the app's locale and calendar.
+    static func relativeStyle(presentation: Date.RelativeFormatStyle.Presentation) -> Date.RelativeFormatStyle {
+        let locale = locale
+        return Date.RelativeFormatStyle(presentation: presentation, locale: locale, calendar: locale.calendar)
+    }
 }

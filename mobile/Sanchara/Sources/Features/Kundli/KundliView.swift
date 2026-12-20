@@ -369,11 +369,7 @@ struct KundliView: View {
         parser.locale = Locale(identifier: "en_US_POSIX")
         parser.dateFormat = "yyyy-MM-dd"
         guard let day = parser.date(from: details.birthDate) else { return details.birthDate }
-        let pretty = DateFormatter()
-        pretty.locale = L10n.locale
-        pretty.dateStyle = .long
-        pretty.timeStyle = .none
-        return pretty.string(from: day)
+        return L10n.longDate(day)
     }
 
     /// A dasha lord, which the API names in English, in the chosen script.

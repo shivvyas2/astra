@@ -26,6 +26,9 @@ struct RootView: View {
         // Every `Text("…")` below looks its words up in this locale, so the
         // Profile language chip switches the app without a relaunch.
         .environment(\.locale, language.locale)
+        // Date pickers read the calendar too: Gregorian, like every date the
+        // app writes, even on a phone set to another calendar.
+        .modifier(GregorianCalendar())
         .task { await auth.start() }
         .onOpenURL { url in
             // Two kinds of URL arrive here: Supabase's auth callback, and our
@@ -37,6 +40,21 @@ struct RootView: View {
                 Task { await auth.handle(url: url) }
             }
         }
+    }
+}
+
+/// Puts the Gregorian calendar into the environment, keeping the locale,
+/// time zone and week the environment's calendar already had.
+private struct GregorianCalendar: ViewModifier {
+    @Environment(\.calendar) private var calendar
+
+    func body(content: Content) -> some View {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.locale = calendar.locale
+        gregorian.timeZone = calendar.timeZone
+        gregorian.firstWeekday = calendar.firstWeekday
+        gregorian.minimumDaysInFirstWeek = calendar.minimumDaysInFirstWeek
+        return content.environment(\.calendar, gregorian)
     }
 }
 

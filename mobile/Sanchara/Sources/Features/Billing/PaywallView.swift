@@ -224,7 +224,7 @@ struct PaywallView: View {
         VStack(alignment: .leading, spacing: 0) {
             DataRow(label: L10n.string("Plan"), value: store.current?.productID == PlusProducts.monthly ? L10n.string("Monthly") : L10n.string("Yearly"), valueSize: 22)
             if let date = store.current?.expirationDate {
-                DataRow(label: L10n.string("Renews or ends"), value: date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(L10n.locale)), valueSize: 22)
+                DataRow(label: L10n.string("Renews or ends"), value: date.formatted(L10n.dateStyle(date: .abbreviated, time: .omitted)), valueSize: 22)
             }
             SancharaPrimaryButton(title: L10n.string("Manage subscription"), kind: .secondary) { showManage = true }
                 .padding(.top, 16)

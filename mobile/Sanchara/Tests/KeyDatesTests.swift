@@ -28,6 +28,9 @@ final class KeyDatesTests: XCTestCase {
         let groups = KeyDates.byMonth([e("c", "2027-01-11"), e("a", "2026-10-31"), e("b", "2026-10-02")])
         XCTAssertEqual(groups.map(\.month), ["2026-10", "2027-01"])
         XCTAssertEqual(groups[0].events.map(\.id), ["b", "a"])
+        let device = AppLanguage.shared.device
+        defer { AppLanguage.shared.device = device }
+        AppLanguage.shared.device = Locale(identifier: "en_US")
         XCTAssertEqual(KeyDates.monthTitle("2026-10"), "October 2026")
         XCTAssertEqual(KeyDates.dayNumber("2026-10-02"), "02")
     }

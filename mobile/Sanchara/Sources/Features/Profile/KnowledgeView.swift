@@ -232,7 +232,7 @@ struct KnowledgeView: View {
         parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let date = parser.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
         guard let date else { return "" }
-        return date.formatted(.dateTime.day().month(.abbreviated).year().locale(L10n.locale))
+        return date.formatted(L10n.dateStyle(.dateTime.day().month(.abbreviated).year()))
     }
 
     private var forgetAllButton: some View {

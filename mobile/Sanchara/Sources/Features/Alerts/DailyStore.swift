@@ -42,11 +42,7 @@ struct DailyReadingDay: Identifiable {
         if calendar.isDateInToday(day) { return L10n.string("Today") }
         if calendar.isDateInYesterday(day) { return L10n.string("Yesterday") }
 
-        let pretty = DateFormatter()
-        pretty.locale = L10n.locale
-        pretty.dateStyle = .long
-        pretty.timeStyle = .none
-        return pretty.string(from: day)
+        return L10n.longDate(day)
     }
 }
 

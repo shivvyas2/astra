@@ -503,11 +503,7 @@ struct ProfileView: View {
         guard let date = parser.date(from: details.birthDate) else {
             return L10n.string("\(details.birthDate) at \(details.birthTimeShort)")
         }
-        let pretty = DateFormatter()
-        pretty.locale = L10n.locale
-        pretty.dateStyle = .long
-        pretty.timeStyle = .none
-        return L10n.string("\(pretty.string(from: date)) at \(details.birthTimeShort)")
+        return L10n.string("\(L10n.longDate(date)) at \(details.birthTimeShort)")
     }
 
     /// Sends the new photo with the birth details already on file, because the
