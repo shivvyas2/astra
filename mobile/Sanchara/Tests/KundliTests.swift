@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Sanchara
 
@@ -81,6 +82,73 @@ final class KundliTests: XCTestCase {
         XCTAssertEqual(planet("Sun", degree: 14.5).degreeText, "14°30'")
         XCTAssertEqual(planet("Sun", degree: 0.0).degreeText, "0°00'")
         XCTAssertEqual(planet("Sun", degree: 29.983).degreeText, "29°58'")
+    }
+
+    // MARK: - Degrees, marks and a second layer in a house
+
+    private func labels(
+        house number: Int, _ count: Int, type: DynamicTypeSize = .large, degrees: Bool = true,
+        overlay: [ChartPlanet] = [], marks: [String: [ChartMark]] = [:]
+    ) -> KundliLabels {
+        let planets = ChartPlanet.order.prefix(count).map { planet($0, house: number) }
+        return KundliLabels(
+            KundliHouse(number: number, rashi: .mesha, planets: planets),
+            script: .english, side: 320, glyphSize: 15, typeSize: type,
+            marks: marks, showsDegrees: degrees, overlay: overlay
+        )
+    }
+
+    func testACrowdedHouseAtAnAccessibilitySizeDropsDegreesButKeepsMarks() {
+        let crowded = labels(house: 1, 6, type: .accessibility3, marks: ["Saturn": [.retrograde, .exalted]])
+        XCTAssertFalse(crowded.full)
+        XCTAssertEqual(crowded.rows.map(\.count), [2, 2, 2])
+        XCTAssertNil(crowded.degree(planet("Sun")))
+        XCTAssertEqual(crowded.superscript(planet("Saturn")), "↑R")
+    }
+
+    func testDegreesShowOnlyInTheOnePerRowLayoutAndOnlyWhenAsked() {
+        XCTAssertEqual(labels(house: 1, 2).degree(planet("Sun", degree: 14.5)), "14°30'")
+        XCTAssertNil(labels(house: 1, 2, degrees: false).degree(planet("Sun")))
+        XCTAssertNil(labels(house: 2, 3).degree(planet("Sun")))
+    }
+
+    func testOverlayPlanetsSitOnTheirOwnRowsUnderTheHouseOwn() {
+        let transit = [planet("Jupiter", house: 1), planet("Saturn", house: 1)]
+        let both = labels(house: 1, 1, overlay: transit)
+        XCTAssertEqual(both.rows.map { $0.map(\.name) }, [["Sun"]])
+        XCTAssertEqual(both.overlayRows.flatMap { $0 }.map(\.name), ["Jupiter", "Saturn"])
+        let onlyTransit = labels(house: 1, 0, overlay: transit)
+        XCTAssertTrue(onlyTransit.rows.isEmpty)
+        XCTAssertFalse(onlyTransit.overlayRows.isEmpty)
+        XCTAssertTrue(labels(house: 1, 2).overlayRows.isEmpty)
+    }
+
+    func testAnEmptyOverlayLeavesTheLayoutAsItWas() {
+        for type in [DynamicTypeSize.large, .accessibility2] {
+            for number in 1...12 {
+                for count in 0...6 {
+                    let before = KundliLabels(
+                        KundliHouse(number: number, rashi: .mesha, planets: ChartPlanet.order.prefix(count).map { planet($0, house: number) }),
+                        script: .english, side: 320, glyphSize: 15, typeSize: type
+                    )
+                    let after = labels(house: number, count, type: type, degrees: false)
+                    XCTAssertEqual(before.full, after.full)
+                    XCTAssertEqual(before.size, after.size)
+                    XCTAssertEqual(before.offset, after.offset)
+                    XCTAssertEqual(before.rows, after.rows)
+                }
+            }
+        }
+    }
+
+    func testVoiceOverSaysAPlanetsMarksInWords() {
+        let house = chart(planets: [planet("Sun", house: 1), planet("Saturn", house: 1, retrograde: true)]).houses[0]
+        XCTAssertEqual(KundliChartView.spoken(house, marks: [:], overlay: []), house.accessibilityLabel)
+        let spoken = KundliChartView.spoken(house, marks: ["Sun": [.exalted, .combust], "Saturn": [.retrograde]], overlay: [planet("Moon", house: 1)])
+        XCTAssertTrue(spoken.contains("Exalted"))
+        XCTAssertTrue(spoken.contains("Too close to the Sun"))
+        XCTAssertEqual(spoken.lowercased().components(separatedBy: "retrograde").count - 1, 1, "retrograde is said once")
+        XCTAssertTrue(spoken.contains("Moon"))
     }
 
     func testEveryGrahaHasItsOwnGlyph() {

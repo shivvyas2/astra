@@ -52,4 +52,90 @@ final class KundliSnapshotTests: XCTestCase {
         try png.write(to: url)
         print("KUNDLI_SNAPSHOT_PATH=\(url.path)")
     }
+
+    // MARK: - Pictures to look at
+
+    /// An invented chart with a crowded house (11) and empty ones (2, 6, 7, 8, 10).
+    static let shotChart = NatalChart(
+        tradition: "vedic",
+        ascendant: .init(sign: "Leo", degree: 9.2),
+        planets: [
+            ChartPlanet(name: "Sun", sign: "Aries", degree: 12.4, house: 9, retrograde: false, nakshatra: "Ashwini"),
+            ChartPlanet(name: "Moon", sign: "Scorpio", degree: 4.8, house: 4, retrograde: false, nakshatra: "Anuradha"),
+            ChartPlanet(name: "Mercury", sign: "Gemini", degree: 21.0, house: 11, retrograde: false, nakshatra: "Punarvasu"),
+            ChartPlanet(name: "Venus", sign: "Gemini", degree: 6.3, house: 11, retrograde: false, nakshatra: "Mrigashira"),
+            ChartPlanet(name: "Mars", sign: "Gemini", degree: 15.7, house: 11, retrograde: false, nakshatra: "Ardra"),
+            ChartPlanet(name: "Jupiter", sign: "Leo", degree: 27.5, house: 1, retrograde: false, nakshatra: "Uttara Phalguni"),
+            ChartPlanet(name: "Saturn", sign: "Libra", degree: 18.9, house: 3, retrograde: true, nakshatra: "Swati"),
+            ChartPlanet(name: "Rahu", sign: "Gemini", degree: 2.2, house: 11, retrograde: false, nakshatra: "Mrigashira"),
+            ChartPlanet(name: "Ketu", sign: "Sagittarius", degree: 2.2, house: 5, retrograde: false, nakshatra: "Mula"),
+        ],
+        moonSign: "Scorpio",
+        sunSign: "Aries",
+        ayanamsa: 24.2,
+        dasha: nil,
+        derived: nil
+    )
+
+    /// Writes a PNG of `view` into the folder named by `CHART_SHOTS_DIR`, and
+    /// does nothing when it is not set, so the suite never writes there.
+    @MainActor
+    static func shoot<V: View>(_ name: String, _ view: V) throws {
+        guard let dir = ProcessInfo.processInfo.environment["CHART_SHOTS_DIR"], !dir.isEmpty else { return }
+        let renderer = ImageRenderer(content: view.frame(width: 360).background(Theme.bg))
+        renderer.scale = 3
+        let png = try XCTUnwrap(renderer.uiImage?.pngData())
+        try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
+    }
+
+    static let shotMarks: [String: [ChartMark]] = [
+        "Sun": [.exalted],
+        "Moon": [.debilitated],
+        "Saturn": [.exalted, .retrograde],
+        "Mars": [.moved],
+        "Venus": [.vargottama],
+        "Mercury": [.own, .combust],
+    ]
+
+    /// The planets on an invented day, laid over the birth chart.
+    static let shotOverlay: [ChartPlanet] = [
+        ("Sun", 5), ("Moon", 2), ("Mercury", 5), ("Venus", 6), ("Mars", 7),
+        ("Jupiter", 11), ("Saturn", 8), ("Rahu", 8), ("Ketu", 2),
+    ].map { name, house in
+        ChartPlanet(name: name, sign: "Aries", degree: 10, house: house, retrograde: name == "Jupiter" || name == "Rahu", nakshatra: nil)
+    }
+
+    @MainActor
+    func testRendersMarksDegreesAndASecondLayer() throws {
+        let view = KundliChartView(
+            chart: Self.shotChart, selected: .constant(nil),
+            marks: Self.shotMarks, showsDegrees: true, overlay: Self.shotOverlay
+        )
+        .frame(width: 340, height: 340)
+        .background(Theme.bg)
+        let renderer = ImageRenderer(content: view)
+        renderer.scale = 3
+        let png = try XCTUnwrap(renderer.uiImage?.pngData())
+        XCTAssertGreaterThan(png.count, 2_000, "the chart rendered but appears blank")
+    }
+
+    @MainActor
+    func testWritesPicturesWhenAsked() throws {
+        let chart = Self.shotChart
+        try Self.shoot("plain.png", KundliChartView(chart: chart, selected: .constant(nil)).padding(10))
+        try Self.shoot("marks.png", VStack(spacing: 12) {
+            KundliChartView(chart: chart, selected: .constant(nil), marks: Self.shotMarks)
+            ChartKey(
+                planets: chart.planets.map(\.name), hasRetrograde: true, script: .english,
+                marks: Self.shotMarks.values.flatMap { $0 }, open: true
+            )
+        }.padding(10))
+        try Self.shoot("overlay.png", VStack(spacing: 12) {
+            KundliChartView(chart: chart, selected: .constant(nil), marks: Self.shotMarks, showsDegrees: true, overlay: Self.shotOverlay)
+            ChartKey(
+                planets: chart.planets.map(\.name), hasRetrograde: true, script: .english,
+                marks: Self.shotMarks.values.flatMap { $0 }, hasOverlay: true, open: true
+            )
+        }.padding(10))
+    }
 }

@@ -14213,6 +14213,166 @@
           }
         }
       }
+    },
+    "Retrograde": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વક્રી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वक्री"
+          }
+        }
+      }
+    },
+    "Exalted": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ઉચ્ચ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उच्च"
+          }
+        }
+      }
+    },
+    "Debilitated": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નીચ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नीच"
+          }
+        }
+      }
+    },
+    "In its own sign": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પોતાની રાશિમાં"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपनी राशि में"
+          }
+        }
+      }
+    },
+    "Same sign as the birth chart": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "જન્મ કુંડળી જેવી જ રાશિ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जन्म कुंडली वाली ही राशि"
+          }
+        }
+      }
+    },
+    "Too close to the Sun": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્યની બહુ નજીક"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य के बहुत पास"
+          }
+        }
+      }
+    },
+    "Changes house": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ભાવ બદલે છે"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाव बदलता है"
+          }
+        }
+      }
+    },
+    "Marks:": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચિહ્નો:"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चिह्न:"
+          }
+        }
+      }
+    },
+    "Violet, lighter: where the planets are on the chosen day": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "જાંબલી, આછા અક્ષર: પસંદ કરેલા દિવસે ગ્રહો ક્યાં છે"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बैंगनी, हल्के अक्षर: चुने हुए दिन ग्रह कहाँ हैं"
+          }
+        }
+      }
+    },
+    "On the chosen day: %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પસંદ કરેલા દિવસે: %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चुने हुए दिन: %@"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

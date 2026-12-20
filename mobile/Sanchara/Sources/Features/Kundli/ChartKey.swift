@@ -10,6 +10,10 @@ struct ChartKey: View {
     /// The Moon's sign is drawn as house 1.
     var fromMoon = false
     let script: NameScript
+    /// The marks on the chart being shown; only those drawn on it are listed.
+    var marks: [ChartMark] = []
+    /// The chart carries a second layer, the planets on a chosen day.
+    var hasOverlay = false
     @State var open = false
 
     var body: some View {
@@ -46,12 +50,21 @@ struct ChartKey: View {
                         note("Planets:")
                         grid(planets.map { (label($0), ChartPlanet.name(english: $0, in: script), script == .english ? nil : $0) })
                         if hasRetrograde { note("A small R means retrograde.") }
+                        let shown = ChartMark.keyOrder.filter(marks.contains)
+                        if !shown.isEmpty {
+                            note("Marks:")
+                            grid(shown.map { ($0.drawnSymbol ?? sample, $0.meaning, nil) }, underlined: sample)
+                        }
+                        if hasOverlay { note("Violet, lighter: where the planets are on the chosen day") }
                     }
                 }
                 .padding(.bottom, 10)
             }
         }
     }
+
+    /// The label vargottama's row shows with the rule under it.
+    private var sample: String { label(planets.first ?? "Sun") }
 
     private func label(_ name: String) -> String {
         ChartPlanet(name: name, sign: "", degree: 0, house: 0, retrograde: false, nakshatra: nil).chartLabel(in: script)
@@ -64,13 +77,21 @@ struct ChartKey: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func grid(_ rows: [(String, String, String?)]) -> some View {
+    private func grid(_ rows: [(String, String, String?)], underlined: String? = nil) -> some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12, alignment: .leading)], alignment: .leading, spacing: 6) {
             ForEach(rows, id: \.0) { short, name, english in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(short)
                         .font(.scaled(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.accent)
+                        .overlay(alignment: .bottom) {
+                            if short == underlined {
+                                Rectangle()
+                                    .fill(Theme.accent)
+                                    .frame(height: 1)
+                                    .offset(y: 1)
+                            }
+                        }
                         .frame(minWidth: 22, alignment: .leading)
                     Text(name)
                         .font(.brutBody(14))
