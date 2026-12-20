@@ -28,3 +28,15 @@ struct ProfilePromptCard: View {
         .accessibilityElement(children: .contain)
     }
 }
+
+/// Opens the photo picker once when You was opened to add a photo, and never
+/// again however often the screen reappears.
+struct PhotoPickerOnOpen: Equatable {
+    private(set) var opened = false
+
+    mutating func shouldOpen(requested: Bool) -> Bool {
+        guard requested, !opened else { return false }
+        opened = true
+        return true
+    }
+}

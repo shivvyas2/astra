@@ -41,6 +41,22 @@ final class ProfilePromptTests: XCTestCase {
         XCTAssertTrue(ProfileCompleteness(details: nil).isComplete)
     }
 
+    func testPhotoPickerOpensOnceWhenAsked() {
+        var gate = PhotoPickerOnOpen()
+        XCTAssertTrue(gate.shouldOpen(requested: true))
+    }
+
+    func testPhotoPickerStaysClosedWhenNotAsked() {
+        var gate = PhotoPickerOnOpen()
+        XCTAssertFalse(gate.shouldOpen(requested: false))
+    }
+
+    func testPhotoPickerDoesNotOpenASecondTime() {
+        var gate = PhotoPickerOnOpen()
+        XCTAssertTrue(gate.shouldOpen(requested: true))
+        XCTAssertFalse(gate.shouldOpen(requested: true))
+    }
+
     func testRecordDismissalCountsAndStamps() {
         let defaults = UserDefaults(suiteName: "ProfilePromptTests")!
         defaults.removePersistentDomain(forName: "ProfilePromptTests")

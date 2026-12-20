@@ -28,6 +28,7 @@ struct ProfileView: View {
     @State private var languageError: String?
     @State private var photoItem: PhotosPickerItem?
     @State private var showPhotoPicker = false
+    @State private var photoPickerOnOpen = PhotoPickerOnOpen()
     @State private var isUploadingPhoto = false
     @State private var isDeleting = false
     @State private var errorMessage: String?
@@ -132,8 +133,13 @@ struct ProfileView: View {
             }
         }
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images, photoLibrary: .shared())
-        .onAppear {
-            if startWithPhotoPicker { showPhotoPicker = true }
+        .task {
+            // Wait for the sheet to finish presenting: a picker asked for
+            // during the transition is silently dropped. The sleep throws if
+            // the sheet closes first, so nothing opens over nothing.
+            guard startWithPhotoPicker else { return }
+            do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            if photoPickerOnOpen.shouldOpen(requested: startWithPhotoPicker) { showPhotoPicker = true }
         }
         .onChange(of: photoItem) { _, item in
             guard item != nil else { return }
