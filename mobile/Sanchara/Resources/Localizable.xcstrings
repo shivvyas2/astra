@@ -11259,22 +11259,6 @@
         }
       }
     },
-    "Your birth chart: where every planet sat when you were born.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "તમારી કુંડળી: તમારા જન્મ વખતે દરેક ગ્રહ ક્યાં હતો."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपकी कुंडली: आपके जन्म के समय हर ग्रह कहाँ था।"
-          }
-        }
-      }
-    },
     "Your birth date, time and place, and the chart worked out from them.": {
       "localizations": {
         "gu": {
@@ -13442,6 +13426,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "प्रोफ़ाइल अधूरी है"
+          }
+        }
+      }
+    },
+    "Charts": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કુંડળી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुंडली"
+          }
+        }
+      }
+    },
+    "Your birth chart, and every chart read from it.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી કુંડળી, અને તેના પરથી વંચાતો દરેક ચાર્ટ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी कुंडली, और उससे पढ़ा गया हर चार्ट।"
           }
         }
       }

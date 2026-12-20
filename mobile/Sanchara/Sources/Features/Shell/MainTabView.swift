@@ -6,25 +6,25 @@ import SwiftUI
 /// off a clock icon, a bell, and a menu behind the user's avatar. People did
 /// not find the kundli (it was reachable only from Siri and the widget) or the
 /// timeline, and asked what the bell was for. A tab bar answers that with
-/// words: Today, Ask, Kundli, Life, You. Each screen then opens with one line
+/// words: Ask, Today, Charts, Life, You. Each screen then opens with one line
 /// saying what it is, so nothing has to be explained in person.
 struct MainTabView: View {
     let profile: ProfileStore
 
     enum Tab: String, CaseIterable, Identifiable {
-        case today, ask, kundli, life, you
+        case ask, today, kundli, life, you
 
         var id: String { rawValue }
 
         /// The four places in the bar. You is not one of them: it opens as a
         /// sheet from the photo beside Ask's history and new-reading buttons.
-        static let bar: [Tab] = [.today, .ask, .kundli, .life]
+        static let bar: [Tab] = [.ask, .today, .kundli, .life]
 
         var title: String {
             switch self {
             case .today: L10n.string("Today")
             case .ask: L10n.string("Ask")
-            case .kundli: L10n.string("Kundli")
+            case .kundli: L10n.string("Charts")
             case .life: L10n.string("Life")
             case .you: L10n.string("You")
             }
@@ -57,7 +57,7 @@ struct MainTabView: View {
             switch self {
             case .today: L10n.string("Your morning and night readings, and alerts when a dosha or hard transit starts.")
             case .ask: L10n.string("Ask anything. Every answer is read from your real birth chart.")
-            case .kundli: L10n.string("Your birth chart: where every planet sat when you were born.")
+            case .kundli: L10n.string("Your birth chart, and every chart read from it.")
             case .life: L10n.string("Your life in dasha periods. Pin what happened and the readings sharpen.")
             case .you: L10n.string("Tap your photo at the top of Ask: birth details, photo, and your account.")
             }
