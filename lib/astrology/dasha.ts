@@ -66,6 +66,31 @@ function mahadashaSpans(moonSiderealLongitude: number, birthUt: DateTime): Span[
   return spans;
 }
 
+type Part = { lord: string; start: DateTime; end: DateTime };
+
+/**
+ * The nine pratyantars inside one antardasha, from the antardasha's own lord.
+ * Each runs `subYears × partYears / 120` of the *full* antardasha, so they are
+ * cut from its unclipped start; anything that ended before `birth` is dropped
+ * and the part straddling birth is clipped to it.
+ */
+function pratyantarSpans(lord: string, start: DateTime, end: DateTime, birth: DateTime): Part[] {
+  const lordIndex = ORDER.findIndex((o) => o.lord === lord);
+  const subYears = (end.toMillis() - start.toMillis()) / 86_400_000 / 365.25;
+  const out: Part[] = [];
+  let cursor = start;
+  for (let i = 0; i < 9; i++) {
+    const part = ORDER[(lordIndex + i) % 9];
+    const partStart = cursor;
+    // The last part closes on the sub-period's end exactly, avoiding drift.
+    const partEnd = i === 8 ? end : addYears(partStart, (subYears * part.years) / TOTAL);
+    cursor = partEnd;
+    if (partEnd <= birth) continue;
+    out.push({ lord: part.lord, start: partStart < birth ? birth : partStart, end: partEnd });
+  }
+  return out;
+}
+
 /**
  * The nine antardashas inside a mahadasha, in Vimshottari order from its own
  * lord. Each runs for its share of the parent: `mahaYears × subYears / 120`.
@@ -74,9 +99,9 @@ function mahadashaSpans(moonSiderealLongitude: number, birthUt: DateTime): Span[
  * is clipped to it — a chart has nothing to say about time the native wasn't
  * alive for.
  */
-function antardashaSpans(span: Span): { lord: string; start: DateTime; end: DateTime }[] {
+function antardashaSpans(span: Span): (Part & { pratyantars: Part[] })[] {
   const lordIndex = ORDER.findIndex((o) => o.lord === span.lord);
-  const out: { lord: string; start: DateTime; end: DateTime }[] = [];
+  const out: (Part & { pratyantars: Part[] })[] = [];
   let cursor = span.virtualStart;
   for (let i = 0; i < 9; i++) {
     const sub = ORDER[(lordIndex + i) % 9];
@@ -84,7 +109,12 @@ function antardashaSpans(span: Span): { lord: string; start: DateTime; end: Date
     const end = addYears(start, (span.fullYears * sub.years) / TOTAL);
     cursor = end;
     if (end <= span.start) continue; // wholly elapsed before birth
-    out.push({ lord: sub.lord, start: start < span.start ? span.start : start, end });
+    out.push({
+      lord: sub.lord,
+      start: start < span.start ? span.start : start,
+      end,
+      pratyantars: pratyantarSpans(sub.lord, start, end, span.start),
+    });
   }
   return out;
 }
@@ -96,7 +126,12 @@ export type DashaPeriod = {
   lord: string;
   start: string; // ISO date
   end: string;
-  antardashas: { lord: string; start: string; end: string }[];
+  antardashas: {
+    lord: string;
+    start: string;
+    end: string;
+    pratyantars: { lord: string; start: string; end: string }[];
+  }[];
 };
 
 /**
@@ -118,6 +153,7 @@ export function vimshottariTimeline(
       lord: a.lord,
       start: iso(a.start),
       end: iso(a.end),
+      pratyantars: a.pratyantars.map((q) => ({ lord: q.lord, start: iso(q.start), end: iso(q.end) })),
     })),
   }));
 }

@@ -80,10 +80,10 @@ describe("describeUpcomingPeriods", () => {
     start: "2012-04-01",
     end: "2032-04-01",
     antardashas: [
-      { lord: "Saturn", start: "2022-01-01", end: "2025-02-01" },
-      { lord: "Mercury", start: "2025-02-01", end: "2027-12-01" },
-      { lord: "Ketu", start: "2027-12-01", end: "2029-02-01" },
-      { lord: "Venus", start: "2029-02-01", end: "2032-04-01" },
+      { lord: "Saturn", start: "2022-01-01", end: "2025-02-01", pratyantars: [] },
+      { lord: "Mercury", start: "2025-02-01", end: "2027-12-01", pratyantars: [] },
+      { lord: "Ketu", start: "2027-12-01", end: "2029-02-01", pratyantars: [] },
+      { lord: "Venus", start: "2029-02-01", end: "2032-04-01", pratyantars: [] },
     ],
   });
   const sun = period({
@@ -91,9 +91,9 @@ describe("describeUpcomingPeriods", () => {
     start: "2032-04-01",
     end: "2038-04-01",
     antardashas: [
-      { lord: "Sun", start: "2032-04-01", end: "2032-07-20" },
-      { lord: "Moon", start: "2032-07-20", end: "2033-01-18" },
-      { lord: "Mars", start: "2033-01-18", end: "2033-05-26" },
+      { lord: "Sun", start: "2032-04-01", end: "2032-07-20", pratyantars: [] },
+      { lord: "Moon", start: "2032-07-20", end: "2033-01-18", pratyantars: [] },
+      { lord: "Mars", start: "2033-01-18", end: "2033-05-26", pratyantars: [] },
     ],
   });
   const timeline = (current: { lord: string; antardasha: string; start: string; end: string }, today: string): Timeline => ({

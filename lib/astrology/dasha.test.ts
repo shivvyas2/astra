@@ -78,4 +78,53 @@ describe("vimshottari timeline", () => {
     const antar = maha.antardashas.find((a) => a.start <= "2020-01-01" && "2020-01-01" < a.end)!;
     expect(antar.lord).toBe(current.antardasha);
   });
+  describe("third level (pratyantars)", () => {
+    const YEARS: Record<string, number> = {
+      Ketu: 7, Venus: 20, Sun: 6, Moon: 10, Mars: 7, Rahu: 18, Jupiter: 16, Saturn: 19, Mercury: 17,
+    };
+    const ORDER_LORDS = Object.keys(YEARS);
+    const days = (a: string, b: string) =>
+      (DateTime.fromISO(b, { zone: "utc" }).toMillis() - DateTime.fromISO(a, { zone: "utc" }).toMillis()) / 86_400_000;
+
+    it("splits an uncut sub-period into nine from its own lord, end to end", () => {
+      const maha = vimshottariTimeline(0, birth)[1]; // Venus, not cut by birth
+      for (const sub of maha.antardashas) {
+        const p = sub.pratyantars;
+        expect(p).toHaveLength(9);
+        const first = ORDER_LORDS.indexOf(sub.lord);
+        p.forEach((x, i) => expect(x.lord).toBe(ORDER_LORDS[(first + i) % 9]));
+        expect(p[0].start).toBe(sub.start);
+        expect(p[8].end).toBe(sub.end);
+        for (let i = 1; i < 9; i++) expect(p[i].start).toBe(p[i - 1].end);
+      }
+    });
+
+    it("sizes each part as its lord's years out of 120 of the sub-period", () => {
+      const sub = vimshottariTimeline(0, birth)[1].antardashas[2];
+      const subDays = days(sub.start, sub.end);
+      for (const x of sub.pratyantars) {
+        expect(Math.abs(days(x.start, x.end) - (subDays * YEARS[x.lord]) / 120)).toBeLessThanOrEqual(1.01);
+      }
+    });
+
+    it("cuts the sub-period straddling birth from its full length, then clips to birth", () => {
+      // Moon halfway through Ashwini: 3.5 of Ketu's 7 years already elapsed.
+      const maha = vimshottariTimeline(NAK_SPAN_TEST / 2, birth)[0];
+      const sub = maha.antardashas[0];
+      const p = sub.pratyantars;
+      expect(p.length).toBeGreaterThan(0);
+      expect(p.length).toBeLessThan(9);
+      expect(p[0].start).toBe("1990-01-01");
+      expect(p.at(-1)!.end).toBe(sub.end);
+      for (let i = 1; i < p.length; i++) expect(p[i].start).toBe(p[i - 1].end);
+      // Last part keeps its share of the FULL sub-period.
+      const last = p.at(-1)!;
+      const fullSubYears = (YEARS[maha.lord] * YEARS[sub.lord]) / 120;
+      const expected = ((fullSubYears * YEARS[last.lord]) / 120) * 365.25;
+      expect(Math.abs(days(last.start, last.end) - expected)).toBeLessThanOrEqual(1.01);
+      // The tail follows Vimshottari order and finishes on the sub-period's last lord.
+      const firstIdx = ORDER_LORDS.indexOf(sub.lord);
+      expect(last.lord).toBe(ORDER_LORDS[(firstIdx + 8) % 9]);
+    });
+  });
 });
