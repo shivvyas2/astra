@@ -238,11 +238,56 @@ final class SudarshanTests: XCTestCase {
         }
     }
 
+    private func distance(_ p: CGPoint, _ a: CGPoint, _ b: CGPoint) -> CGFloat {
+        let ab = CGPoint(x: b.x - a.x, y: b.y - a.y)
+        let t = max(0, min(1, ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / (ab.x * ab.x + ab.y * ab.y)))
+        return hypot(p.x - a.x - t * ab.x, p.y - a.y - t * ab.y)
+    }
+
+    /// The least distance between two boxes that do not overlap.
+    private func distance(_ a: [CGPoint], _ b: [CGPoint]) -> CGFloat {
+        var least = CGFloat.infinity
+        for (from, to) in [(a, b), (b, a)] {
+            for p in from {
+                for index in to.indices { least = min(least, distance(p, to[index], to[(index + 1) % to.count])) }
+            }
+        }
+        return least
+    }
+
+    /// Each box keeps the layout's padding from both circles and both
+    /// spokes of its segment, and neighbours keep the gap.
+    private func assertClear(_ layout: SudarshanLayout, _ rect: CGRect, file: StaticString = #filePath, line: UInt = #line) {
+        let radii = SudarshanGeometry.radii(in: rect)
+        let c = SudarshanGeometry.centre(rect)
+        let pad = SudarshanLayout.padding - 0.01
+        for label in layout.labels {
+            let corners = label.corners
+            let mid = SudarshanGeometry.angle(house: label.house)
+            for p in corners {
+                XCTAssertLessThanOrEqual(hypot(p.x - c.x, p.y - c.y), radii[label.ring + 1] - pad, "\(label.text) rim", file: file, line: line)
+                for edge in [mid - SudarshanGeometry.span / 2, mid + SudarshanGeometry.span / 2] {
+                    let far = SudarshanGeometry.point(angle: edge, radius: radii[3] * 2, in: rect)
+                    XCTAssertGreaterThanOrEqual(distance(p, c, far), pad, "\(label.text) spoke", file: file, line: line)
+                }
+            }
+            let inner = corners.indices.map { distance(c, corners[$0], corners[($0 + 1) % 4]) }.min()!
+            XCTAssertGreaterThanOrEqual(inner, radii[label.ring] + pad, "\(label.text) hub side", file: file, line: line)
+        }
+        for (i, a) in layout.labels.enumerated() {
+            for b in layout.labels.dropFirst(i + 1) where a.ring == b.ring && a.house == b.house {
+                XCTAssertGreaterThanOrEqual(distance(a.corners, b.corners), SudarshanLayout.gap - 0.01,
+                                            "\(a.text) and \(b.text)", file: file, line: line)
+            }
+        }
+    }
+
     private func assertSound(_ rings: SudarshanRings, _ rect: CGRect, script: NameScript = .english,
                              file: StaticString = #filePath, line: UInt = #line) -> SudarshanLayout {
         let layout = SudarshanLayout(rings: rings, script: script, in: rect)
         assertInside(layout, rect, file: file, line: line)
         assertApart(layout, file: file, line: line)
+        assertClear(layout, rect, file: file, line: line)
         assertAccounted(layout, rings, file: file, line: line)
         return layout
     }
@@ -272,10 +317,36 @@ final class SudarshanTests: XCTestCase {
         XCTAssertEqual(layout.planetSize, SudarshanLayout.floor(side: 305))
     }
 
+    func testSixPlanetsAtTwoHundredNinety() throws {
+        // Rising Aries: the six sit in house 1 of the inner ring, house 8 of
+        // the middle and house 6 of the outer.
+        let rings = try crowded(6, rising: 0)
+        let layout = assertSound(rings, square(290))
+        func here(_ ring: Int) -> [SudarshanLayout.Label] {
+            let house = rings.houses(ring: ring).first { $0.planets.count == 6 }!.number
+            return layout.labels.filter { $0.ring == ring && $0.house == house && $0.kind != .numeral }
+        }
+        XCTAssertEqual(here(0).filter { $0.kind == .planet }.count, 3)
+        XCTAssertEqual(here(0).filter { $0.kind == .more }.map(\.text), ["+3"])
+        XCTAssertEqual(here(1).filter { $0.kind == .planet }.count, 6)
+        XCTAssertEqual(here(2).filter { $0.kind == .planet }.count, 6)
+    }
+
     func testATooSmallWheelDrawsTheSignNumbersOnly() throws {
-        let rings = try crowded(4)
-        let layout = SudarshanLayout(rings: rings, script: .english, in: square(90))
+        let layout = SudarshanLayout(rings: try crowded(4), script: .english, in: square(90))
         XCTAssertTrue(layout.labels.allSatisfy { $0.kind == .numeral })
+        XCTAssertEqual(layout.labels.count, 36, "every sign number is drawn")
+    }
+
+    func testTheLayoutFollowsTheRectsOrigin() throws {
+        let rings = try crowded(2)
+        let here = SudarshanLayout(rings: rings, script: .english, in: square(300))
+        let there = SudarshanLayout(rings: rings, script: .english, in: CGRect(x: 40, y: 25, width: 300, height: 300))
+        XCTAssertEqual(there.labels.map { CGPoint(x: $0.center.x - 40, y: $0.center.y - 25) }.map { [Double($0.x), Double($0.y)] }
+                        .map { $0.map { ($0 * 1000).rounded() } },
+                       here.labels.map { [Double($0.center.x), Double($0.center.y)] }.map { $0.map { ($0 * 1000).rounded() } })
+        XCTAssertNotEqual(SudarshanLayout.Key(rings: rings, rect: square(300), script: .english),
+                          SudarshanLayout.Key(rings: rings, rect: CGRect(x: 40, y: 25, width: 300, height: 300), script: .english))
     }
 
     func testANonSquareRect() throws {
@@ -302,25 +373,51 @@ final class SudarshanTests: XCTestCase {
         let dx = label.center.x - c.x, dy = label.center.y - c.y
         // Turn clockwise on screen by `a`.
         let x = dx * cos(a) - dy * sin(a), y = dx * sin(a) + dy * cos(a)
-        return [Double(x * 100).rounded() / 100, Double(-y * 100).rounded() / 100]
+        return [Double(x), Double(-y)]
     }
 
-    private func places(_ layout: SudarshanLayout, ring: Int, house: Int, in rect: CGRect) -> Set<[Double]> {
-        Set(layout.labels.filter { $0.ring == ring && $0.house == house }.map { unturned($0, in: rect) })
+    /// A segment's places at twelve o'clock, out from the centre then left
+    /// to right, to a hundredth of a point.
+    private func places(_ layout: SudarshanLayout, ring: Int, house: Int, in rect: CGRect) -> [[Double]] {
+        layout.labels.filter { $0.ring == ring && $0.house == house }.map { unturned($0, in: rect) }
+            .sorted { abs($0[1] - $1[1]) > 0.01 ? $0[1] < $1[1] : $0[0] < $1[0] }
+    }
+
+    private func assertSamePlaces(_ a: [[Double]], _ b: [[Double]], _ message: String,
+                                  file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(a.count, b.count, message, file: file, line: line)
+        for (p, q) in zip(a, b) {
+            XCTAssertEqual(p[0], q[0], accuracy: 0.01, message, file: file, line: line)
+            XCTAssertEqual(p[1], q[1], accuracy: 0.01, message, file: file, line: line)
+        }
+    }
+
+    /// How far a label is turned from the twelve o'clock layout: 0, or a
+    /// half turn in the lower half.
+    private func extraTurn(_ label: SudarshanLayout.Label) -> Double {
+        let t = label.angle + SudarshanGeometry.angle(house: label.house)
+        return abs(Double(atan2(sin(t), cos(t))) * 1000).rounded() / 1000
     }
 
     func testEverySegmentIsTheTopSegmentTurned() throws {
         let rect = square(320)
-        // Rising Aries puts the crowded Aries in house 1 of the inner ring.
-        for count in 1...4 {
-            let top = SudarshanLayout(rings: try crowded(count, rising: 0), script: .english, in: rect)
-            XCTAssertEqual(top.planetSize, SudarshanLayout(rings: try crowded(count, rising: 3), script: .english, in: rect).planetSize)
-            let expected = places(top, ring: 0, house: 1, in: rect)
-            XCTAssertEqual(expected.count, count + 1)
-            for rising in 1..<12 {
-                let layout = SudarshanLayout(rings: try crowded(count, rising: rising), script: .english, in: rect)
-                let house = (12 - rising) % 12 + 1
-                XCTAssertEqual(places(layout, ring: 0, house: house, in: rect), expected, "\(count) in house \(house)")
+        for count in 1...6 {
+            let layouts = try (0..<12).map { SudarshanLayout(rings: try crowded(count, rising: $0), script: .english, in: rect) }
+            let rings = try (0..<12).map { try crowded(count, rising: $0) }
+            XCTAssertEqual(Set(layouts.map(\.planetSize)).count, 1)
+            for ring in 0..<3 {
+                // Where the crowded sign sits in this ring, for each rising.
+                let homes = rings.map { $0.houses(ring: ring).first { $0.planets.count == count }!.number }
+                let top = try XCTUnwrap(homes.firstIndex(of: 1))
+                let expected = places(layouts[top], ring: ring, house: 1, in: rect)
+                XCTAssertGreaterThan(expected.count, 1)
+                for (rising, house) in homes.enumerated() {
+                    let here = layouts[rising].labels.filter { $0.ring == ring && $0.house == house }
+                    assertSamePlaces(places(layouts[rising], ring: ring, house: house, in: rect), expected, "ring \(ring), \(count) in house \(house)")
+                    let flipped = (5...9).contains(house)
+                    XCTAssertEqual(Set(here.map(extraTurn)), [flipped ? Double((Double.pi * 1000).rounded() / 1000) : 0],
+                                   "ring \(ring) house \(house)")
+                }
             }
         }
     }
@@ -333,24 +430,57 @@ final class SudarshanTests: XCTestCase {
         }
     }
 
-    /// The planets of a row, taken in the direction their own text runs,
-    /// come in the diamond's order, above and below the middle of the wheel.
-    func testRowsReadInPlanetOrder() throws {
+    /// A label's place as its reader sees it: how far down, then how far
+    /// along, in the label's own orientation.
+    private func reading(_ label: SudarshanLayout.Label) -> (down: Double, along: Double) {
+        let c = cos(label.angle), s = sin(label.angle)
+        let along = label.center.x * c + label.center.y * s
+        let down = -label.center.x * s + label.center.y * c
+        return ((Double(down) * 100).rounded() / 100, Double(along))
+    }
+
+    /// Within a segment the planets read top to bottom, then left to right,
+    /// in the diamond's order, with any count last: above and below the
+    /// middle of the wheel and at three and nine o'clock.
+    func testASegmentReadsInPlanetOrder() throws {
         let rect = square(320)
         let order = ChartPlanet.order.map { ChartPlanet(name: $0, sign: "", degree: 0, house: 0, retrograde: false, nakshatra: nil).chartLabel(in: .english) }
-        for (rising, house) in [(0, 1), (6, 7), (2, 11), (8, 5)] {
-            let layout = SudarshanLayout(rings: try crowded(4, rising: rising), script: .english, in: rect)
-            let planets = layout.labels.filter { $0.ring == 0 && $0.house == house && $0.kind == .planet }
-            XCTAssertEqual(planets.count, 4)
-            let rows = Dictionary(grouping: planets) { unturned($0, in: rect)[1] }
-            XCTAssertGreaterThan(rows.values.map(\.count).max() ?? 0, 1, "a row with two or more")
-            for row in rows.values {
-                let read = row.sorted { a, b in
-                    a.center.x * cos(a.angle) + a.center.y * sin(a.angle) < b.center.x * cos(b.angle) + b.center.y * sin(b.angle)
-                }.map(\.text)
-                XCTAssertEqual(read, read.sorted { order.firstIndex(of: $0)! < order.firstIndex(of: $1)! }, "house \(house)")
+        // Rising r puts the crowded Aries in inner house (12 - r) % 12 + 1.
+        for (rising, house) in [(0, 1), (2, 11), (9, 4), (3, 10), (6, 7), (8, 5)] {
+            for count in 3...6 {
+                let layout = SudarshanLayout(rings: try crowded(count, rising: rising), script: .english, in: rect)
+                let here = layout.labels.filter { $0.ring == 0 && $0.house == house && $0.kind != .numeral }
+                let read = here.sorted { a, b in
+                    let x = reading(a), y = reading(b)
+                    return x.down != y.down ? x.down < y.down : x.along < y.along
+                }
+                let planets = read.filter { $0.kind == .planet }.map(\.text)
+                XCTAssertEqual(planets, Array(order.prefix(planets.count)), "\(count) in house \(house)")
+                if let more = read.firstIndex(where: { $0.kind == .more }) {
+                    XCTAssertEqual(more, read.count - 1, "the count reads last in house \(house)")
+                }
+                // The number stays on the rim side: above the planets in the
+                // upper half, below them in the turned lower half.
+                let number = try XCTUnwrap(layout.labels.first { $0.ring == 0 && $0.house == house && $0.kind == .numeral })
+                let below = (5...9).contains(house)
+                XCTAssertTrue(here.allSatisfy { (reading($0).down > reading(number).down) != below }, "house \(house)")
             }
         }
+    }
+
+    /// A row that holds fewer than it could spreads them, up to half a box
+    /// apart, and never closer than a full row.
+    func testARowWithRoomSpreadsOut() throws {
+        let rect = square(320)
+        let place = SudarshanLayout.place(size: SudarshanLayout.floor(side: 320))
+        let grid = SudarshanLayout.grid(ring: 2, planetSize: SudarshanLayout.floor(side: 320),
+                                        numeralSize: SudarshanLayout.numeral(side: 320), in: rect)
+        let row = try XCTUnwrap(grid.rows.first)
+        XCTAssertGreaterThanOrEqual(row.places, 3)
+        let full = place.width + SudarshanLayout.gap
+        XCTAssertGreaterThan(row.step(for: 2), full)
+        XCTAssertLessThanOrEqual(row.step(for: 2), place.width * 1.5 + 0.01)
+        for k in 1...row.places { XCTAssertGreaterThanOrEqual(row.step(for: k), full - 0.01) }
     }
 
     func testTheSameSlotsInEveryLanguage() throws {

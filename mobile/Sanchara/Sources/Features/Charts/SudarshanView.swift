@@ -209,12 +209,24 @@ struct SudarshanLayout {
         }
     }
 
-    /// One row of the twelve o'clock segment: how far out it sits and how
-    /// many places it has, a place's width plus the gap apart.
+    /// One row of the twelve o'clock segment: how far out it sits, how many
+    /// places it has (a place's width plus the gap apart), and how wide a
+    /// run of boxes, centred, it can hold.
     struct Row: Equatable {
         let radius: CGFloat
         let places: Int
-        let step: CGFloat
+        /// A full row's step: a place's width plus the gap.
+        let tight: CGFloat
+        let width: CGFloat
+        let place: CGFloat
+
+        /// The step between `count` labels: a row with room spreads them,
+        /// up to half a box apart, never closer than a full row. It depends
+        /// only on the row and the count, so every segment of a ring with
+        /// the same count matches.
+        func step(for count: Int) -> CGFloat {
+            max(tight, min(width / CGFloat(max(count, 1)), place * 1.5))
+        }
     }
 
     /// Room kept clear between a label's box and a line.
@@ -293,15 +305,21 @@ struct SudarshanLayout {
                 let shown = overflow ? Array(planets.prefix(grid.capacity - 1)) : planets
                 var texts: [(String, Kind)] = shown.map { ($0.chartLabel(in: script), .planet) }
                 if overflow { texts.append(("+\(planets.count - shown.count)", .more)) }
-                var next = 0
-                for row in grid.rows where next < texts.count {
-                    var here = Array(texts[next..<min(next + row.places, texts.count)])
-                    if flipped { here.reverse() }
-                    for (index, item) in here.enumerated() {
-                        let u = (CGFloat(index) - CGFloat(here.count - 1) / 2) * row.step
-                        labels.append(label(item.0, item.1, size: size, across: u, out: row.radius))
-                    }
-                    next += here.count
+                // The occupied places, filled from the rim inward, the same in
+                // every segment; each row's places left to right at twelve o'clock.
+                var slots: [[(u: CGFloat, r: CGFloat)]] = []
+                var left = texts.count
+                for row in grid.rows where left > 0 {
+                    let count = min(row.places, left)
+                    let step = row.step(for: count)
+                    slots.append((0..<count).map { ((CGFloat($0) - CGFloat(count - 1) / 2) * step, row.radius) })
+                    left -= count
+                }
+                // A turned segment's reader starts at the centre-side row and
+                // reads each row from what was its right.
+                if flipped { slots = slots.reversed().map { $0.reversed() } }
+                for (item, slot) in zip(texts, slots.joined()) {
+                    labels.append(label(item.0, item.1, size: size, across: slot.u, out: slot.r))
                 }
             }
         }
@@ -360,7 +378,11 @@ struct SudarshanLayout {
         while let r = settle(place, from: start) {
             var places = 1
             while fits(place, across: CGFloat(places) * step / 2, out: r) { places += 1 }
-            rows.append(Row(radius: r, places: places, step: step))
+            // The widest centred run: the farthest a box's centre can sit
+            // from the middle, plus a box.
+            var reach: CGFloat = 0
+            while fits(place, across: reach + 0.25, out: r) { reach += 0.25 }
+            rows.append(Row(radius: r, places: places, tight: step, width: 2 * reach + place.width, place: place.width))
             start = r - place.height - gap
         }
         return (numeral, rows, rows.map(\.places).reduce(0, +))
@@ -387,16 +409,16 @@ struct SudarshanLayout {
     /// What a layout depends on, so a view can keep one until it changes.
     struct Key: Equatable {
         let rings: [[String]]
-        let side: CGFloat
+        let rect: CGRect
         let script: NameScript
 
-        init(rings: SudarshanRings, side: CGFloat, script: NameScript) {
+        init(rings: SudarshanRings, rect: CGRect, script: NameScript) {
             self.rings = (0..<3).map { ring in
                 rings.houses(ring: ring).map { house in
                     "\(house.rashi.number):" + house.planets.map(\.name).joined(separator: ",")
                 }
             }
-            self.side = side
+            self.rect = rect
             self.script = script
         }
     }
@@ -409,7 +431,7 @@ final class SudarshanLayoutStore {
     private var layout: SudarshanLayout?
 
     func layout(rings: SudarshanRings, script: NameScript, in rect: CGRect) -> SudarshanLayout {
-        let key = SudarshanLayout.Key(rings: rings, side: min(rect.width, rect.height), script: script)
+        let key = SudarshanLayout.Key(rings: rings, rect: rect, script: script)
         if key == self.key, let layout { return layout }
         let layout = SudarshanLayout(rings: rings, script: script, in: rect)
         self.key = key
