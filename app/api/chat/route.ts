@@ -42,7 +42,7 @@ import { crisisRules, hasHelpline, helplineLine, isCrisis, localHelp } from "@/l
 import { recordFlag } from "@/lib/guard/flags";
 import { readScope, SCOPE_RULES, SCOPE_TOOL, type FlagKind } from "@/lib/guard/scope";
 import { withoutCharts } from "@/lib/lookups/chartBlock";
-import { readLookup, runLookup, type Subject } from "@/lib/lookups/run";
+import { readLookup, runLookup, type LookupContext, type StoredReading, type Subject } from "@/lib/lookups/run";
 import { LOOKUP_RULES, LOOKUP_TOOL } from "@/lib/lookups/tool";
 import { chatLanguageRule, isReadingLanguage, loadReadingLanguage, type ReadingLanguage } from "@/lib/astrology/language";
 import { localeForLanguage } from "@/lib/i18n/config";
@@ -187,7 +187,7 @@ export async function POST(request: Request) {
   let attachPersonId: string | null = null;
   let replyLanguage: ReadingLanguage = "english";
   // What look_up may compute from (lib/lookups). Vedic only.
-  let lookups: { self: Subject; other: Subject | null } | null = null;
+  let lookups: Omit<LookupContext, "today" | "find"> | null = null;
 
   try {
     const { data: loaded, error: profileError } = await supabase
@@ -313,7 +313,17 @@ export async function POST(request: Request) {
       if (timeline) stableSystem += describeTimelineForPrompt(timeline, { tradition });
       if (tradition === "vedic") {
         stableSystem += LOOKUP_RULES;
-        lookups = { self: subjectOf({ ...profile, label: profile.first_name }, chart), other: null };
+        lookups = {
+          self: subjectOf({ ...profile, label: profile.first_name }, chart),
+          other: null,
+          skyPlace: place,
+          // Their own readings only, through their own client: the table lets
+          // nobody else read them. An error is null, not an empty day.
+          readings: async (date) => {
+            const { data, error } = await supabase.from("daily_readings").select("slot, title, body, detail").eq("user_id", user.id).eq("for_date", date);
+            return error ? null : ((data ?? []) as StoredReading[]);
+          },
+        };
       }
 
       // A match reading: the other person's chart and the scores from the
@@ -702,7 +712,7 @@ function subjectOf(
 }
 
 /** Runs look_up. Never throws: a failure is told to the model. */
-async function lookUp(call: Anthropic.ToolUseBlock, people: { self: Subject; other: Subject | null }, today: string): Promise<MatchOutcome> {
+async function lookUp(call: Anthropic.ToolUseBlock, people: Omit<LookupContext, "today" | "find">, today: string): Promise<MatchOutcome> {
   const input = readLookup(call.input);
   if (!input) return { kind: "result", content: "That did not arrive in the right shape. Call look_up again.", error: true };
   try {

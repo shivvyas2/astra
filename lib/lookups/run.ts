@@ -3,9 +3,11 @@ import { ashtakavarga, describeAshtakavarga } from "@/lib/astrology/ashtakavarga
 import { signIndex, SIGNS } from "@/lib/astrology/constants";
 import { vimshottariTimeline, type DashaPeriod } from "@/lib/astrology/dasha";
 import { describeSadeSati, moonIsCertain } from "@/lib/astrology/saturn";
-import type { Chart } from "@/lib/astrology/types";
+import { describeGochara, transitChart } from "@/lib/astrology/transits";
+import type { Chart, Tradition } from "@/lib/astrology/types";
 import { describeVarga, vargaChart, VARGAS, type Varga } from "@/lib/astrology/vargas";
 import { ACTIVITIES, describeMuhurat, MAX_DAYS, natalStars, type Activity } from "@/lib/panchang/muhurat";
+import { openSky, panchangDay } from "@/lib/panchang/panchang";
 import { moonLongitudeFrom } from "@/lib/timeline/build";
 import type { GeoResult } from "@/lib/geo";
 import { writeChart, writeDasha, type DrawnHouse } from "./chartBlock";
@@ -14,6 +16,21 @@ import { TOPICS, type LookupTopic } from "./tool";
 /** Someone whose chart is in the conversation. */
 export type Subject = { name: string; chart: Chart; birthDate: string; birthTime: string; timezone: string; place: { name: string; lat: number; lng: number } };
 export type LookupResult = { content: string; error?: boolean; /** Charts to draw, in order, for the reply's head. */ blocks: string[] };
+
+/** A daily reading as it was sent to them. */
+export type StoredReading = { slot: string; title: string; body: string; detail: string | null };
+
+export type LookupContext = {
+  self: Subject;
+  other: Subject | null;
+  /** Their local date, YYYY-MM-DD. */
+  today: string;
+  find: (place: string) => Promise<GeoResult[]>;
+  /** Where the chat computes today's sky, so another day's matches it. */
+  skyPlace: { lat: number; lng: number; tradition: Tradition };
+  /** Their own readings sent on a date. Null when the read failed. */
+  readings: (date: string) => Promise<StoredReading[] | null>;
+};
 
 export type LookupInput = { topics: LookupTopic[]; whose: "self" | "other" | "both"; draw: boolean; activity: Activity; from: string | null; to: string | null; place: string | null };
 
@@ -38,10 +55,7 @@ export function readLookup(input: unknown): LookupInput | null {
 
 const MAX_BLOCKS = 3;
 
-export async function runLookup(
-  input: LookupInput,
-  ctx: { self: Subject; other: Subject | null; today: string; find: (place: string) => Promise<GeoResult[]> },
-): Promise<LookupResult> {
+export async function runLookup(input: LookupInput, ctx: LookupContext): Promise<LookupResult> {
   if (input.whose !== "self" && !ctx.other) {
     return { content: "There is no second person's chart in this conversation. Use propose_match or use_saved_person first.", error: true, blocks: [] };
   }
@@ -52,7 +66,7 @@ export async function runLookup(
   for (const who of people) {
     for (const topic of input.topics) {
       if (topic === "muhurat") continue;
-      const { text, block } = await one(topic, who, ctx.today);
+      const { text, block } = await one(topic, who, ctx, input.from, who === people[0]);
       out.push(`${who.name}'s ${text}`);
       if (input.draw && block && blocks.length < MAX_BLOCKS) blocks.push(block);
     }
@@ -71,8 +85,9 @@ export async function runLookup(
 
 const NEEDS_TIME = "needs an exact birth time, which is not known. Say so in one sentence and suggest adding it in the profile; read what the signs do show.";
 
-async function one(topic: LookupTopic, who: Subject, today: string): Promise<{ text: string; block?: string }> {
+async function one(topic: LookupTopic, who: Subject, ctx: LookupContext, from: string | null, first: boolean): Promise<{ text: string; block?: string }> {
   const { chart, name } = who;
+  const { today } = ctx;
   if ((VARGAS as readonly string[]).includes(topic)) {
     const v = vargaChart(chart, topic as Varga);
     if (!v) return { text: `${topic} ${NEEDS_TIME}` };
@@ -92,6 +107,7 @@ async function one(topic: LookupTopic, who: Subject, today: string): Promise<{ t
     return { text: describeAshtakavarga(av), block: writeChart("SAV", name, rows) };
   }
   if (topic === "dasha") return dasha(who, today);
+  if (topic === "day") return { text: await day(who, from ?? today, ctx, first) };
   return { text: await describeSadeSati({ moonSign: chart.moonSign, birthDate: who.birthDate, today, moonCertain: moonIsCertain(chart) }) };
 }
 
@@ -166,7 +182,7 @@ export function pratyantars(a: { lord: string; start: string; end: string }): st
 
 const DEFAULT_DAYS = 60;
 
-async function muhurat(input: LookupInput, ctx: { self: Subject; other: Subject | null; today: string; find: (place: string) => Promise<GeoResult[]> }): Promise<string> {
+async function muhurat(input: LookupInput, ctx: LookupContext): Promise<string> {
   const from = input.from && input.from >= ctx.today ? input.from : ctx.today;
   const start = DateTime.fromISO(from, { zone: "utc" });
   const cap = start.plus({ days: MAX_DAYS - 1 }).toISODate()!;
@@ -184,4 +200,71 @@ async function muhurat(input: LookupInput, ctx: { self: Subject; other: Subject 
   const text = await describeMuhurat({ activity: input.activity, from, to, place, natals });
   if (asked > cap) note += ` Only ${MAX_DAYS} days at a time can be checked; offer to look further.`;
   return note ? `${text}\n${note}` : text;
+}
+
+/** The dates a day can be asked about: what the ephemeris and a lifetime cover. */
+const FIRST_DAY = "1900-01-01";
+const LAST_DAY = "2100-12-31";
+
+/**
+ * What a particular day held or holds for someone: the readings they were
+ * sent that day, word for word, then that day's sky over their chart. A past
+ * day with nothing stored is answered from the sky and says so, so a reading
+ * written now is never passed off as the one they received. Stored readings
+ * are only ever their own: the other person in a match was never sent any.
+ */
+async function day(who: Subject, date: string, ctx: LookupContext, first: boolean): Promise<string> {
+  const at = DateTime.fromISO(date, { zone: "utc" }).setLocale("en");
+  if (!DATE.test(date) || !at.isValid || date < FIRST_DAY || date > LAST_DAY) {
+    return `day ${date} cannot be looked up: only real dates from ${FIRST_DAY} to ${LAST_DAY} can. Say so in one sentence.`;
+  }
+  const lines = [`day: ${at.toFormat("cccc, d LLLL yyyy")} (${date}), ${relative(date, ctx.today)}.`];
+  if (who === ctx.self && date <= ctx.today) lines.push(await sent(date, ctx));
+  lines.push(await skyOn(who, date, ctx));
+  if (first) {
+    const line = await panchangLine(date, ctx);
+    if (line) lines.push(line);
+  }
+  return lines.join("\n\n");
+}
+
+/** From the two date strings, so the server's own clock never decides "yesterday". */
+function relative(date: string, today: string): string {
+  const n = Math.round(DateTime.fromISO(date, { zone: "utc" }).diff(DateTime.fromISO(today, { zone: "utc" }), "days").days);
+  if (n === 0) return "today";
+  if (n === -1) return "yesterday";
+  if (n === 1) return "tomorrow";
+  return n < 0 ? `${-n} days ago` : `in ${n} days`;
+}
+
+const SLOTS = ["morning", "night"];
+
+async function sent(date: string, ctx: LookupContext): Promise<string> {
+  const found = await ctx.readings(date).catch(() => null);
+  // A failed read is not an empty day: saying none was sent would be untrue.
+  if (!found) return "The reading stored for that day could not be read just now. Say so; do not say none was sent. What follows is computed now from that day's sky.";
+  if (!found.length) return "No reading was sent to them that day. What follows is computed now from that day's sky: say so once, and do not present it as a reading they received.";
+  const rank = (slot: string) => (SLOTS.includes(slot) ? SLOTS.indexOf(slot) : SLOTS.length);
+  const ordered = [...found].sort((a, b) => rank(a.slot) - rank(b.slot));
+  return [
+    "This is the reading they were sent that day, word for word:",
+    ...ordered.map((r) => [`[${r.slot}] ${r.title}`, r.body, ...(r.detail ? [r.detail] : [])].join("\n")),
+  ].join("\n\n");
+}
+
+/** The same place and tradition as SKY TODAY in the chat, on another day. */
+async function skyOn(who: Subject, date: string, ctx: LookupContext): Promise<string> {
+  try {
+    return `SKY ON THAT DAY over their birth chart:\n${describeGochara(who.chart, await transitChart({ ...ctx.skyPlace, day: date }))}`;
+  } catch {
+    return "That day's sky could not be computed just now. Say so in one line.";
+  }
+}
+
+/** At their birthplace, as muhurat is when no town is given. A failure only loses this line. */
+async function panchangLine(date: string, ctx: LookupContext): Promise<string | null> {
+  const p = await openSky().then((sky) => panchangDay(sky, date, { ...ctx.self.place, timezone: ctx.self.timezone })).catch(() => null);
+  if (!p) return null;
+  const weekday = DateTime.fromISO(date, { zone: "utc" }).setLocale("en").toFormat("cccc");
+  return `Panchang that day at ${ctx.self.place.name}: ${weekday}, tithi ${p.tithi.name}, nakshatra ${p.nakshatra.name}.`;
 }
