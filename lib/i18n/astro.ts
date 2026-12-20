@@ -63,13 +63,7 @@ export function clockTime(i: I18n, hhmm: string): string {
 
 // --- Key dates -------------------------------------------------------------------
 
-/**
- * The engine's English text with its dates in the reader's order. `regionTag`
- * is englishForRegion's answer: null (region unknown) keeps the text exactly
- * as the engine wrote it; otherwise each date the engine wrote ("12 Mar 2027",
- * only ever an event's start or end) is written the region's way. The words,
- * and the way a list of planets is joined, stay the engine's.
- */
+/** One short-date formatter per locale tag, built once and reused. */
 const shortFormats = new Map<string, Intl.DateTimeFormat>();
 function shortFormat(tag: string): Intl.DateTimeFormat {
   let format = shortFormats.get(tag);
@@ -80,6 +74,13 @@ function shortFormat(tag: string): Intl.DateTimeFormat {
   return format;
 }
 
+/**
+ * The engine's English text with its dates in the reader's order. `regionTag`
+ * is englishForRegion's answer: null (region unknown) keeps the text exactly
+ * as the engine wrote it; otherwise each date the engine wrote ("12 Mar 2027",
+ * only ever an event's start or end) is written the region's way. The words,
+ * and the way a list of planets is joined, stay the engine's.
+ */
 export function engineText(regionTag: string | null, e: TimingEvent): { title: string; detail: string } {
   if (!regionTag) return { title: e.title, detail: e.detail };
   // The event's own dates as the engine wrote them, each mapped to the region's.

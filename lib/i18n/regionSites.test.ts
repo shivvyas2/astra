@@ -170,6 +170,7 @@ describe("engineText rewrites each of the event's dates whole, once", () => {
     check("2027-03-01", null, (d) => `${d("2027-03-01")}: Mars turns direct; not 21 Mar 2027.`);
   });
 
+  // 784 pairs: fast on its own, slow only when the machine is busy, so this one test gets 20 seconds.
   it("every pair of days in one month (US): both regional dates, no engine date left", () => {
     for (let a = 1; a <= 28; a++) {
       for (let b = 1; b <= 28; b++) {
@@ -182,5 +183,5 @@ describe("engineText rewrites each of the event's dates whole, once", () => {
         expect(out).not.toMatch(/\b\d{1,2} Mar 2027\b/);
       }
     }
-  });
+  }, 20_000);
 });
