@@ -62,12 +62,29 @@ function looksLikeAddress(value: string): boolean {
     .some((word) => word.startsWith("www.") || ADDRESS_ENDING.test(word));
 }
 
-/** Each joiner sits between two letters or marks. */
+/** Scripts that never need a joiner: one hidden inside could slip a word past the other rules ("te\u200Dst"). */
+const NO_JOINER_SCRIPT = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u;
+const SHARED_MARK = /[\p{Script=Inherited}\p{Script=Common}]/u;
+
+/**
+ * Whether the character at `i` is a letter or mark of a script that uses
+ * joiners. A mark is judged by its own script; a mark shared between scripts
+ * (Inherited or Common) by the nearest letter before it.
+ */
+function joinsHere(chars: string[], i: number): boolean {
+  const c = chars[i];
+  if (c === undefined || !LETTER_OR_MARK.test(c)) return false;
+  if (/\p{M}/u.test(c) && SHARED_MARK.test(c)) {
+    for (let j = i - 1; j >= 0; j--) if (/\p{L}/u.test(chars[j])) return !NO_JOINER_SCRIPT.test(chars[j]);
+    return false;
+  }
+  return !NO_JOINER_SCRIPT.test(c);
+}
+
+/** Each joiner sits between two letters or marks of a script that uses joiners. */
 function joinersInPlace(value: string): boolean {
   const chars = [...value];
-  return chars.every((c, i) =>
-    !JOINER.test(c) || (i > 0 && i < chars.length - 1 && LETTER_OR_MARK.test(chars[i - 1]) && LETTER_OR_MARK.test(chars[i + 1])),
-  );
+  return chars.every((c, i) => !JOINER.test(c) || (i > 0 && joinsHere(chars, i - 1) && joinsHere(chars, i + 1)));
 }
 
 /**
@@ -86,7 +103,7 @@ function repeatsFourTimes(value: string): boolean {
 }
 
 const segmenter =
-  typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+  typeof Intl !== "undefined" && typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
 
 /**
  * The length a person would count: visible characters (grapheme clusters), so

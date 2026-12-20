@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { checkName, checkOwnName, NAME_MESSAGES, nameMessage, normaliseName, PLACEHOLDER_NAMES, type NamePart } from "./name";
 import { en } from "@/lib/i18n/en";
 
@@ -42,6 +42,10 @@ const accepted: [NamePart, string, string][] = [
   // Joiners between letters: Sinhala "Sri" with a zero-width joiner, Persian with a zero-width non-joiner.
   ["first", "\u0DC1\u0DCA\u200D\u0DBB\u0DD3", "\u0DC1\u0DCA\u200D\u0DBB\u0DD3"],
   ["first", "\u0639\u0644\u06CC\u200C\u0631\u0636\u0627", "\u0639\u0644\u06CC\u200C\u0631\u0636\u0627"],
+  // Devanagari and Gujarati conjuncts written with a joiner after the virama.
+  ["first", "\u0915\u094D\u200D\u0937\u093F\u0924\u093F\u091C", "\u0915\u094D\u200D\u0937\u093F\u0924\u093F\u091C"],
+  ["first", "\u0AB6\u0ACD\u200D\u0AB0\u0AC0\u0AA7\u0AB0", "\u0AB6\u0ACD\u200D\u0AB0\u0AC0\u0AA7\u0AB0"],
+  ["first", "Ravi.K", "Ravi.K"],
   // 42 code points, 19 visible characters.
   ["first", "లక్ష్మీనరసింహస్వామి వెంకటసుబ్రహ్మణ్యం శర్మ", "లక్ష్మీనరసింహస్వామి వెంకటసుబ్రహ్మణ్యం శర్మ"],
   // Decomposed Vietnamese (e, circumflex, tilde) comes back composed.
@@ -69,6 +73,14 @@ const refused: [NamePart, string, string][] = [
   ["first", "As\u200D\u200Dha", "characters"],
   ["first", "Asha \u200CRao", "characters"],
   ["first", "Asha\u200C Rao", "characters"],
+  // Latin, Greek and Cyrillic never need a joiner; one hidden inside cannot split a word past the other rules.
+  ["first", "Jo\u200Dhn", "characters"],
+  ["first", "te\u200Dst", "characters"],
+  ["first", "aa\u200Daa", "characters"],
+  ["first", "asha.c\u200Dom", "characters"],
+  ["first", "Jose\u0301\u200Dph", "characters"],
+  ["first", "\u0418\u0432\u200D\u0430\u043D", "characters"],
+  ["first", "Ravi.in", "address"],
   // Other invisible format characters, anywhere.
   ["first", "As\u202Eha", "characters"],
   ["first", "As\u2066ha", "characters"],
@@ -168,5 +180,21 @@ describe("checkOwnName", () => {
 
   it("leaves an empty part to the caller, which knows whether it is required", () => {
     expect(checkOwnName("last", "", undefined)).toEqual({ ok: true, value: "" });
+  });
+});
+
+describe("without Intl.Segmenter", () => {
+  it("still loads, and counts length in code points", async () => {
+    vi.resetModules();
+    vi.stubGlobal("Intl", Object.create(Intl, { Segmenter: { value: undefined } }));
+    try {
+      const fallback = await import("./name");
+      // Code points here: a Latin letter is one either way.
+      expect(fallback.checkName("first", "Abcdefghij".repeat(4) + "k")).toEqual({ ok: false, reason: "tooLong" });
+      expect(fallback.checkName("first", "Abcdefghij".repeat(4)).ok).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.resetModules();
+    }
   });
 });
