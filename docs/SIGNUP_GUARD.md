@@ -28,18 +28,38 @@ What the hook does:
 - Fails open: if the function itself goes wrong, the sign-up goes ahead. A
   fault here can never stop everyone signing up.
 
-Everyone who signs up by email still confirms the address with a six-digit
-code, as before.
+Limits: the guard runs when an account is created, not when an existing
+account changes its email address. Everyone who signs up by email still
+confirms the address with a six-digit code, as before.
 
 ## Switch it on
+
+Do these in order: apply the migration, try the function by hand, then turn
+the hook on.
 
 1. **Apply the migration.** Supabase dashboard, SQL Editor
    (<https://supabase.com/dashboard/project/ekmsslcqkezxkeqjmvpi/sql/new>): paste
    the whole of `supabase/migrations/0027_blocked_email_domains.sql` and run it.
    It is safe to run again; nothing is duplicated.
-2. **Turn on the hook.** Authentication › Hooks › *Add hook* › **Before User
+2. **Try the function by hand**, in the SQL Editor:
+
+   ```sql
+   select public.hook_block_throwaway_email('{"user": {"email": "someone@mailinator.com"}}'::jsonb);
+   select public.hook_block_throwaway_email('{"user": {"email": "someone@gmail.com"}}'::jsonb);
+   ```
+
+   The first should return an `error` object with the message above; the
+   second should return `{}`. If either call fails, stop here and do not turn
+   the hook on.
+3. **Turn on the hook.** Authentication › Hooks › *Add hook* › **Before User
    Created**. Choose **Postgres** as the type, schema `public`, function
    `hook_block_throwaway_email`. Save, and make sure the hook is enabled.
+
+**Warning:** if the hook is enabled while the function is missing (the
+migration was not applied, or the function was dropped) or Supabase is not
+allowed to run it, Supabase cannot call the hook and **every sign-up fails**.
+The function's own fail-open cannot help then, because it never runs. Apply the
+migration and pass step 2 first; disable the hook before removing the function.
 
 ## Check it works
 
@@ -48,14 +68,6 @@ code, as before.
    above, and no account should appear under Authentication › Users.
 2. Sign up with an ordinary address you own. It should go ahead as usual and
    send the six-digit code.
-
-To try the function without signing up, run this in the SQL Editor:
-
-```sql
-select public.hook_block_throwaway_email('{"user": {"email": "someone@mailinator.com"}}'::jsonb);
-```
-
-A blocked domain returns an `error` object; any other address returns `{}`.
 
 ## Add or remove a domain
 

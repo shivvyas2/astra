@@ -12,6 +12,8 @@ export type NamePart = "first" | "last";
 export type NameProblem =
   | "missing"
   | "characters"
+  | "invisible"
+  | "marks"
   | "noLetter"
   | "tooShort"
   | "tooLong"
@@ -31,34 +33,82 @@ export const PLACEHOLDER_NAMES = [
   "test", "testing", "tester", "asdf", "qwerty", "user", "admin", "null", "undefined", "anonymous", "unknown", "name", "firstname",
 ] as const;
 
-/** Letters of any script, combining marks, space, hyphen, apostrophes (' and ’) and full stop. */
-const ALLOWED = /^[\p{L}\p{M} '\u2019.-]+$/u;
+/**
+ * Letters of any script, combining marks, space, hyphen, apostrophes (' and ’),
+ * full stop, and the two joiners (U+200C, U+200D) that Indic, Sinhala and
+ * Persian spellings need. Every other invisible format character is refused.
+ */
+const ALLOWED = /^[\p{L}\p{M} '\u2019.\u200C\u200D-]+$/u;
+const JOINER = /[\u200C\u200D]/u;
+const LETTER_OR_MARK = /[\p{L}\p{M}]/u;
 const LETTER = /\p{L}/gu;
 const LATIN_LETTER = /\p{Script=Latin}/u;
 const REPEATED = /(\p{L})\1{3,}/u;
+/** Hangul fillers: letters to Unicode, blank to a reader. */
+const FILLER = /[\u3164\u115F\u1160\uFFA0]/u;
+const MAX_MARKS_IN_A_ROW = 6;
+const MARK_RUN = new RegExp(`\\p{M}{${MAX_MARKS_IN_A_ROW + 1},}`, "u");
 /**
- * A full stop straight after two or more letters and before another letter:
- * "www.x.co", "asha.com". Initials ("J.R.") and "St. John" are not caught.
+ * A web address, word by word: one that starts with "www.", or that ends in
+ * a full stop and a common ending with at least two letters before the stop
+ * ("asha.com", "spam.example.in"). "Md.Rahim", "Dr.Asha", "S.P.Balu" and
+ * "x.co" are not caught.
  */
-const ADDRESS = /\p{L}{2,}\.\p{L}/u;
+const ADDRESS_ENDING = /\p{L}{2}\.(com|net|org|info|biz|xyz|io|co|in|ly|app|dev|me|ru)$/u;
+
+function looksLikeAddress(value: string): boolean {
+  return value
+    .toLowerCase()
+    .split(" ")
+    .some((word) => word.startsWith("www.") || ADDRESS_ENDING.test(word));
+}
+
+/** Each joiner sits between two letters or marks. */
+function joinersInPlace(value: string): boolean {
+  const chars = [...value];
+  return chars.every((c, i) =>
+    !JOINER.test(c) || (i > 0 && i < chars.length - 1 && LETTER_OR_MARK.test(chars[i - 1]) && LETTER_OR_MARK.test(chars[i + 1])),
+  );
+}
+
+const segmenter =
+  typeof Intl !== "undefined" && "Segmenter" in Intl ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+
+/**
+ * The length a person would count: visible characters (grapheme clusters), so
+ * "కి" is one. Code points where Intl.Segmenter is missing.
+ */
+export function nameLength(value: string): number {
+  return segmenter ? [...segmenter.segment(value)].length : [...value].length;
+}
+
+/**
+ * Whitespace that is collapsed and trimmed: JavaScript's \s without U+FEFF,
+ * which is an invisible format character and is refused, not tidied away.
+ */
+const SPACE = "\\t\\n\\v\\f\\r \\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000";
+const SPACE_RUN = new RegExp(`[${SPACE}]+`, "gu");
+const EDGE_SPACE = new RegExp(`^[${SPACE}]+|[${SPACE}]+$`, "gu");
 
 /** Unicode NFC, trimmed, every run of whitespace one space. */
 export function normaliseName(raw: string): string {
-  return raw.normalize("NFC").replace(/\s+/gu, " ").trim();
+  return raw.normalize("NFC").replace(EDGE_SPACE, "").replace(SPACE_RUN, " ");
 }
 
 export function checkName(part: NamePart, raw: string): NameCheck {
   const value = normaliseName(raw);
   if (!value) return { ok: false, reason: "missing" };
-  if (!ALLOWED.test(value)) return { ok: false, reason: "characters" };
-  if ([...value].length > MAX_NAME_LENGTH) return { ok: false, reason: "tooLong" };
+  if (!ALLOWED.test(value) || !joinersInPlace(value)) return { ok: false, reason: "characters" };
+  if (FILLER.test(value)) return { ok: false, reason: "invisible" };
+  if (MARK_RUN.test(value)) return { ok: false, reason: "marks" };
+  if (nameLength(value) > MAX_NAME_LENGTH) return { ok: false, reason: "tooLong" };
   const letters = value.match(LETTER) ?? [];
   if (letters.length === 0) return { ok: false, reason: "noLetter" };
   if (part === "first" && letters.length < 2 && letters.every((l) => LATIN_LETTER.test(l))) {
     return { ok: false, reason: "tooShort" };
   }
   if (REPEATED.test(value.toLowerCase())) return { ok: false, reason: "repeated" };
-  if (ADDRESS.test(value)) return { ok: false, reason: "address" };
+  if (looksLikeAddress(value)) return { ok: false, reason: "address" };
   if (part === "first" && (PLACEHOLDER_NAMES as readonly string[]).includes(value.toLowerCase())) {
     return { ok: false, reason: "placeholder" };
   }

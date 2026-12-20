@@ -113,7 +113,12 @@ export function parseBirthFields(
   let lastName = text(src, "last_name");
   if (!firstName) return { ok: false, error: "Missing required field: first_name" };
   if (requireLastName && !lastName) return { ok: false, error: "Missing required field: last_name" };
-  if (firstName.length > 80 || lastName.length > 80) return { ok: false, error: "Names must be 80 characters or fewer" };
+  if (firstName.length > 80 || lastName.length > 80) {
+    // The storage guard counts UTF-16 units, which a person cannot count; for
+    // the account's own name, say what they can act on.
+    if (opts.ownName) return { ok: false, error: nameMessage(firstName.length > 80 ? "first" : "last", "tooLong") };
+    return { ok: false, error: "Names must be 80 characters or fewer" };
+  }
 
   if (opts.ownName) {
     const stored = opts.ownName.stored;

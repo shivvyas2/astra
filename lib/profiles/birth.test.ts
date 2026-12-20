@@ -148,4 +148,11 @@ describe("parseBirthFields: the account's own name", () => {
     const r = parseBirthFields(form({ ...own, last_name: "" }), { ownName: { stored: null } });
     expect(r).toEqual({ ok: false, error: "Missing required field: last_name" });
   });
+
+  it("answers a long name in Indic letters with the name-length message, not the storage one", () => {
+    const r = parseBirthFields(form({ ...own, first_name: "\u0C15\u0C3F".repeat(41) }), { ownName: { stored: null } });
+    expect(r).toEqual({ ok: false, error: "Keep your name to 40 characters or fewer." });
+    const fits = parseBirthFields(form({ ...own, first_name: "\u0C15\u0C3F".repeat(40) }), { ownName: { stored: null } });
+    expect(fits.ok).toBe(true);
+  });
 });

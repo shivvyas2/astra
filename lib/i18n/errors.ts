@@ -1,4 +1,5 @@
 import type { I18n } from "./core";
+import { NAME_MESSAGES, type NameMessageKey } from "@/lib/profiles/name";
 
 /**
  * Errors the web forms show, in the reader's language. The server actions
@@ -58,4 +59,20 @@ export function birthErrorMessage(i: I18n, raw: string): string {
   if (raw.startsWith("lat") || raw.startsWith("timezone")) return e.place;
   if (raw.startsWith("label")) return e.label;
   return e.other;
+}
+
+/** lib/profiles/name.ts's messages, as `intake.errors` keys in each language. */
+export const NAME_ERROR_KEYS: Record<NameMessageKey, "firstName" | "lastName" | "nameLetters" | "notFirstName" | "notLastName" | "nameTooLong"> = {
+  missingFirst: "firstName",
+  missingLast: "lastName",
+  letters: "nameLetters",
+  notFirst: "notFirstName",
+  notLast: "notLastName",
+  tooLong: "nameTooLong",
+};
+
+/** A name message from lib/profiles/name.ts in the reader's language; null for any other text. */
+export function nameErrorMessage(i: I18n, raw: string): string | null {
+  const key = (Object.keys(NAME_MESSAGES) as NameMessageKey[]).find((k) => NAME_MESSAGES[k] === raw);
+  return key ? i.t.intake.errors[NAME_ERROR_KEYS[key]] : null;
 }

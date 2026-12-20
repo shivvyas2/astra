@@ -21,10 +21,10 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminSupabase: vi.fn() }));
 
 import { POST } from "@/app/api/profile/route";
 
-function form(fields: Record<string, string>) {
+function form(fields: Record<string, string>, headers: Record<string, string> = {}) {
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields)) fd.set(k, v);
-  return new Request("https://astra.shivvyas.com/api/profile", { method: "POST", body: fd });
+  return new Request("https://astra.shivvyas.com/api/profile", { method: "POST", body: fd, headers });
 }
 
 const valid = {
@@ -161,6 +161,21 @@ describe("POST /api/profile", () => {
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: "That doesn't look like a name. Please enter your real first name." });
       expect(saveBirthProfile).not.toHaveBeenCalled();
+    });
+
+    it("answers a name problem in the reader's language", async () => {
+      getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
+      const hi = await POST(form({ ...mine, first_name: "Kavya123" }, { "accept-language": "hi-IN,hi;q=0.9" }));
+      expect(hi.status).toBe(400);
+      expect(await hi.json()).toEqual({ error: "नाम में सिर्फ़ अक्षर लिखें।" });
+      const gu = await POST(form({ ...mine, first_name: "test" }, { cookie: "astrya-lang=gu" }));
+      expect(await gu.json()).toEqual({ error: "આ નામ જેવું લાગતું નથી. કૃપા કરીને તમારું સાચું પહેલું નામ લખો." });
+    });
+
+    it("leaves the route's other errors as they were", async () => {
+      getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
+      const res = await POST(form({ ...mine, lat: "not-a-number" }, { "accept-language": "hi" }));
+      expect(await res.json()).toEqual({ error: "lat and lng must be numbers" });
     });
   });
 });

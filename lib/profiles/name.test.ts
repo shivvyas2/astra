@@ -21,6 +21,26 @@ const accepted: [NamePart, string, string][] = [
   ["first", "Rene\u0301e", "Ren\u00e9e"],
   ["first", "  Meera  ", "Meera"],
   ["first", "Mary \t  Ann", "Mary Ann"],
+  // Initials and titles written without a space, as on many IDs.
+  ["first", "Md.Rahim", "Md.Rahim"],
+  ["first", "md.rahim", "md.rahim"],
+  ["first", "Mohd.Ali", "Mohd.Ali"],
+  ["first", "Dr.Asha", "Dr.Asha"],
+  ["first", "St.John", "St.John"],
+  ["first", "K.Ramesh", "K.Ramesh"],
+  ["first", "S.P.Balu", "S.P.Balu"],
+  // One letter before the ending is not taken for an address.
+  ["first", "x.co", "x.co"],
+  ["first", "t.co", "t.co"],
+  // Joiners between letters: Sinhala "Sri" with a zero-width joiner, Persian with a zero-width non-joiner.
+  ["first", "\u0DC1\u0DCA\u200D\u0DBB\u0DD3", "\u0DC1\u0DCA\u200D\u0DBB\u0DD3"],
+  ["first", "\u0639\u0644\u06CC\u200C\u0631\u0636\u0627", "\u0639\u0644\u06CC\u200C\u0631\u0636\u0627"],
+  // 42 code points, 19 visible characters.
+  ["first", "లక్ష్మీనరసింహస్వామి వెంకటసుబ్రహ్మణ్యం శర్మ", "లక్ష్మీనరసింహస్వామి వెంకటసుబ్రహ్మణ్యం శర్మ"],
+  // Decomposed Vietnamese (e, circumflex, tilde) comes back composed.
+  ["first", "Nguye\u0302\u0303n Thi", "Nguy\u1EC5n Thi"],
+  // Thai with a vowel and a tone mark stacked on one consonant.
+  ["first", "\u0E1B\u0E34\u0E48\u0E19\u0E17\u0E34\u0E1E\u0E22\u0E4C", "\u0E1B\u0E34\u0E48\u0E19\u0E17\u0E34\u0E1E\u0E22\u0E4C"],
 ];
 
 const refused: [NamePart, string, string][] = [
@@ -33,6 +53,29 @@ const refused: [NamePart, string, string][] = [
   ["first", "http://x.co", "characters"],
   ["first", "www.x.co", "address"],
   ["last", "asha.com", "address"],
+  ["first", "Asha.COM", "address"],
+  ["first", "spam.example.in", "address"],
+  ["first", "Meera www.kavya", "address"],
+  // Joiners only between two letters or marks.
+  ["first", "\u200DAsha", "characters"],
+  ["first", "Asha\u200D", "characters"],
+  ["first", "As\u200D\u200Dha", "characters"],
+  ["first", "Asha \u200CRao", "characters"],
+  ["first", "Asha\u200C Rao", "characters"],
+  // Other invisible format characters, anywhere.
+  ["first", "As\u202Eha", "characters"],
+  ["first", "As\u2066ha", "characters"],
+  ["first", "As\u00ADha", "characters"],
+  ["first", "As\u200Bha", "characters"],
+  ["first", "As\uFEFFha", "characters"],
+  // Hangul fillers look like nothing at all.
+  ["first", "\u3164\u3164", "invisible"],
+  ["first", "As\u115Fha", "invisible"],
+  ["first", "As\u1160ha", "invisible"],
+  ["last", "\uFFA0", "invisible"],
+  ["first", "A" + "\u0301".repeat(30), "marks"],
+  // 41 visible characters, each a consonant with a vowel sign.
+  ["first", "\u0C15\u0C3F".repeat(41), "tooLong"],
   ["first", "a@b.com", "characters"],
   ["first", "😀", "characters"],
   ["first", "Asha😀", "characters"],
@@ -64,8 +107,14 @@ describe("checkName", () => {
     expect(checkName("last", "Name").ok).toBe(true);
   });
 
-  it("allows exactly 40 characters", () => {
+  it("allows exactly 40 characters, counted as a person sees them", () => {
     expect(checkName("first", "Abcdefghij".repeat(4)).ok).toBe(true);
+    expect(checkName("first", "\u0C15\u0C3F".repeat(40)).ok).toBe(true);
+  });
+
+  it("allows up to six combining marks in a row", () => {
+    expect(checkName("first", "Ab" + "\u0301\u0302\u0303\u0304\u0306\u0307")).toMatchObject({ ok: true });
+    expect(checkName("first", "Ab" + "\u0301\u0302\u0303\u0304\u0306\u0307\u0308")).toEqual({ ok: false, reason: "marks" });
   });
 
   it("keeps the placeholder list short", () => {

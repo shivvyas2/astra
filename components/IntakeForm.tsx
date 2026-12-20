@@ -4,17 +4,8 @@ import type { GeoResult } from "@/lib/geo";
 import { PlaceAutocomplete } from "./PlaceAutocomplete";
 import { resolveTimezone } from "@/lib/geo";
 import { useI18n } from "@/lib/i18n/client";
-import { checkOwnName, nameMessageKey, type NameMessageKey, type NamePart } from "@/lib/profiles/name";
-
-/** lib/profiles/name.ts's messages, as `intake.errors` keys in each language. */
-const NAME_ERROR_KEYS: Record<NameMessageKey, "firstName" | "lastName" | "nameLetters" | "notFirstName" | "notLastName" | "nameTooLong"> = {
-  missingFirst: "firstName",
-  missingLast: "lastName",
-  letters: "nameLetters",
-  notFirst: "notFirstName",
-  notLast: "notLastName",
-  tooLong: "nameTooLong",
-};
+import { checkOwnName, nameMessageKey, type NamePart } from "@/lib/profiles/name";
+import { NAME_ERROR_KEYS } from "@/lib/i18n/errors";
 
 export type IntakeInitial = {
   firstName?: string;
@@ -53,6 +44,7 @@ export function IntakeForm({
   someoneElse = false,
   anyAge = false,
   ownName = false,
+  storedName,
 }: {
   action: (fd: FormData) => void;
   initial?: IntakeInitial;
@@ -66,6 +58,11 @@ export function IntakeForm({
   anyAge?: boolean;
   /** The account's own name, held to lib/profiles/name.ts. */
   ownName?: boolean;
+  /**
+   * The name already saved, when the form is not prefilled with it (the
+   * intake page): a part sent back as it is stored is not checked, as on the server.
+   */
+  storedName?: { firstName: string; lastName: string } | null;
 }) {
   const i18n = useI18n();
   const { t, f } = i18n;
@@ -87,8 +84,8 @@ export function IntakeForm({
     const fd = new FormData(e.currentTarget);
     const errors: Partial<Record<NamePart, string>> = {};
     for (const [part, field, before] of [
-      ["first", "first_name", initial?.firstName],
-      ["last", "last_name", initial?.lastName],
+      ["first", "first_name", storedName?.firstName ?? initial?.firstName],
+      ["last", "last_name", storedName?.lastName ?? initial?.lastName],
     ] as const) {
       const r = checkOwnName(part, String(fd.get(field) ?? ""), before);
       if (!r.ok) errors[part] = t.intake.errors[NAME_ERROR_KEYS[nameMessageKey(part, r.reason)]];
