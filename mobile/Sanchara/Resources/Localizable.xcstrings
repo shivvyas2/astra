@@ -15277,6 +15277,138 @@
           }
         }
       }
+    },
+    "Previous day": {
+      "comment": "Transits: the date row's button, for VoiceOver.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પાછલો દિવસ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पिछला दिन"
+          }
+        }
+      }
+    },
+    "Next day": {
+      "comment": "Transits: the date row's button, for VoiceOver.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આવતો દિવસ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगला दिन"
+          }
+        }
+      }
+    },
+    "Choose a date": {
+      "comment": "Transits: opens the calendar.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તારીખ પસંદ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तारीख चुनें"
+          }
+        }
+      }
+    },
+    "This is the sky for %@. The newer one could not be loaded.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ %@ નું આકાશ છે. નવું લોડ થઈ શક્યું નહીં."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह %@ का आसमान है। नया वाला लोड नहीं हो सका।"
+          }
+        }
+      }
+    },
+    "In the sky on %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ના દિવસે આકાશમાં"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ को आसमान में"
+          }
+        }
+      }
+    },
+    "%@ in house %lld": {
+      "comment": "Transits, VoiceOver: a planet on the chosen day and its house.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ભાવ %2$lld માં"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ भाव %2$lld में"
+          }
+        }
+      }
+    },
+    "The sky on %@, over your birth chart: %@.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ નું આકાશ, તમારી જન્મ કુંડળી પર: %2$@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ का आसमान, आपकी जन्म कुंडली पर: %2$@।"
+          }
+        }
+      }
+    },
+    "The sky on %@, counted from your Moon: %@.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ નું આકાશ, તમારા ચંદ્રથી ગણેલું: %2$@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ का आसमान, आपके चंद्र से गिना हुआ: %2$@।"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

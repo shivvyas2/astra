@@ -67,6 +67,8 @@ struct ChartScreen: View {
     /// Ashtakavarga's chips sit in a row that scrolls. Only pictures turn it
     /// off, since a picture cannot draw a scroll view.
     var chipsScroll = true
+    /// The transit screen's model. Only pictures pass one in.
+    var transit: TransitModel? = nil
 
     /// The chart shown: `id`, or where previous and next have stepped to.
     @State private var current: ChartID
@@ -80,7 +82,8 @@ struct ChartScreen: View {
 
     init(id: ChartID, chart: NatalChart, store: ChartSetStore, script: NameScript,
          onAddBirthTime: @escaping () -> Void = {}, onClose: @escaping () -> Void = {},
-         keyStartsOpen: Bool = false, table: AshtakavargaTable? = nil, chipsScroll: Bool = true) {
+         keyStartsOpen: Bool = false, table: AshtakavargaTable? = nil, chipsScroll: Bool = true,
+         transit: TransitModel? = nil) {
         self.id = id
         self.chart = chart
         self.store = store
@@ -89,6 +92,7 @@ struct ChartScreen: View {
         self.onClose = onClose
         self.keyStartsOpen = keyStartsOpen
         self.chipsScroll = chipsScroll
+        self.transit = transit
         _current = State(initialValue: id)
         _table = State(initialValue: table ?? AshtakavargaTable(id) ?? .sarva)
     }
@@ -193,9 +197,8 @@ struct ChartScreen: View {
         .readableColumn(480)
     }
 
-    /// The body for each kind of chart. Transits and the dasha timeline have
-    /// screens of their own to come; until then they show their name and what
-    /// they are for.
+    /// The body for each kind of chart. The dasha timeline has a screen of
+    /// its own to come; until then it shows its name and what it is for.
     @ViewBuilder
     private var chartBody: some View {
         let content = content
@@ -212,7 +215,11 @@ struct ChartScreen: View {
                 ashtakavarga(content)
             case .sudarshan:
                 sudarshan(content)
-            case .transit, .dasha:
+            case .transit:
+                // Its own fetch, not the chart set's; a new chart starts afresh.
+                TransitScreen(chart: chart, script: script, model: transit, keyStartsOpen: keyStartsOpen)
+                    .id(KundliReveal.key(for: chart))
+            case .dasha:
                 about
             }
         }
