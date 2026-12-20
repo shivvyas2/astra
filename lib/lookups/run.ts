@@ -36,26 +36,30 @@ export type LookupInput = { topics: LookupTopic[]; whose: "self" | "other" | "bo
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isDate = (v: unknown): v is string => typeof v === "string" && DATE.test(v) && DateTime.fromISO(v).isValid;
+/** A string, trimmed; anything else, or a blank string, was not given. */
+const given = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : null);
 
 /** Null when it did not arrive in the right shape. */
 export function readLookup(input: unknown): LookupInput | null {
   const o = (input ?? {}) as Record<string, unknown>;
   const topics = Array.isArray(o.topics) ? [...new Set(o.topics)].filter((t): t is LookupTopic => (TOPICS as readonly unknown[]).includes(t)) : [];
   if (!topics.length) return null;
-  // Null from is today. A day asked for that does not exist (2026-11-31) is
-  // kept apart, so it is turned back rather than answered as today, whose
-  // stored reading would then pass for that day's. Muhurat still sees null.
-  const given = typeof o.from === "string" ? o.from.trim() : "";
-  const badFrom = topics.includes("day") && given && !isDate(given as unknown) ? given.slice(0, 40) : null;
+  // Null from is today. Both fields come from one trimmed value, so they can
+  // never disagree: a real date is from, and a day asked for that does not
+  // exist (2026-11-31) is badFrom, turned back rather than answered as today,
+  // whose stored reading would then pass for that day's. Muhurat sees null.
+  const from = given(o.from);
+  const real = from !== null && isDate(from as unknown);
+  const to = given(o.to);
   return {
     topics: topics.slice(0, 6),
     whose: o.whose === "other" || o.whose === "both" ? o.whose : "self",
     draw: o.draw === true,
     activity: (ACTIVITIES as readonly unknown[]).includes(o.activity) ? (o.activity as Activity) : "general",
-    from: isDate(o.from) ? o.from : null,
-    to: isDate(o.to) ? o.to : null,
+    from: real ? from : null,
+    to: to !== null && isDate(to) ? to : null,
     place: typeof o.place === "string" && o.place.trim() ? o.place.trim().slice(0, 120) : null,
-    badFrom,
+    badFrom: topics.includes("day") && from !== null && !real ? from.slice(0, 40) : null,
   };
 }
 

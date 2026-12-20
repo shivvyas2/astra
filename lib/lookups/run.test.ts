@@ -48,6 +48,8 @@ describe("readLookup", () => {
     // Muhurat is handed exactly what it was before: a bad from is null.
     expect(readLookup({ ...day, topics: ["muhurat"], from: "2026-11-31" })).toMatchObject({ from: null, badFrom: null });
     expect(readLookup({ ...day, topics: ["day", "muhurat"], from: "2026-11-31" })).toMatchObject({ from: null, badFrom: "2026-11-31" });
+    // One trimmed value decides both, for muhurat as for day.
+    expect(readLookup({ ...day, topics: ["muhurat"], from: " 2026-12-18 ", to: "2026-12-19\n" })).toMatchObject({ from: "2026-12-18", to: "2026-12-19", badFrom: null });
   });
   it("is the same bytes every time, with no date in it", async () => {
     vi.resetModules();
@@ -138,7 +140,7 @@ describe("a particular day", () => {
       self, other: null, today, find, skyPlace: { lat: 23.02, lng: 72.57, tradition: "vedic" }, readings,
     });
 
-  it("gives back the readings they were sent, word for word, morning first", async () => {
+  it("gives back the readings they were sent, as stored, morning first", async () => {
     readings.mockResolvedValueOnce([NIGHT, MORNING]);
     const { content, error, blocks } = await day("2026-11-20");
     expect(error).toBeUndefined();
@@ -217,6 +219,26 @@ describe("a particular day", () => {
     expect(readings).not.toHaveBeenCalled();
     expect(sky.calls).toBe(0);
     expect((await asSent("1899-12-31")).content).toContain("the date given is outside 1900 to 2100");
+  });
+  it("reads a padded date as the date it is", async () => {
+    for (const from of [" 2026-12-18", "2026-12-18 ", "\t2026-12-18\n"]) {
+      readings.mockClear();
+      const { content } = await asSent(from, "2026-12-20");
+      expect(content.split("\n")[0]).toBe("Asha's day: Friday, 18 December 2026 (2026-12-18), 2 days ago.");
+      expect(readings).toHaveBeenCalledTimes(1);
+      expect(readings).toHaveBeenCalledWith("2026-12-18");
+    }
+  });
+  it("never answers a date that was given as today", async () => {
+    const today = "2026-11-25";
+    for (const from of ["", "   ", "yesterday", "2026-12-20T10:00:00Z", "2026-11-31", " 2026-11-31 ", 20261218, null, " 2026-12-18 "]) {
+      const first = (await asSent(from, today)).content.split("\n\n")[0];
+      const asked = typeof from === "string" ? from.trim() : "";
+      if (!asked) expect(first, String(from)).toContain(`(${today}), today.`);
+      else if (first.includes("cannot be looked up")) expect(first, asked).toContain(`"${asked}"`);
+      else expect(first, asked).toContain(`(${asked}), `);
+      if (asked) expect(first, asked).not.toContain(", today.");
+    }
   });
   it("knows a leap day", async () => {
     expect((await asSent("2028-02-29")).content).toContain("Tuesday, 29 February 2028 (2028-02-29)");
