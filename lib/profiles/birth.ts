@@ -94,7 +94,10 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
  */
 export function parseBirthFields(
   input: FormData | Record<string, unknown>,
-  opts: { requireLastName?: boolean; /** The account's own profile: at least this old. */ minAge?: number; today?: DateTime } = {},
+  opts: { requireLastName?: boolean; /** The account's own profile: at least this old. */ minAge?: number; today?: DateTime;
+    /** With an unknown time and no rough part of day, keep a valid `birth_time` as sent instead of noon. */
+    keepSentTime?: boolean;
+  } = {},
 ): Parsed<BirthFields> {
   const src = sourceOf(input);
   const requireLastName = opts.requireLastName ?? true;
@@ -130,7 +133,14 @@ export function parseBirthFields(
     if (approx && !isApproxTime(approx)) {
       return { ok: false, error: "birth_time_approx must be morning, afternoon, evening or night" };
     }
-    birthTime = isApproxTime(approx) ? APPROX_TIMES[approx] : UNKNOWN_TIME;
+    // Re-saving a profile photo sends the stored time back; keep it rather
+    // than recasting for noon.
+    const sent = opts.keepSentTime ? text(src, "birth_time") : "";
+    birthTime = isApproxTime(approx)
+      ? APPROX_TIMES[approx]
+      : sent && TIME.test(sent)
+        ? sent.slice(0, 5)
+        : UNKNOWN_TIME;
   }
 
   const placeName = text(src, "place_name");

@@ -57,4 +57,47 @@ final class ProfilePhotoTests: XCTestCase {
         )
         XCTAssertNotNil(body.range(of: Data("name=\"first_name\"".utf8)))
     }
+
+    func testKeepingDetailsWithAnUnknownBirthTimeStaysUnknown() throws {
+        let details = BirthProfileDetails(
+            firstName: "Asha",
+            lastName: "Test",
+            birthDate: "1990-03-04",
+            birthTime: "18:00:00",
+            placeName: "Pune, India",
+            lat: 18.52,
+            lng: 73.86,
+            timezone: "Asia/Kolkata",
+            avatarUrl: nil,
+            birthTimeKnown: false
+        )
+        let input = BirthProfileInput(keeping: details, photoJPEG: Data([0xFF, 0xD8]))
+
+        XCTAssertFalse(input.birthTimeKnown)
+        XCTAssertEqual(input.birthTime, "18:00")
+        XCTAssertEqual(input.firstName, "Asha")
+        XCTAssertEqual(input.timezone, "Asia/Kolkata")
+        XCTAssertNotNil(input.photoJPEG)
+
+        let body = String(decoding: input.multipartBody(boundary: "b"), as: UTF8.self)
+        XCTAssertTrue(
+            body.contains("name=\"birth_time_known\"\r\n\r\nfalse\r\n"),
+            "the unknown flag must travel with the photo"
+        )
+    }
+
+    func testKeepingDetailsWithAKnownBirthTimeStaysKnown() {
+        let details = BirthProfileDetails(
+            firstName: "Asha",
+            lastName: "Test",
+            birthDate: "1990-03-04",
+            birthTime: "06:30:00",
+            placeName: "Pune, India",
+            lat: 18.52,
+            lng: 73.86,
+            timezone: "Asia/Kolkata",
+            avatarUrl: nil
+        )
+        XCTAssertTrue(BirthProfileInput(keeping: details, photoJPEG: nil).birthTimeKnown)
+    }
 }

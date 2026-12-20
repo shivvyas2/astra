@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
   // Shared with the web intake and saved people. `birth_time_known=false`
   // makes `birth_time` optional (noon, or the rough part of day chosen).
-  const parsed = parseBirthFields(form, { minAge: MIN_AGE });
+  const parsed = parseBirthFields(form, { minAge: MIN_AGE, keepSentTime: true });
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const birth = parsed.value;
 

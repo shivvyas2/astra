@@ -514,17 +514,7 @@ struct ProfileView: View {
 
         do {
             try await SancharaAPI.saveProfile(
-                BirthProfileInput(
-                    firstName: details.firstName,
-                    lastName: details.lastName,
-                    birthDate: details.birthDate,
-                    birthTime: details.birthTimeShort,
-                    placeName: details.placeName,
-                    lat: details.lat,
-                    lng: details.lng,
-                    timezone: details.timezone,
-                    photoJPEG: jpeg
-                )
+                BirthProfileInput(keeping: details, photoJPEG: jpeg)
             )
             await profile.load()
         } catch {

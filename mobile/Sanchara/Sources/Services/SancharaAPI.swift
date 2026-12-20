@@ -501,3 +501,23 @@ struct BirthProfileInput {
         return body
     }
 }
+
+extension BirthProfileInput {
+    /// The details already on file, sent back with a new photo. Carries the
+    /// time-known flag so saving a photo never recasts a chart cast without
+    /// a birth time as if the time were known.
+    init(keeping details: BirthProfileDetails, photoJPEG: Data?) {
+        self.init(
+            firstName: details.firstName,
+            lastName: details.lastName,
+            birthDate: details.birthDate,
+            birthTime: details.birthTimeShort,
+            placeName: details.placeName,
+            lat: details.lat,
+            lng: details.lng,
+            timezone: details.timezone,
+            birthTimeKnown: details.isTimeKnown,
+            photoJPEG: photoJPEG
+        )
+    }
+}
