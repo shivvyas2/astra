@@ -17,7 +17,7 @@ export default async function IntakePage() {
           />
         </div>
         <div className="brut-card p-5 sm:p-6">
-          <IntakeForm action={saveIntake} />
+          <IntakeForm action={saveIntake} ownName />
         </div>
       </div>
     </div>

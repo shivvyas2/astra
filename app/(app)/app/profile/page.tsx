@@ -60,6 +60,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <div className="brut-card p-5 sm:p-6">
           <IntakeForm
             action={saveIntake}
+            ownName
             initial={{
               firstName: p.first_name,
               lastName: p.last_name,

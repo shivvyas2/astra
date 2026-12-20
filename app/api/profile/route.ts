@@ -21,6 +21,19 @@ async function uploadAvatar(userId: string, file: File): Promise<string | null> 
 }
 
 /**
+ * The name already saved, so one sent back unchanged is not checked again.
+ * Null for a first profile, or when it cannot be read (then the name is checked).
+ */
+async function storedName(supabase: Awaited<ReturnType<typeof createRouteSupabase>>) {
+  try {
+    const { data } = await supabase.from("birth_profiles").select("first_name, last_name").maybeSingle();
+    return data ? { firstName: String(data.first_name ?? ""), lastName: String(data.last_name ?? "") } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Birth-detail intake for native clients.
  *
  * The web app does this through the `saveIntake` server action, which a native
@@ -36,7 +49,7 @@ export async function POST(request: Request) {
 
   // Shared with the web intake and saved people. `birth_time_known=false`
   // makes `birth_time` optional (noon, or the rough part of day chosen).
-  const parsed = parseBirthFields(form, { minAge: MIN_AGE, keepSentTime: true });
+  const parsed = parseBirthFields(form, { minAge: MIN_AGE, keepSentTime: true, ownName: { stored: await storedName(supabase) } });
   if (!parsed.ok) return Response.json({ error: parsed.error }, { status: 400 });
   const birth = parsed.value;
 

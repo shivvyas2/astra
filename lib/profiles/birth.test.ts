@@ -99,3 +99,53 @@ describe("the account's own birth year", () => {
     expect(on("2025-01-01").ok).toBe(true);
   });
 });
+
+describe("parseBirthFields: the account's own name", () => {
+  const own = { ...valid, first_name: "Kavya", last_name: "Rao" };
+
+  it("checks a new name, and keeps the rule off for anyone else", () => {
+    const mine = parseBirthFields(form({ ...own, first_name: "Kavya123" }), { ownName: { stored: null } });
+    expect(mine).toEqual({ ok: false, error: "Use letters only for your name." });
+    expect(parseBirthFields(form({ ...own, first_name: "Kavya123" })).ok).toBe(true);
+  });
+
+  it("says which part is not a name", () => {
+    expect(parseBirthFields(form({ ...own, first_name: "test" }), { ownName: { stored: null } })).toEqual({
+      ok: false, error: "That doesn't look like a name. Please enter your real first name.",
+    });
+    expect(parseBirthFields(form({ ...own, last_name: "zzzz" }), { ownName: { stored: null } })).toEqual({
+      ok: false, error: "That doesn't look like a name. Please enter your real last name.",
+    });
+    expect(parseBirthFields(form({ ...own, last_name: "Abcdefghij".repeat(4) + "k" }), { ownName: { stored: null } })).toEqual({
+      ok: false, error: "Keep your name to 40 characters or fewer.",
+    });
+  });
+
+  it("saves the name normalised", () => {
+    const r = parseBirthFields(form({ ...own, first_name: "  Rene\u0301e   Devi " }), { ownName: { stored: null } });
+    expect(r.ok && r.value.firstName).toBe("Ren\u00e9e Devi");
+  });
+
+  it("lets an unchanged stored name through, so other changes still save", () => {
+    const stored = { firstName: "Kavya123", lastName: "Rao" };
+    const r = parseBirthFields(form({ ...own, first_name: "Kavya123", place_name: "Pune, India" }), { ownName: { stored } });
+    expect(r.ok && r.value.firstName).toBe("Kavya123");
+  });
+
+  it("refuses a stored bad name changed to another bad name", () => {
+    const stored = { firstName: "Kavya123", lastName: "Rao" };
+    const r = parseBirthFields(form({ ...own, first_name: "Kavya1234" }), { ownName: { stored } });
+    expect(r).toEqual({ ok: false, error: "Use letters only for your name." });
+  });
+
+  it("still checks a changed last name when the first is unchanged", () => {
+    const stored = { firstName: "Kavya123", lastName: "Rao" };
+    const r = parseBirthFields(form({ ...own, first_name: "Kavya123", last_name: "R@o" }), { ownName: { stored } });
+    expect(r).toEqual({ ok: false, error: "Use letters only for your name." });
+  });
+
+  it("keeps the last name required, as before", () => {
+    const r = parseBirthFields(form({ ...own, last_name: "" }), { ownName: { stored: null } });
+    expect(r).toEqual({ ok: false, error: "Missing required field: last_name" });
+  });
+});

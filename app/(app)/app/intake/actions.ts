@@ -26,8 +26,18 @@ export async function saveIntake(formData: FormData) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  // The same checks `POST /api/profile` runs, including the unknown-time path.
-  const parsed = parseBirthFields(formData, { minAge: MIN_AGE });
+  // A first profile starts in English (the column's default). Someone who
+  // has been using the site in Hindi or Gujarati (their cookie, or their
+  // browser's language) keeps it. Read before saving, while nothing is stored.
+  // The stored name also tells a changed name from one sent back as it was.
+  const { data: existing } = await supabase.from("birth_profiles").select("user_id, first_name, last_name").maybeSingle();
+
+  // The same checks `POST /api/profile` runs, including the unknown-time path
+  // and the rule for the account's own name.
+  const parsed = parseBirthFields(formData, {
+    minAge: MIN_AGE,
+    ownName: { stored: existing ? { firstName: String(existing.first_name ?? ""), lastName: String(existing.last_name ?? "") } : null },
+  });
   if (!parsed.ok) throw new Error(parsed.error);
   const birth = parsed.value;
 
@@ -37,10 +47,6 @@ export async function saveIntake(formData: FormData) {
     avatarUrl = await uploadAvatar(user.id, photo);
   }
 
-  // A first profile starts in English (the column's default). Someone who
-  // has been using the site in Hindi or Gujarati (their cookie, or their
-  // browser's language) keeps it. Read before saving, while nothing is stored.
-  const { data: existing } = await supabase.from("birth_profiles").select("user_id").maybeSingle();
   const chosen = await getLocale();
 
   await saveBirthProfile({

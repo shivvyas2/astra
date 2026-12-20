@@ -1,10 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const { getUser, createRouteSupabase, saveBirthProfile } = vi.hoisted(() => {
+const { getUser, storedName, createRouteSupabase, saveBirthProfile } = vi.hoisted(() => {
   const getUser = vi.fn();
+  // The name already saved, read by the route to tell a changed name from one sent back.
+  const storedName = vi.fn(async (): Promise<{ data: unknown; error: unknown }> => ({ data: null, error: null }));
   return {
     getUser,
-    createRouteSupabase: vi.fn(async () => ({ auth: { getUser } })),
+    storedName,
+    createRouteSupabase: vi.fn(async () => ({
+      auth: { getUser },
+      from: () => ({ select: () => ({ maybeSingle: storedName }) }),
+    })),
     saveBirthProfile: vi.fn(async () => {}),
   };
 });
@@ -35,6 +41,8 @@ const valid = {
 beforeEach(() => {
   getUser.mockReset();
   saveBirthProfile.mockReset();
+  storedName.mockReset();
+  storedName.mockResolvedValue({ data: null, error: null });
 });
 
 describe("POST /api/profile", () => {
@@ -122,5 +130,37 @@ describe("POST /api/profile", () => {
     const res = await POST(form({ ...valid, birth_time: "half six" }));
     expect(res.status).toBe(400);
     expect(saveBirthProfile).not.toHaveBeenCalled();
+  });
+
+  describe("the account's own name", () => {
+    const mine = { ...valid, first_name: "Kavya", last_name: "Rao" };
+
+    it("refuses a new name that is not a name, with a message that reads on its own", async () => {
+      getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
+      const res = await POST(form({ ...mine, first_name: "Kavya123" }));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "Use letters only for your name." });
+      expect(saveBirthProfile).not.toHaveBeenCalled();
+    });
+
+    it("saves other changes when an older stored name is sent back unchanged", async () => {
+      getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
+      storedName.mockResolvedValue({ data: { first_name: "Kavya123", last_name: "Rao" }, error: null });
+      const res = await POST(form({ ...mine, first_name: "Kavya123", place_name: "Pune, India" }));
+      expect(res.status).toBe(200);
+      expect(saveBirthProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ firstName: "Kavya123", placeName: "Pune, India" }),
+        expect.anything(),
+      );
+    });
+
+    it("refuses a stored name changed to another that is not a name", async () => {
+      getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
+      storedName.mockResolvedValue({ data: { first_name: "Kavya123", last_name: "Rao" }, error: null });
+      const res = await POST(form({ ...mine, first_name: "test" }));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: "That doesn't look like a name. Please enter your real first name." });
+      expect(saveBirthProfile).not.toHaveBeenCalled();
+    });
   });
 });

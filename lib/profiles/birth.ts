@@ -1,4 +1,5 @@
 import { DateTime, IANAZone } from "luxon";
+import { checkOwnName, nameMessage, type NamePart } from "./name";
 
 /**
  * Birth details as a form or a JSON body sends them, checked once for every
@@ -97,16 +98,36 @@ export function parseBirthFields(
   opts: { requireLastName?: boolean; /** The account's own profile: at least this old. */ minAge?: number; today?: DateTime;
     /** With an unknown time and no rough part of day, keep a valid `birth_time` as sent instead of noon. */
     keepSentTime?: boolean;
+    /**
+     * The account's own name: it has to look like a name (lib/profiles/name.ts).
+     * `stored` is the name already saved, if any; a part sent back unchanged is
+     * not checked again, so an older name never blocks saving anything else.
+     */
+    ownName?: { stored: { firstName: string; lastName: string } | null };
   } = {},
 ): Parsed<BirthFields> {
   const src = sourceOf(input);
   const requireLastName = opts.requireLastName ?? true;
 
-  const firstName = text(src, "first_name");
-  const lastName = text(src, "last_name");
+  let firstName = text(src, "first_name");
+  let lastName = text(src, "last_name");
   if (!firstName) return { ok: false, error: "Missing required field: first_name" };
   if (requireLastName && !lastName) return { ok: false, error: "Missing required field: last_name" };
   if (firstName.length > 80 || lastName.length > 80) return { ok: false, error: "Names must be 80 characters or fewer" };
+
+  if (opts.ownName) {
+    const stored = opts.ownName.stored;
+    const checked = (part: NamePart, sent: string, before: string | undefined): Parsed<string> => {
+      const r = checkOwnName(part, sent, before);
+      return r.ok ? r : { ok: false, error: nameMessage(part, r.reason) };
+    };
+    const first = checked("first", firstName, stored?.firstName);
+    if (!first.ok) return first;
+    const last = checked("last", lastName, stored?.lastName);
+    if (!last.ok) return last;
+    firstName = first.value;
+    lastName = last.value;
+  }
 
   const birthDate = text(src, "birth_date");
   if (!birthDate) return { ok: false, error: "Missing required field: birth_date" };
