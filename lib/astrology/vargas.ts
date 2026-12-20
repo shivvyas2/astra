@@ -68,6 +68,17 @@ export function vargaSign(varga: Varga, sign: number, degree: number): number {
   return (rule.start(sign) + part * (rule.step ?? 1)) % 12;
 }
 
+/** Which slice of its sign a position falls in, counted from 1, and how many slices the sign has. */
+export function vargaPart(varga: Varga, sign: number, degree: number): { part: number; of: number } {
+  const deg = Math.min(Math.max(degree, 0), 29.999999);
+  if (varga === "D30") {
+    const table = odd(sign) ? D30_ODD : D30_EVEN;
+    return { part: table.findIndex(([to]) => deg < to) + 1, of: table.length };
+  }
+  const of = varga === "D2" ? 2 : RULES[varga]!.parts;
+  return { part: Math.floor((deg * of) / 30 + 1e-9) + 1, of };
+}
+
 /** Degrees from a position to the nearest cut of its varga. */
 function toNearestCut(varga: Varga, sign: number, degree: number): number {
   const cuts =
@@ -77,8 +88,8 @@ function toNearestCut(varga: Varga, sign: number, degree: number): number {
   return Math.min(...cuts.map((c) => Math.abs(c - degree)));
 }
 
-export type VargaPlanet = { name: string; sign: string; house: number; retrograde: boolean; dignity: "exalted" | "debilitated" | "own" | null; vargottama: boolean };
-export type VargaChart = { varga: Varga; ascendant: string; planets: VargaPlanet[]; /** About how many minutes of birth time would move its ascendant. */ edgeMinutes: number };
+export type VargaPlanet = { name: string; sign: string; house: number; retrograde: boolean; dignity: "exalted" | "debilitated" | "own" | null; vargottama: boolean; /** Which slice of its birth sign it falls in, from 1. */ part: number };
+export type VargaChart = { varga: Varga; ascendant: string; /** How many slices a sign is cut into here. */ parts: number; planets: VargaPlanet[]; /** About how many minutes of birth time would move its ascendant. */ edgeMinutes: number };
 
 /** The rising sign moves a degree in about four minutes; enough to warn by. */
 const MINUTES_PER_DEGREE = 4;
@@ -109,9 +120,10 @@ export function vargaChart(chart: Chart, varga: Varga): VargaChart | null {
                 ? "own"
                 : null,
         vargottama: sign === p.sign,
+        part: vargaPart(varga, signIndex(p.sign), p.degree).part,
       };
     });
-  return { varga, ascendant, planets, edgeMinutes: Math.round(toNearestCut(varga, asc, chart.ascendant.degree) * MINUTES_PER_DEGREE) };
+  return { varga, ascendant, parts: vargaPart(varga, asc, chart.ascendant.degree).of, planets, edgeMinutes: Math.round(toNearestCut(varga, asc, chart.ascendant.degree) * MINUTES_PER_DEGREE) };
 }
 
 /** A varga as a reading is given it. */
