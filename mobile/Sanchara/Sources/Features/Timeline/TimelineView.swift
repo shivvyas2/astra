@@ -471,6 +471,9 @@ private struct BandRow: View {
     /// The row inking itself: 0 while it does, 1 at rest.
     @State private var rest: Double = 1
     @State private var began: Date?
+    /// Sub-periods whose third level is open, by lord and start date so a
+    /// reload neither collapses nor mis-opens a row.
+    @State private var openSubs: Set<String> = []
 
     /// Periods that have not happened yet recede rather than disappear: seeing
     /// the shape of the rest of your life is part of the point.
@@ -619,23 +622,15 @@ private struct BandRow: View {
             Text("Sub-periods").eyebrow()
                 .padding(.bottom, 6)
             ForEach(Array(band.antardashas.enumerated()), id: \.offset) { index, sub in
-                let isNow = sub.start <= today && today < sub.end
-                HStack(alignment: .firstTextBaseline) {
-                    if isNow {
-                        Circle().fill(Theme.accent).frame(width: 6, height: 6)
-                            .accessibilityHidden(true)
+                SubPeriodRow(
+                    bandLord: band.lord, sub: sub, today: today,
+                    isOpen: openSubs.contains(sub.id),
+                    onToggle: {
+                        withAnimation(Theme.ease) {
+                            if openSubs.contains(sub.id) { openSubs.remove(sub.id) } else { openSubs.insert(sub.id) }
+                        }
                     }
-                    Text(verbatim: "\(ChartPlanet.displayName(band.lord))–\(ChartPlanet.displayName(sub.lord))")
-                        .font(.scaled(size: 14, weight: isNow ? .semibold : .regular))
-                        .foregroundStyle(isNow ? Theme.accent : Theme.fg)
-                    Spacer(minLength: 8)
-                    Text(verbatim: "\(String(sub.start.prefix(7))) – \(String(sub.end.prefix(7)))")
-                        .font(.brutMono(11, weight: .regular))
-                        .foregroundStyle(isNow ? Theme.accent : Theme.muted)
-                }
-                .padding(.vertical, 10)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(isNow ? .isSelected : [])
+                )
                 if index < band.antardashas.count - 1 {
                     BrutDivider()
                 }
@@ -645,6 +640,92 @@ private struct BandRow: View {
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .brutBordered()
+    }
+}
+
+// MARK: - One sub-period
+
+/// A sub-period line. With a third level it is a button that opens the
+/// pratyantar list beneath it; without one it is the plain line it always was.
+struct SubPeriodRow: View {
+    let bandLord: String
+    let sub: DashaBand.SubPeriod
+    let today: String
+    let isOpen: Bool
+    let onToggle: () -> Void
+
+    private var isNow: Bool { sub.start <= today && today < sub.end }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if sub.hasThirdLevel {
+                Button(action: onToggle) { line(showsChevron: true) }
+                    .buttonStyle(.plain)
+                    .accessibilityValue(isOpen ? L10n.string("Open") : L10n.string("Closed"))
+                    .accessibilityAddTraits(isNow ? .isSelected : [])
+                if isOpen { thirdLevel }
+            } else {
+                line(showsChevron: false)
+                    .accessibilityAddTraits(isNow ? .isSelected : [])
+            }
+        }
+    }
+
+    private func line(showsChevron: Bool) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            if isNow {
+                Circle().fill(Theme.accent).frame(width: 6, height: 6)
+                    .accessibilityHidden(true)
+            }
+            Text(verbatim: "\(ChartPlanet.displayName(bandLord))–\(ChartPlanet.displayName(sub.lord))")
+                .font(.scaled(size: 14, weight: isNow ? .semibold : .regular))
+                .foregroundStyle(isNow ? Theme.accent : Theme.fg)
+            Spacer(minLength: 8)
+            Text(verbatim: "\(String(sub.start.prefix(7))) – \(String(sub.end.prefix(7)))")
+                .font(.brutMono(11, weight: .regular))
+                .foregroundStyle(isNow ? Theme.accent : Theme.muted)
+            if showsChevron {
+                Image(systemName: "chevron.down")
+                    .font(.scaled(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .rotationEffect(.degrees(isOpen ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.vertical, 10)
+        .frame(minHeight: showsChevron ? 44 : 0)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    private var thirdLevel: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Third level").eyebrow()
+                .padding(.bottom, 4)
+            ForEach(Array((sub.pratyantars ?? []).enumerated()), id: \.offset) { _, p in
+                let now = p.contains(today: today)
+                HStack(alignment: .firstTextBaseline) {
+                    if now {
+                        Circle().fill(Theme.accent).frame(width: 5, height: 5)
+                            .accessibilityHidden(true)
+                    }
+                    Text(verbatim: ChartPlanet.displayName(p.lord))
+                        .font(.scaled(size: 13, weight: now ? .semibold : .regular))
+                        .foregroundStyle(now ? Theme.accent : Theme.fg.opacity(0.8))
+                    Spacer(minLength: 8)
+                    Text(verbatim: p.rangeLabel)
+                        .font(.brutMono(11, weight: .regular))
+                        .foregroundStyle(now ? Theme.accent : Theme.muted)
+                }
+                .padding(.vertical, 6)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(ChartPlanet.displayName(p.lord)), \(p.rangeLabel)")
+                .accessibilityAddTraits(now ? .isSelected : [])
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.bottom, 8)
+        .transition(.opacity)
     }
 }
 

@@ -22,6 +22,13 @@ struct DashaBand: Identifiable, Hashable {
         let lord: String
         let start: String
         let end: String
+        /// The third level. Nil from an older server and from payloads cached
+        /// before it existed; the row then has nothing to open.
+        let pratyantars: [Pratyantar]?
+
+        /// Stable across reloads, unlike an index.
+        var id: String { "\(lord)-\(start)" }
+        var hasThirdLevel: Bool { !(pratyantars ?? []).isEmpty }
     }
 
     init(
@@ -79,6 +86,27 @@ extension DashaBand: Decodable {
             meaning: try c.decodeIfPresent(String.self, forKey: .meaning),
             stale: try c.decodeIfPresent(Bool.self, forKey: .stale) ?? false
         )
+    }
+}
+
+/// One third-level period inside a sub-period.
+struct Pratyantar: Decodable, Hashable {
+    let lord: String
+    let start: String // ISO date
+    let end: String
+
+    /// "5 Mar 2027 to 21 Apr 2027": calendar days in the phone's region
+    /// order, joined by a catalog word so every language reads it naturally.
+    var rangeLabel: String {
+        let from = format(start), to = format(end)
+        return L10n.string("\(from) to \(to)")
+    }
+
+    func contains(today: String) -> Bool { start <= today && today < end }
+
+    private func format(_ value: String) -> String {
+        guard let date = TimelineDate.parse(value) else { return value }
+        return TimelineDate.day.string(from: date)
     }
 }
 

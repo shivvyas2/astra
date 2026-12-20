@@ -19,6 +19,22 @@
     "%@ / %@": {
       "shouldTranslate": false
     },
+    "%@ to %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ થી %@ સુધી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ से %@ तक"
+          }
+        }
+      }
+    },
     "%@ a month": {
       "localizations": {
         "gu": {
@@ -8824,6 +8840,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "सूर्य राशि"
+          }
+        }
+      }
+    },
+    "Third level": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ત્રીજું સ્તર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तीसरा स्तर"
           }
         }
       }

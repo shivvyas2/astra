@@ -101,4 +101,72 @@ final class TimelineTests: XCTestCase {
         XCTAssertNil(TimelineDate.parse("not a date"))
         XCTAssertNil(TimelineDate.parse(""))
     }
+
+    // MARK: - The third level
+
+    private func decodeBand(_ sub: String) throws -> DashaBand {
+        let json = """
+        {"lord":"Venus","start":"2020-01-01","end":"2040-01-01","isCurrent":true,"isPast":false,"eventCount":0,
+         "antardashas":[\(sub)]}
+        """
+        return try JSONDecoder().decode(DashaBand.self, from: Data(json.utf8))
+    }
+
+    func testSubPeriodDecodesItsThirdLevel() throws {
+        let b = try decodeBand("""
+        {"lord":"Sun","start":"2027-03-05","end":"2027-09-01",
+         "pratyantars":[{"lord":"Sun","start":"2027-03-05","end":"2027-04-21"},
+                        {"lord":"Moon","start":"2027-04-21","end":"2027-06-01"}]}
+        """)
+        let third = try XCTUnwrap(b.antardashas.first?.pratyantars)
+        XCTAssertEqual(third.map(\.lord), ["Sun", "Moon"])
+        XCTAssertEqual(third.first?.start, "2027-03-05")
+        XCTAssertEqual(third.first?.end, "2027-04-21")
+    }
+
+    /// An older server, and payloads cached before this field existed, have no
+    /// key: the whole timeline must still decode.
+    func testSubPeriodWithoutThirdLevelDecodesAsNil() throws {
+        let b = try decodeBand(#"{"lord":"Sun","start":"2027-03-05","end":"2027-09-01"}"#)
+        XCTAssertEqual(b.antardashas.count, 1)
+        XCTAssertNil(b.antardashas[0].pratyantars)
+    }
+
+    @MainActor
+    func testThirdLevelRangeFollowsThePhonesRegion() {
+        let app = AppLanguage.shared
+        let startCode = app.code, startDevice = app.device
+        defer { app.apply(code: startCode); app.device = startDevice }
+        app.apply(code: "en")
+        let p = Pratyantar(lord: "Sun", start: "2027-03-05", end: "2027-04-21")
+        app.device = Locale(identifier: "en_IN")
+        XCTAssertEqual(p.rangeLabel, "5 Mar 2027 to 21 Apr 2027")
+        app.device = Locale(identifier: "en_US")
+        XCTAssertEqual(p.rangeLabel, "Mar 5, 2027 to Apr 21, 2027")
+    }
+
+    /// "to" is a catalog string, so Hindi and Gujarati put it where their
+    /// grammar wants it, and a day never slips across the date line.
+    @MainActor
+    func testThirdLevelRangeWordsComeFromTheCatalog() {
+        let app = AppLanguage.shared
+        let startCode = app.code, startDevice = app.device
+        defer { app.apply(code: startCode); app.device = startDevice }
+        app.device = Locale(identifier: "en_IN")
+        let p = Pratyantar(lord: "Sun", start: "2027-03-05", end: "2027-04-21")
+        app.apply(code: "hi")
+        XCTAssertTrue(p.rangeLabel.hasSuffix(" तक"), p.rangeLabel)
+        XCTAssertTrue(p.rangeLabel.contains(" से "), p.rangeLabel)
+        app.apply(code: "gu")
+        XCTAssertTrue(p.rangeLabel.hasSuffix(" સુધી"), p.rangeLabel)
+        XCTAssertTrue(p.rangeLabel.contains(" થી "), p.rangeLabel)
+    }
+
+    func testPratyantarContainsToday() {
+        let p = Pratyantar(lord: "Sun", start: "2027-03-05", end: "2027-04-21")
+        XCTAssertTrue(p.contains(today: "2027-03-05"))
+        XCTAssertTrue(p.contains(today: "2027-04-20"))
+        XCTAssertFalse(p.contains(today: "2027-04-21"))
+        XCTAssertFalse(p.contains(today: "2027-03-04"))
+    }
 }
