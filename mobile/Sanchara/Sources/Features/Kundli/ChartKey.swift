@@ -49,7 +49,7 @@ struct ChartKey: View {
                     } else {
                         note("Planets:")
                         grid(planets.map { (label($0), ChartPlanet.name(english: $0, in: script), script == .english ? nil : $0) })
-                        if hasRetrograde { note("A small R means retrograde.") }
+                        if hasRetrograde && !marks.contains(.retrograde) { note("A small R means retrograde.") }
                         let shown = ChartMark.keyOrder.filter(marks.contains)
                         if !shown.isEmpty {
                             note("Marks:")

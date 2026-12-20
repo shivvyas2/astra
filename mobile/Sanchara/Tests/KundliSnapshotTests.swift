@@ -80,9 +80,9 @@ final class KundliSnapshotTests: XCTestCase {
     /// Writes a PNG of `view` into the folder named by `CHART_SHOTS_DIR`, and
     /// does nothing when it is not set, so the suite never writes there.
     @MainActor
-    static func shoot<V: View>(_ name: String, _ view: V) throws {
+    static func shoot<V: View>(_ name: String, width: CGFloat = 360, _ view: V) throws {
         guard let dir = ProcessInfo.processInfo.environment["CHART_SHOTS_DIR"], !dir.isEmpty else { return }
-        let renderer = ImageRenderer(content: view.frame(width: 360).background(Theme.bg))
+        let renderer = ImageRenderer(content: view.frame(width: width).background(Theme.bg))
         renderer.scale = 3
         let png = try XCTUnwrap(renderer.uiImage?.pngData())
         try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
@@ -137,5 +137,8 @@ final class KundliSnapshotTests: XCTestCase {
                 marks: Self.shotMarks.values.flatMap { $0 }, hasOverlay: true, open: true
             )
         }.padding(10))
+        try Self.shoot("overlay-large.png", width: 700, KundliChartView(
+            chart: chart, selected: .constant(nil), marks: Self.shotMarks, showsDegrees: true, overlay: Self.shotOverlay
+        ).padding(10))
     }
 }

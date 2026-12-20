@@ -111,36 +111,47 @@ private struct HouseRegion: Shape {
 /// lib/lookups/chartBlock.ts.
 ///
 /// A second layer (`overlay`, the planets on a chosen day) gets rows of its own
-/// under the house's planets and counts towards whether full names fit. With
-/// no marks, no degrees and no overlay, the layout is exactly what it was.
+/// under the house's planets and never changes how the house's own names are
+/// written. With no marks, no degrees and no overlay, the layout is exactly
+/// what it was.
 struct KundliLabels {
     let full: Bool
     let rows: [[ChartPlanet]]
     /// The second layer's planets in this house, on rows of their own.
     let overlayRows: [[ChartPlanet]]
+    /// The second layer writes full names only in a house with none of its own
+    /// planets, and only where they fit.
+    let overlayFull: Bool
     let size: CGFloat
     /// Two rows or more in a triangle sit towards its wide outer edge.
     let offset: CGSize
     private let script: NameScript
-    private let marks: [String: [ChartMark]]
+    /// nil: the chart as it ships, where the R is the retrograde flag alone.
+    /// A dictionary, even an empty one: a marked chart.
+    private let marks: [String: [ChartMark]]?
     private let showsDegrees: Bool
 
     /// The houses do not grow with Dynamic Type, so the accessibility sizes
     /// keep the short forms.
     init(
         _ house: KundliHouse, script: NameScript, side: CGFloat, glyphSize: CGFloat, typeSize: DynamicTypeSize,
-        marks: [String: [ChartMark]] = [:], showsDegrees: Bool = false, overlay: [ChartPlanet] = []
+        marks: [String: [ChartMark]]? = nil, showsDegrees: Bool = false, overlay: [ChartPlanet] = []
     ) {
         let kite = house.number % 3 == 1
+        let room = kite ? 4 : 2
         let layer = overlay.filter { $0.house == house.number }
-        full = !typeSize.isAccessibilitySize && house.planets.count + layer.count <= (kite ? 4 : 2)
-        size = min(glyphSize, side * (kite ? (full ? 0.036 : 0.04) : (full ? 0.032 : 0.036)))
-        let per = full ? 1 : 2
-        let chunk = { (planets: [ChartPlanet]) in
-            stride(from: 0, to: planets.count, by: per).map { Array(planets[$0..<min($0 + per, planets.count)]) }
+        full = !typeSize.isAccessibilitySize && house.planets.count <= room
+        overlayFull = !typeSize.isAccessibilitySize && house.planets.isEmpty && layer.count <= room
+        // The house's own planets set the size; a house holding only the
+        // second layer takes the size its form calls for.
+        let sizedFull = house.planets.isEmpty ? overlayFull : full
+        size = min(glyphSize, side * (kite ? (sizedFull ? 0.036 : 0.04) : (sizedFull ? 0.032 : 0.036)))
+        let chunk = { (planets: [ChartPlanet], full: Bool) in
+            let per = full ? 1 : 2
+            return stride(from: 0, to: planets.count, by: per).map { Array(planets[$0..<min($0 + per, planets.count)]) }
         }
-        rows = chunk(house.planets)
-        overlayRows = chunk(layer)
+        rows = chunk(house.planets, full)
+        overlayRows = chunk(layer, overlayFull)
         self.script = script
         self.marks = marks
         self.showsDegrees = showsDegrees
@@ -154,23 +165,42 @@ struct KundliLabels {
         full ? planet.name(in: script) : planet.chartLabel(in: script)
     }
 
+    /// A second-layer planet's name, in the second layer's own form.
+    func overlayText(_ planet: ChartPlanet) -> String {
+        overlayFull ? planet.name(in: script) : planet.chartLabel(in: script)
+    }
+
+    /// Every mark a planet carries here. Unmarked (`marks` nil), that is the
+    /// retrograde flag alone, as the chart has always drawn it. Marked, it is
+    /// the planet's marks plus its retrograde flag, and Rahu and Ketu are
+    /// never retrograde.
+    static func marks(of planet: ChartPlanet, in marks: [String: [ChartMark]]?) -> [ChartMark] {
+        guard let marks else { return planet.retrograde ? [.retrograde] : [] }
+        var list = (marks[planet.name] ?? []).filter { $0 != .retrograde }
+        let node = ["Rahu", "Ketu"].contains(planet.name)
+        if !node && (planet.retrograde || marks[planet.name]?.contains(.retrograde) == true) { list.append(.retrograde) }
+        return list
+    }
+
     /// The marks in the slot at the label's top trailing corner, arrow first.
-    /// With no marks given this is the retrograde flag alone, as it always was;
-    /// with marks, Rahu and Ketu are never retrograde.
     func superscriptMarks(_ planet: ChartPlanet) -> [ChartMark] {
-        var list = marks[planet.name] ?? []
-        if planet.retrograde && (marks.isEmpty || !["Rahu", "Ketu"].contains(planet.name)) { list.append(.retrograde) }
+        let list = Self.marks(of: planet, in: marks)
         return ChartMark.superscriptOrder.filter(list.contains)
     }
 
-    /// The superscript as it reads: "↑R", "R", or empty.
+    /// The superscript by symbol: "↑R", "R", or empty.
     func superscript(_ planet: ChartPlanet) -> String {
         superscriptMarks(planet).compactMap(\.symbol).joined()
     }
 
+    /// The superscript as drawn, in the app's language: "↑व" in Hindi.
+    func drawnSuperscript(_ planet: ChartPlanet) -> String {
+        superscriptMarks(planet).compactMap(\.drawnSymbol).joined()
+    }
+
     /// Vargottama: a rule under the label.
     func underlined(_ planet: ChartPlanet) -> Bool {
-        marks[planet.name]?.contains(where: \.underlines) ?? false
+        marks?[planet.name]?.contains(where: \.underlines) ?? false
     }
 
     /// The degree under a name, only one to a row and only when asked.
@@ -202,7 +232,9 @@ struct KundliChartView: View {
     /// The houses stay tappable and readable by VoiceOver throughout.
     var rest: Double = 1
     /// What each planet is marked with, by English name. None: the chart as it ships.
-    var marks: [String: [ChartMark]] = [:]
+    /// nil (the default) draws the chart as it ships. A dictionary, even an
+    /// empty one, draws a marked chart, where Rahu and Ketu never show R.
+    var marks: [String: [ChartMark]]? = nil
     /// Degrees under names, where a house writes one name to a row.
     var showsDegrees = false
     /// A second layer, the planets on a chosen day: violet, regular weight, on
@@ -298,16 +330,21 @@ struct KundliChartView: View {
 
     /// What VoiceOver reads for a house: the house's own label, with each
     /// planet's marks said in words and the second layer named after it.
-    static func spoken(_ house: KundliHouse, marks: [String: [ChartMark]], overlay: [ChartPlanet]) -> String {
+    static func spoken(_ house: KundliHouse, marks: [String: [ChartMark]]?, overlay: [ChartPlanet]) -> String {
         let layer = overlay.filter { $0.house == house.number }
-        guard !marks.isEmpty || !layer.isEmpty else { return house.accessibilityLabel }
+        guard marks != nil || !layer.isEmpty else { return house.accessibilityLabel }
         let place = L10n.string("House \(house.number), \(house.rashi.sanskrit), \(house.rashi.english)")
-        var sentences = house.planets.map { planet in
-            // The description already says retrograde from the planet's own flag.
-            let words = (marks[planet.name] ?? [])
-                .filter { !($0 == .retrograde && planet.retrograde) }
-                .map(\.meaning)
-            return ([planet.spokenDescription] + words).joined(separator: ", ")
+        var sentences = house.planets.map { planet -> String in
+            guard let marks else { return planet.spokenDescription }
+            // Marked: say what is drawn, so the words and the R agree (the
+            // nodes are never called retrograde here).
+            let unflagged = ChartPlanet(
+                name: planet.name, sign: planet.sign, degree: planet.degree, house: planet.house,
+                retrograde: false, nakshatra: planet.nakshatra
+            )
+            let drawn = KundliLabels.marks(of: planet, in: marks)
+            let words = ChartMark.allCases.filter(drawn.contains).map(\.meaning)
+            return ([unflagged.spokenDescription] + words).joined(separator: ", ")
         }
         if !layer.isEmpty {
             let names = layer.map { $0.retrograde && !["Rahu", "Ketu"].contains($0.name) ? "\($0.name), \(L10n.string("retrograde"))" : $0.name }
@@ -343,13 +380,13 @@ struct KundliChartView: View {
                     ForEach(labels.overlayRows, id: \.first?.id) { row in
                         HStack(spacing: 5) {
                             ForEach(row) { planet in
-                                Text(labels.text(planet))
+                                Text(labels.overlayText(planet))
                                     .font(.scaled(size: labels.size, weight: .regular))
                                     .foregroundStyle(Theme.violet)
                                     .overlay(alignment: .topTrailing) {
                                         if labels.overlayRetrograde(planet) {
                                             Text("R")
-                                                .font(.scaled(size: max(7, numeral - 3), weight: .medium))
+                                                .font(Self.markFont(numeral))
                                                 .foregroundStyle(Theme.violet)
                                                 .offset(x: 5, y: -3)
                                         }
@@ -363,12 +400,17 @@ struct KundliChartView: View {
         .fixedSize()
     }
 
+    /// The R's face, shared by every superscript on the chart.
+    private static func markFont(_ numeral: CGFloat) -> BrutFont {
+        .scaled(size: max(7, numeral - 3), weight: .medium)
+    }
+
     /// One of the house's own planets: plain semibold type, its marks in the
     /// slot the R has always used, vargottama as a rule under it, and its
     /// degree under it when asked.
     private func label(_ planet: ChartPlanet, labels: KundliLabels, numeral: CGFloat) -> some View {
         let marks = labels.superscriptMarks(planet)
-        let markFont = BrutFont.scaled(size: max(7, numeral - 3), weight: .medium)
+        let markFont = Self.markFont(numeral)
         return VStack(spacing: 0) {
             Text(labels.text(planet))
                 .font(.scaled(size: labels.size, weight: .semibold))

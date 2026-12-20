@@ -88,7 +88,7 @@ final class KundliTests: XCTestCase {
 
     private func labels(
         house number: Int, _ count: Int, type: DynamicTypeSize = .large, degrees: Bool = true,
-        overlay: [ChartPlanet] = [], marks: [String: [ChartMark]] = [:]
+        overlay: [ChartPlanet] = [], marks: [String: [ChartMark]]? = nil
     ) -> KundliLabels {
         let planets = ChartPlanet.order.prefix(count).map { planet($0, house: number) }
         return KundliLabels(
@@ -123,7 +123,7 @@ final class KundliTests: XCTestCase {
         XCTAssertTrue(labels(house: 1, 2).overlayRows.isEmpty)
     }
 
-    func testAnEmptyOverlayLeavesTheLayoutAsItWas() {
+    func testTheSecondLayerNeverChangesHowAHouseWritesItsOwnNames() {
         for type in [DynamicTypeSize.large, .accessibility2] {
             for number in 1...12 {
                 for count in 0...6 {
@@ -132,6 +132,13 @@ final class KundliTests: XCTestCase {
                         script: .english, side: 320, glyphSize: 15, typeSize: type
                     )
                     let after = labels(house: number, count, type: type, degrees: false)
+                    let transit = ChartPlanet.order.map { planet($0, house: number) }
+                    for layer in 0...9 {
+                        let with = labels(house: number, count, type: type, overlay: Array(transit.prefix(layer)))
+                        XCTAssertEqual(with.full, before.full, "house \(number), \(count) own, \(layer) overlay")
+                        XCTAssertEqual(with.rows, before.rows)
+                        if count > 0 { XCTAssertFalse(with.overlayFull, "the second layer is short beside the house's own") }
+                    }
                     XCTAssertEqual(before.full, after.full)
                     XCTAssertEqual(before.size, after.size)
                     XCTAssertEqual(before.offset, after.offset)
@@ -143,7 +150,7 @@ final class KundliTests: XCTestCase {
 
     func testVoiceOverSaysAPlanetsMarksInWords() {
         let house = chart(planets: [planet("Sun", house: 1), planet("Saturn", house: 1, retrograde: true)]).houses[0]
-        XCTAssertEqual(KundliChartView.spoken(house, marks: [:], overlay: []), house.accessibilityLabel)
+        XCTAssertEqual(KundliChartView.spoken(house, marks: nil, overlay: []), house.accessibilityLabel)
         let spoken = KundliChartView.spoken(house, marks: ["Sun": [.exalted, .combust], "Saturn": [.retrograde]], overlay: [planet("Moon", house: 1)])
         XCTAssertTrue(spoken.contains("Exalted"))
         XCTAssertTrue(spoken.contains("Too close to the Sun"))

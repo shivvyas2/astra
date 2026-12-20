@@ -102,9 +102,45 @@ final class ChartMarksTests: XCTestCase {
     }
 
     func testWithoutMarksTheSuperscriptIsTheRetrogradeFlagAsBefore() {
-        let house = KundliHouse(number: 1, rashi: .mesha, planets: [planet("Saturn", retrograde: true), planet("Sun")])
-        let labels = KundliLabels(house, script: .english, side: 320, glyphSize: 15, typeSize: .large)
+        let house = KundliHouse(number: 1, rashi: .mesha, planets: [planet("Saturn", retrograde: true), planet("Rahu", retrograde: true), planet("Sun")])
+        let labels = KundliLabels(house, script: .english, side: 320, glyphSize: 15, typeSize: .large, marks: nil)
         XCTAssertEqual(labels.superscript(planet("Saturn", retrograde: true)), "R")
+        XCTAssertEqual(labels.superscript(planet("Rahu", retrograde: true)), "R", "the chart as it ships draws the flag as given")
         XCTAssertEqual(labels.superscript(planet("Sun")), "")
+    }
+
+    func testAMarkedChartWithNothingMarkedStillKeepsTheNodesFreeOfR() {
+        let saturn = planet("Saturn", retrograde: true), rahu = planet("Rahu", retrograde: true)
+        let house = KundliHouse(number: 1, rashi: .mesha, planets: [saturn, rahu])
+        let labels = KundliLabels(house, script: .english, side: 320, glyphSize: 15, typeSize: .large, marks: [:])
+        XCTAssertEqual(labels.superscript(saturn), "R")
+        XCTAssertEqual(labels.superscript(rahu), "")
+
+        let spoken = KundliChartView.spoken(house, marks: [:], overlay: []).lowercased()
+        XCTAssertEqual(spoken.components(separatedBy: "retrograde").count - 1, 1, "only Saturn is called retrograde, as drawn")
+        let rahuSentence = try? XCTUnwrap(spoken.components(separatedBy: ". ").first { $0.hasPrefix("rahu") })
+        XCTAssertFalse(rahuSentence?.contains("retrograde") ?? true)
+    }
+
+    func testTheDrawnSuperscriptWritesTheRInTheAppLanguage() {
+        let start = AppLanguage.shared.code
+        let defaults = UserDefaults.standard
+        let before = defaults.object(forKey: "AppleLanguages")
+        let shared = UserDefaults(suiteName: ChartCache.appGroup)
+        let mirror = shared?.object(forKey: AppLanguage.mirrorKey)
+        defer {
+            AppLanguage.shared.apply(code: start)
+            defaults.set(before, forKey: "AppleLanguages")
+            shared?.set(mirror, forKey: AppLanguage.mirrorKey)
+        }
+        let saturn = planet("Saturn", retrograde: true)
+        let labels = KundliLabels(
+            KundliHouse(number: 1, rashi: .mesha, planets: [saturn]),
+            script: .english, side: 320, glyphSize: 15, typeSize: .large, marks: ["Saturn": [.exalted]]
+        )
+        AppLanguage.shared.apply(code: "hi")
+        XCTAssertEqual(labels.drawnSuperscript(saturn), "↑व")
+        AppLanguage.shared.apply(code: "en")
+        XCTAssertEqual(labels.drawnSuperscript(saturn), "↑R")
     }
 }
