@@ -27,6 +27,11 @@ struct ZoomState: Equatable {
         pinch(to: scale > 1 ? 1 : 2, side: side)
     }
 
+    /// Re-clamps the offset after the chart's side changes (rotation, resize).
+    mutating func fit(side: CGFloat) {
+        pinch(to: scale, side: side)
+    }
+
     /// At scale `s` the chart is `side * s` wide in a frame `side` wide, so it
     /// can slide `side * (s - 1) / 2` either way.
     private static func clamped(_ offset: CGSize, scale: CGFloat, side: CGFloat) -> CGSize {
@@ -52,32 +57,41 @@ struct ZoomableChart<Content: View>: View {
     }
 
     var body: some View {
-        ZoomArea { content(false) }
-            .aspectRatio(1, contentMode: .fit)
-            .overlay(alignment: .topTrailing) {
-                CircleButton(
-                    systemImage: "arrow.up.left.and.arrow.down.right",
-                    label: L10n.string("Open chart full screen"),
-                    size: 38
-                ) { showsFullScreen = true }
-                .padding(8)
-            }
-            .fullScreenCover(isPresented: $showsFullScreen) {
-                FullScreenChart(title: title) { content(true) }
-            }
+        VStack(alignment: .trailing, spacing: 6) {
+            ZoomArea(doubleTapZooms: false) { content(false) }
+                .aspectRatio(1, contentMode: .fit)
+            // Under the square, not over it: it never covers a house and does
+            // not move or scale with the zoom.
+            CircleButton(
+                systemImage: "arrow.up.left.and.arrow.down.right",
+                label: L10n.string("Open chart full screen"),
+                size: 38
+            ) { showsFullScreen = true }
+        }
+        .fullScreenCover(isPresented: $showsFullScreen) {
+            FullScreenChart(title: title) { content(true) }
+        }
     }
 }
 
-/// The square that does the zooming. Pinch and double-tap are simultaneous
-/// gestures, so a tap on a house still reaches the chart, and neither claims a
-/// one-finger drag. The pan exists only above scale 1, so at scale 1 a finger
-/// starting on the chart scrolls the page as if the chart were not there.
+/// The square that does the zooming. Pinch is a simultaneous gesture, so a tap
+/// on a house still reaches the chart at once, and it needs two fingers, so it
+/// never competes with the page's scroll. The pan exists only above scale 1, so
+/// at scale 1 a finger starting on the chart scrolls the page as if the chart
+/// were not there.
+///
+/// Double-tap zooms only where `doubleTapZooms` is set (the full-screen view):
+/// it is high priority there, so a house's single tap waits for it to fail.
+/// Inline, houses stay instant and there is no double-tap.
 private struct ZoomArea<Content: View>: View {
+    let doubleTapZooms: Bool
     @ViewBuilder let content: () -> Content
 
     @State private var zoom = ZoomState()
-    @State private var pinchStart: CGFloat?
-    @State private var lastTranslation: CGSize = .zero
+    // Gesture state resets itself when a gesture is cancelled or switched off,
+    // where onEnded would never run. nil means "no gesture seen yet".
+    @GestureState private var pinchStart: CGFloat?
+    @GestureState private var panStart: CGSize?
 
     var body: some View {
         GeometryReader { proxy in
@@ -92,39 +106,49 @@ private struct ZoomArea<Content: View>: View {
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .gesture(pan(side: side), including: zoom.scale > 1 ? .all : .subviews)
                 .simultaneousGesture(pinch(side: side))
-                .simultaneousGesture(
+                .highPriorityGesture(
                     TapGesture(count: 2).onEnded {
                         if Theme.reducesMotion {
                             zoom.toggle(side: side)
                         } else {
                             withAnimation(.spring(duration: 0.3)) { zoom.toggle(side: side) }
                         }
-                    }
+                    },
+                    including: doubleTapZooms ? .all : .none
                 )
+                .onChange(of: side) { zoom.fit(side: side) }
         }
     }
 
     private func pinch(side: CGFloat) -> some Gesture {
         MagnifyGesture()
+            .updating($pinchStart) { _, start, _ in
+                if start == nil { start = zoom.scale }
+            }
             .onChanged { value in
-                let start = pinchStart ?? zoom.scale
-                pinchStart = start
+                // Skipped until the start is recorded, so the order the two
+                // callbacks run in does not matter.
+                guard let start = pinchStart else { return }
                 zoom.pinch(to: start * value.magnification, side: side)
             }
-            .onEnded { _ in pinchStart = nil }
     }
 
     private func pan(side: CGFloat) -> some Gesture {
         DragGesture(minimumDistance: 8)
-            .onChanged { value in
-                let step = CGSize(
-                    width: value.translation.width - lastTranslation.width,
-                    height: value.translation.height - lastTranslation.height
-                )
-                lastTranslation = value.translation
-                zoom.drag(by: step, side: side)
+            .updating($panStart) { _, start, _ in
+                if start == nil { start = zoom.offset }
             }
-            .onEnded { _ in lastTranslation = .zero }
+            .onChanged { value in
+                guard let start = panStart else { return }
+                let target = CGSize(
+                    width: start.width + value.translation.width,
+                    height: start.height + value.translation.height
+                )
+                zoom.drag(
+                    by: CGSize(width: target.width - zoom.offset.width, height: target.height - zoom.offset.height),
+                    side: side
+                )
+            }
     }
 }
 
@@ -149,7 +173,7 @@ private struct FullScreenChart<Content: View>: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 14)
-            ZoomArea(content: content)
+            ZoomArea(doubleTapZooms: true, content: content)
         }
         .background(Theme.bg.ignoresSafeArea())
     }

@@ -58,4 +58,12 @@ final class ZoomStateTests: XCTestCase {
         XCTAssertEqual(zoom.scale, 1)
         XCTAssertEqual(zoom.offset, .zero)
     }
+
+    func testFittingToASmallerSideReclampsTheOffset() {
+        var zoom = ZoomState()
+        zoom.pinch(to: 2, side: side)
+        zoom.drag(by: CGSize(width: 900, height: -900), side: side)
+        zoom.fit(side: 200)
+        XCTAssertEqual(zoom.offset, CGSize(width: 100, height: -100))
+    }
 }
