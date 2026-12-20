@@ -108,6 +108,8 @@ final class ChartSetStore {
     /// answered a chart it was not computed from. The owner reloads the
     /// profile; the newer chart then finds the set already here.
     private(set) var chartIsOutOfDate = false
+    /// The birth chart whose last fetch failed for want of a connection.
+    private var failed: String?
 
     init(cache: ChartSetCache = .shared,
          fetch: @escaping @Sendable () async throws -> ChartSet = SancharaAPI.chartSet) {
@@ -122,12 +124,16 @@ final class ChartSetStore {
         return key == shown || key == answered ? set : nil
     }
 
-    /// What the chart area should show for `chart`: `.ready` with a set for
-    /// it, `.loading` only while a fetch for it is running, and otherwise
-    /// `.offline`, so an empty chart area never waits on nothing.
+    /// What a screen should show for `chart`: `.ready` with a set for it,
+    /// `.loading` only while a fetch for it is running, `.offline` once a
+    /// fetch for it has failed, and `.idle` when none has been tried. Nothing
+    /// waits on nothing: the tab's chart area shows its notice for `.idle`,
+    /// and the Explore more screens start a fetch.
     func state(for chart: NatalChart) -> State {
+        let key = KundliReveal.key(for: chart)
         if set(for: chart) != nil { return .ready }
-        return fetching == KundliReveal.key(for: chart) ? .loading : .offline
+        if fetching == key { return .loading }
+        return failed == key ? .offline : .idle
     }
 
     func load(for chart: NatalChart) async {
@@ -170,6 +176,7 @@ final class ChartSetStore {
             answered = key
             self.fresh = own
             chartIsOutOfDate = own != key
+            failed = nil
             state = .ready
         } catch {
             guard wanted == key else { return }
@@ -181,6 +188,7 @@ final class ChartSetStore {
                 state = set != nil ? .ready : (before == .offline ? .offline : .idle)
                 return
             }
+            failed = key
             state = set == nil ? .offline : .ready
         }
     }

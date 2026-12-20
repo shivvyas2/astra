@@ -9,9 +9,11 @@ struct ExploreMoreSection: View {
     let store: ChartSetStore
     let script: NameScript
     var onAddBirthTime: () -> Void
+    /// Pushes a row's screen. The tab keeps what is pushed, so it survives
+    /// this section moving column when the iPad's layout changes.
+    var onOpen: (ChartCatalogue.ExploreRow) -> Void = { _ in }
 
     @Environment(\.navigator) private var navigator
-    @State private var opened: ChartCatalogue.ExploreRow?
 
     /// What a row says in place of its arrow.
     enum RowStatus: Equatable { case open, needsBirthTime, loading, needsConnection }
@@ -27,14 +29,25 @@ struct ExploreMoreSection: View {
         }
     }
 
-    /// A row's state. Without a set, a fetch on its way is quiet; only a
-    /// fetch that failed asks for a connection.
+    /// A row's state. `state` is `ChartSetStore.state(for:)`: nothing tried
+    /// yet or a fetch running is quiet; only a fetch that failed asks for a
+    /// connection. `ChartScreen.content` uses the same rule.
     static func status(_ row: ChartCatalogue.ExploreRow, timeKnown: Bool, hasSet: Bool,
                        state: ChartSetStore.State) -> RowStatus {
         switch ChartCatalogue.availability(id(row), timeKnown: timeKnown, hasSet: hasSet) {
         case .open, .withheld: .open
         case .needsBirthTime: .needsBirthTime
         case .needsConnection: state == .offline ? .needsConnection : .loading
+        }
+    }
+
+    /// The line under a row's title: the classical name, unless it is the
+    /// chart's name already (Bhava Chalit). Compared by key, so the answer is
+    /// the same in every language.
+    static func subtitle(_ row: ChartCatalogue.ExploreRow) -> String? {
+        switch row {
+        case .divisional: L10n.string("D2 to D60")
+        case .chart(let id): ChartScreen.eyebrow(id)
         }
     }
 
@@ -47,46 +60,45 @@ struct ExploreMoreSection: View {
         }
     }
 
-    private var set: ChartSet? { store.set(for: chart) }
-
     var body: some View {
-        let set = set
+        let set = store.set(for: chart)
+        let state = store.state(for: chart)
         let timeKnown = MainChart.timeKnown(chart: chart, set: set)
+        let rows = Self.rows().map { ($0, Self.status($0, timeKnown: timeKnown, hasSet: set != nil, state: state)) }
         VStack(alignment: .leading, spacing: 0) {
             Text("Explore more").eyebrow()
                 .padding(.bottom, 8)
-            ForEach(Self.rows(), id: \.self) { row in
+            if rows.contains(where: { $0.1 == .needsBirthTime }) {
+                // One way to the fix, however many rows need it.
+                Button(L10n.string("Add birth time"), action: onAddBirthTime)
+                    .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
+                    .accessibilityHint(L10n.string("Opens your birth details with the time picker"))
+                    .padding(.bottom, 4)
+            }
+            ForEach(rows, id: \.0) { row, status in
                 BrutDivider()
-                self.row(row, status: Self.status(row, timeKnown: timeKnown, hasSet: set != nil, state: store.state))
+                self.row(row, status: status)
             }
             BrutDivider()
         }
-        .navigationDestination(item: $opened) { row in
-            switch row {
-            case .divisional:
-                DivisionalListScreen(chart: chart, store: store, script: script)
-            case .chart(let id):
-                ChartScreen(id: id, chart: chart, store: store, script: script)
+        // A row is loading with nothing running: nothing has been tried for
+        // this chart yet, so try.
+        .task(id: rows.contains(where: { $0.1 == .loading }) && state == .idle) {
+            if rows.contains(where: { $0.1 == .loading }), store.state(for: chart) == .idle {
+                await store.load(for: chart)
             }
-        }
-    }
-
-    private func title(_ row: ChartCatalogue.ExploreRow) -> (title: String, traditional: String) {
-        switch row {
-        case .divisional:
-            (L10n.string("Divisional charts"), L10n.string("D2 to D60"))
-        case .chart(let id):
-            (ChartCatalogue.entry(id).title, ChartCatalogue.entry(id).traditional)
         }
     }
 
     @ViewBuilder
     private func row(_ row: ChartCatalogue.ExploreRow, status: RowStatus) -> some View {
-        let words = title(row)
+        let title = row == .divisional ? L10n.string("Divisional charts") : ChartCatalogue.entry(Self.id(row)).title
+        let subtitle = Self.subtitle(row)
+        let name = [title, subtitle].compactMap { $0 }.joined(separator: ", ")
         switch status {
         case .open:
             Button { open(row) } label: {
-                line(words) {
+                line(title, subtitle) {
                     Image(systemName: "arrow.right")
                         .font(.scaled(size: 13, weight: .semibold))
                         .foregroundStyle(Theme.fg)
@@ -94,29 +106,25 @@ struct ExploreMoreSection: View {
                 }
             }
             .buttonStyle(DipButtonStyle())
-            .accessibilityLabel("\(words.title), \(words.traditional)")
+            .accessibilityLabel(name)
         case .needsBirthTime:
-            line(words) {
-                VStack(alignment: .trailing, spacing: 0) {
-                    reason(L10n.string("Needs your birth time"))
-                    Button(L10n.string("Add birth time"), action: onAddBirthTime)
-                        .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
-                        .accessibilityHint(L10n.string("Opens your birth details with the time picker"))
-                }
-            }
+            line(title, subtitle) { reason(L10n.string("Needs your birth time")) }
+                .accessibilityElement(children: .combine)
         case .loading:
-            line(words) {
+            line(title, subtitle) {
                 ProgressView()
                     .tint(Theme.muted)
                     .accessibilityLabel(L10n.string("Loading your chart"))
             }
+            .accessibilityElement(children: .combine)
         case .needsConnection:
             // Tapping tries again, as the tab does when it is shown.
             Button { Task { await store.load(for: chart) } } label: {
-                line(words) { reason(L10n.string("Needs a connection the first time")) }
+                line(title, subtitle) { reason(L10n.string("Needs a connection the first time")) }
             }
             .buttonStyle(DipButtonStyle())
-            .accessibilityHint(L10n.string("Tries to load it again"))
+            .accessibilityElement(children: .combine)
+            .accessibilityHint(L10n.string("Try again"))
         }
     }
 
@@ -124,22 +132,24 @@ struct ExploreMoreSection: View {
         if row == .chart(.dasha) {
             navigator.open(.life)
         } else {
-            opened = row
+            onOpen(row)
         }
     }
 
-    /// The title and the traditional name, with `trailing` at the end.
-    private func line<Trailing: View>(_ words: (title: String, traditional: String),
+    /// The title and the classical name, with `trailing` at the end.
+    private func line<Trailing: View>(_ title: String, _ subtitle: String?,
                                       @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(words.title)
+                Text(title)
                     .font(.scaled(size: 16, weight: .semibold))
                     .foregroundStyle(Theme.fg)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(words.traditional)
-                    .font(.brutMono(11, weight: .medium))
-                    .foregroundStyle(Theme.muted)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.brutMono(11, weight: .medium))
+                        .foregroundStyle(Theme.muted)
+                }
             }
             Spacer(minLength: 8)
             trailing()
@@ -149,11 +159,14 @@ struct ExploreMoreSection: View {
         .contentShape(Rectangle())
     }
 
+    /// The reason a row cannot open, in a column of one width, so every
+    /// reason sits and wraps the same way down the list.
     private func reason(_ text: String) -> some View {
         Text(text)
             .font(.brutBody(13))
             .foregroundStyle(Theme.muted)
             .multilineTextAlignment(.trailing)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(width: 150, alignment: .trailing)
     }
 }

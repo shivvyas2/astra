@@ -18,8 +18,16 @@ enum ChartQuestion {
 /// Bhava Chalit in words: which planets change house, and from where to where.
 enum ChalitWords {
     /// "Mars moves from the 4th to the 5th."
+    ///
+    /// The houses arrive as ordinals in English and as plain numbers in every
+    /// other language: Hindi and Gujarati put a case ending after them ("भाव 4
+    /// से"), which a formatted ordinal cannot take.
     static func sentence(planet: String, from: Int, to: Int) -> String {
-        L10n.string("\(planet) moves from the \(HouseDetailSheet.ordinal(from)) to the \(HouseDetailSheet.ordinal(to)).")
+        L10n.string("\(planet) moves from the \(house(from)) to the \(house(to)).")
+    }
+
+    private static func house(_ number: Int) -> String {
+        L10n.locale.language.languageCode == .english ? HouseDetailSheet.ordinal(number) : String(number)
     }
 
     /// One sentence per planet that changes house, in the chart's order.
@@ -32,12 +40,19 @@ enum ChalitWords {
 
 /// One chart from Explore more: its name, the chart, what it is for and how to
 /// read it, its planets, and a way to ask about it. A divisional chart can
-/// step to the one before or after it without leaving the screen.
+/// step to the one before or after it without leaving the screen. A chart
+/// that cannot be drawn says why, as its row in Explore more does.
 struct ChartScreen: View {
     let id: ChartID
     let chart: NatalChart
     let store: ChartSetStore
     let script: NameScript
+    /// Opens the birth details with the time picker, as Explore more does.
+    var onAddBirthTime: () -> Void = {}
+    /// Pops back to the Charts tab: Ask leaves nothing of Explore more behind.
+    var onClose: () -> Void = {}
+    /// The key starts open. Only pictures use it.
+    var keyStartsOpen = false
 
     /// The chart shown: `id`, or where previous and next have stepped to.
     @State private var current: ChartID
@@ -45,12 +60,41 @@ struct ChartScreen: View {
     @Environment(\.navigator) private var navigator
     @Environment(\.dismiss) private var dismiss
 
-    init(id: ChartID, chart: NatalChart, store: ChartSetStore, script: NameScript) {
+    init(id: ChartID, chart: NatalChart, store: ChartSetStore, script: NameScript,
+         onAddBirthTime: @escaping () -> Void = {}, onClose: @escaping () -> Void = {},
+         keyStartsOpen: Bool = false) {
         self.id = id
         self.chart = chart
         self.store = store
         self.script = script
+        self.onAddBirthTime = onAddBirthTime
+        self.onClose = onClose
+        self.keyStartsOpen = keyStartsOpen
         _current = State(initialValue: id)
+    }
+
+    /// What the screen shows in place of the chart, or the chart itself.
+    enum Content: Equatable { case chart, needsBirthTime, loading, needsConnection, withheld }
+
+    /// `state` is `ChartSetStore.state(for:)`. Nothing tried yet (`.idle`) or
+    /// a fetch running is loading, since the screen starts a fetch itself;
+    /// only a fetch that failed asks for a connection. Explore more's rows
+    /// use the same rule, so a row and its screen never disagree.
+    static func content(_ id: ChartID, timeKnown: Bool, hasSet: Bool, state: ChartSetStore.State) -> Content {
+        switch ChartCatalogue.availability(id, timeKnown: timeKnown, hasSet: hasSet) {
+        case .open: .chart
+        case .withheld: .withheld
+        case .needsBirthTime: .needsBirthTime
+        case .needsConnection: state == .offline ? .needsConnection : .loading
+        }
+    }
+
+    /// The small line over the title: the classical name, unless it is the
+    /// chart's name already (Bhava Chalit), compared by key so the answer is
+    /// the same in every language.
+    static func eyebrow(_ id: ChartID) -> String? {
+        let entry = ChartCatalogue.entry(id)
+        return entry.titleKey == entry.traditional ? nil : entry.traditional
     }
 
     /// The divisional charts either side of `code`, nil at an end.
@@ -63,6 +107,10 @@ struct ChartScreen: View {
     private var set: ChartSet? { store.set(for: chart) }
     private var entry: ChartEntry { ChartCatalogue.entry(current) }
     private var reading: ChartReading? { MainChart.reading(current, chart: chart, set: set) }
+    private var timeKnown: Bool { MainChart.timeKnown(chart: chart, set: set) }
+    private var content: Content {
+        Self.content(current, timeKnown: timeKnown, hasSet: set != nil, state: store.state(for: chart))
+    }
 
     var body: some View {
         ZStack {
@@ -73,24 +121,45 @@ struct ChartScreen: View {
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-        .houseSheet(selected: $selectedHouse, reading: reading, onAsk: houseAsk)
+        // Ask pops this screen, which takes the sheet down with it.
+        .houseSheet(selected: $selectedHouse, reading: reading, onAsk: houseAsk, closesItselfOnAsk: false)
+        // Each time the screen appears or steps, not per render: fetch the
+        // set it needs when there is none and no fetch is running. After a
+        // failed attempt this is the retry, so coming back online and
+        // returning to the screen draws the chart.
+        .task(id: current) {
+            if ChartCatalogue.availability(current, timeKnown: timeKnown, hasSet: set != nil) == .needsConnection,
+               store.state(for: chart) != .loading {
+                await store.load(for: chart)
+            }
+        }
+        .onChange(of: content == .withheld, initial: true) { _, withheld in
+            if withheld { dismiss() }
+        }
     }
 
     /// Everything under the bar. Not private, so a snapshot can render it
     /// without the scroll view around it.
     var page: some View {
         VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: .leading, spacing: 6) {
-                // Bhava Chalit's classical name is its name: said once.
-                if entry.traditional != entry.title { Text(entry.traditional).eyebrow() }
+            VStack(alignment: .leading, spacing: 12) {
+                if let eyebrow = Self.eyebrow(current) {
+                    // As `ScreenHeader` draws its eyebrow.
+                    Text(eyebrow)
+                        .font(.scaled(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                }
                 Text(entry.title)
                     .brutHeading(32)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             if case .varga(let code) = current { steps(code) }
-            chartBody
+            VStack(alignment: .leading, spacing: 24) { chartBody }
+                // A new chart starts unzoomed, with its key closed.
+                .id(current)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 24)
@@ -102,11 +171,19 @@ struct ChartScreen: View {
     /// what they are for.
     @ViewBuilder
     private var chartBody: some View {
-        switch current {
-        case .birth, .moon, .sun, .varga, .chalit:
-            diamond
-        case .sarva, .bhinna, .sudarshan, .transit, .dasha:
-            about
+        let content = content
+        switch content {
+        case .withheld:
+            EmptyView()
+        case .needsBirthTime:
+            needsTime
+        case .chart, .loading, .needsConnection:
+            switch current {
+            case .birth, .moon, .sun, .varga, .chalit:
+                diamond(content)
+            case .sarva, .bhinna, .sudarshan, .transit, .dasha:
+                about
+            }
         }
     }
 
@@ -117,16 +194,35 @@ struct ChartScreen: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A chart drawn as a diamond, as the tab draws its own.
+    /// The chart needs a birth time: what it is for, why it is missing, and the fix.
+    private var needsTime: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            about
+            Text("Needs your birth time")
+                .font(.brutBody(13))
+                .foregroundStyle(Theme.muted)
+            SancharaPrimaryButton(title: L10n.string("Add birth time"), kind: .accent, action: onAddBirthTime)
+                .accessibilityHint("Opens your birth details with the time picker")
+        }
+    }
+
+    /// A chart drawn as a diamond, as the tab draws its own; or, while its
+    /// set is missing, the spinner or the connection notice in its place.
     @ViewBuilder
-    private var diamond: some View {
-        let reading = reading
+    private func diamond(_ content: Content) -> some View {
+        let reading = content == .chart ? reading : nil
         ChartPanel(
-            id: current, reading: reading, state: store.state(for: chart),
-            timeKnown: MainChart.timeKnown(chart: chart, set: set),
-            script: script, selectedHouse: $selectedHouse, onAsk: houseAsk
+            id: current, reading: reading, state: content == .loading ? .loading : (content == .needsConnection ? .offline : .ready),
+            timeKnown: timeKnown,
+            script: script, selectedHouse: $selectedHouse, onAsk: houseAsk,
+            keyStartsOpen: keyStartsOpen
         )
-        if current == .chalit, let chalit = set?.chalit {
+        if content == .needsConnection {
+            SancharaSecondaryButton(title: L10n.string("Try again")) {
+                Task { await store.load(for: chart) }
+            }
+        }
+        if current == .chalit, reading != nil, let chalit = set?.chalit {
             let lines = ChalitWords.sentences(chalit, script: script)
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(lines.isEmpty ? [L10n.string("No planet changes house.")] : lines, id: \.self) { line in
@@ -141,20 +237,29 @@ struct ChartScreen: View {
             ChartPlanetTable(reading: reading, script: script, onSelect: { selectedHouse = $0 })
             if let question = ChartQuestion.text(for: current) {
                 SancharaPrimaryButton(title: L10n.string("Ask Astrya about this chart")) {
-                    // As the house sheet does: close what is open, then go.
-                    dismiss()
-                    navigator.ask(question, false)
+                    ask(question)
                 }
                 .accessibilityHint(L10n.string("Opens Ask with this question ready to send"))
             }
         }
     }
 
+    /// Back to the Charts tab, then into Ask: the same from the button, the
+    /// house sheet and the full-screen chart.
+    private func ask(_ question: String) {
+        onClose()
+        navigator.ask(question, false)
+    }
+
     /// A house's question, for the charts the chat can look up.
     private var houseAsk: ((String) -> Void)? {
         guard entry.canAsk else { return nil }
+        let onClose = onClose
         let navigator = navigator
-        return { question in navigator.ask(question, false) }
+        return { question in
+            onClose()
+            navigator.ask(question, false)
+        }
     }
 
     /// Previous and next through the divisional charts. At an end the button

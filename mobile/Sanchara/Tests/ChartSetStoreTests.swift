@@ -220,20 +220,30 @@ final class ChartSetStoreTests: XCTestCase {
     // MARK: - What the chart area shows
 
     /// Loading only while a fetch for this chart runs; with no set and no
-    /// fetch, the notice, never an endless spinner.
+    /// fetch, idle (nothing tried), never loading.
     func testTheChartAreaIsLoadingOnlyWhileAFetchRuns() async throws {
         let (a, b) = try two()
         let gate = Gate()
         let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { try await gate.fetch() })
-        XCTAssertEqual(store.state(for: a.chart), .offline, "idle with nothing running is not loading")
+        XCTAssertEqual(store.state(for: a.chart), .idle, "idle with nothing running is not loading")
         let task = Task { await store.load(for: a.chart) }
         while gate.calls == 0 { await Task.yield() }
         XCTAssertEqual(store.state(for: a.chart), .loading)
-        XCTAssertEqual(store.state(for: b.chart), .offline)
+        XCTAssertEqual(store.state(for: b.chart), .idle)
         gate.release(0, with: a)
         await task.value
         XCTAssertEqual(store.state(for: a.chart), .ready)
-        XCTAssertEqual(store.state(for: b.chart), .offline, "ready, but not for this chart")
+        XCTAssertEqual(store.state(for: b.chart), .idle, "ready, but not for this chart")
+    }
+
+    /// Only a fetch that failed for this chart says offline; another chart
+    /// has still not been tried.
+    func testOnlyAFailedFetchIsOffline() async throws {
+        let (a, b) = try two()
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { throw URLError(.notConnectedToInternet) })
+        await store.load(for: a.chart)
+        XCTAssertEqual(store.state(for: a.chart), .offline)
+        XCTAssertEqual(store.state(for: b.chart), .idle)
     }
 
     func testFailingFetchWithCachedSetStaysReady() async throws {

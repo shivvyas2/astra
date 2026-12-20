@@ -75,6 +75,13 @@ final class ExploreMoreTests: XCTestCase {
             XCTAssertEqual(ChalitWords.sentence(planet: "Mars", from: 4, to: 5), "Mars moves from the 4th to the 5th.")
             XCTAssertEqual(ChalitWords.sentence(planet: "Moon", from: 1, to: 12), "Moon moves from the 1st to the 12th.")
         }
+        // Plain numbers before से and માંથી: a formatted ordinal is the wrong case there.
+        inLanguage("hi") {
+            XCTAssertEqual(ChalitWords.sentence(planet: "मंगल", from: 4, to: 5), "मंगल भाव 4 से भाव 5 में जाता है।")
+        }
+        inLanguage("gu") {
+            XCTAssertEqual(ChalitWords.sentence(planet: "મંગળ", from: 4, to: 5), "મંગળ ભાવ 4 માંથી ભાવ 5 માં જાય છે.")
+        }
     }
 
     func testChalitSentencesAreOnePerMovedPlanet() throws {
@@ -135,6 +142,68 @@ final class ExploreMoreTests: XCTestCase {
         XCTAssertEqual(status(.divisional, true, false, .idle), .loading)
         XCTAssertEqual(status(.chart(.sarva), true, false, .offline), .needsConnection)
         XCTAssertEqual(status(.chart(.chalit), true, false, .offline), .needsConnection)
+    }
+
+    func testANameThatIsItsOwnClassicalNameIsShownOnce() {
+        inLanguage("hi") {
+            XCTAssertNil(ExploreMoreSection.subtitle(.chart(.chalit)))
+            XCTAssertNil(ChartScreen.eyebrow(.chalit))
+            XCTAssertEqual(ExploreMoreSection.subtitle(.chart(.sun)), "Surya lagna")
+            XCTAssertEqual(ChartScreen.eyebrow(.varga("D7")), "D7")
+        }
+    }
+
+    // MARK: - What the chart screen shows
+
+    func testTheChartScreenSaysWhyAChartIsMissing() {
+        typealias C = ChartScreen.Content
+        let content = ChartScreen.content
+        XCTAssertEqual(content(.varga("D7"), true, true, .ready), C.chart)
+        XCTAssertEqual(content(.varga("D7"), false, true, .ready), C.needsBirthTime)
+        XCTAssertEqual(content(.chalit, false, false, .offline), C.needsBirthTime)
+        // No set: nothing tried yet, or a fetch running, is loading; only a failed fetch asks for a connection.
+        XCTAssertEqual(content(.varga("D7"), true, false, .idle), C.loading)
+        XCTAssertEqual(content(.varga("D7"), true, false, .loading), C.loading)
+        XCTAssertEqual(content(.chalit, true, false, .offline), C.needsConnection)
+        // The Sun chart needs neither.
+        XCTAssertEqual(content(.sun, false, false, .offline), C.chart)
+        let before = ChartCatalogue.withheld
+        defer { ChartCatalogue.withheld = before }
+        ChartCatalogue.withheld = [.chalit]
+        XCTAssertEqual(content(.chalit, true, true, .ready), C.withheld)
+    }
+
+    /// A row and the screen it opens read the same store state the same way.
+    func testARowAndItsScreenNeverDisagree() {
+        let pairs: [(ChartCatalogue.ExploreRow, ChartID)] = [(.divisional, .varga("D2")), (.chart(.chalit), .chalit), (.chart(.sun), .sun)]
+        for (row, id) in pairs {
+            for state in [ChartSetStore.State.idle, .loading, .ready, .offline] {
+                for timeKnown in [true, false] {
+                    let rowSays = ExploreMoreSection.status(row, timeKnown: timeKnown, hasSet: false, state: state)
+                    let screenSays = ChartScreen.content(id, timeKnown: timeKnown, hasSet: false, state: state)
+                    let expected: ChartScreen.Content = switch rowSays {
+                    case .open: .chart
+                    case .needsBirthTime: .needsBirthTime
+                    case .loading: .loading
+                    case .needsConnection: .needsConnection
+                    }
+                    XCTAssertEqual(screenSays, expected, "\(row) \(state) \(timeKnown)")
+                }
+            }
+        }
+    }
+
+    /// The key's "birth time is not known" note belongs to a chart counted
+    /// from the Moon for that reason, never to the Sun chart.
+    func testTheKeyNamesTheMoonOnlyOnTheMoonChart() throws {
+        let unknown = try fixture("chart-set-time-unknown")
+        let known = try fixture()
+        let sun = try XCTUnwrap(MainChart.reading(.sun, chart: unknown.chart, set: unknown))
+        XCTAssertFalse(ChartPanel.keyCountsFromMoon(sun, timeKnown: false))
+        let moon = try XCTUnwrap(MainChart.reading(.moon, chart: unknown.chart, set: unknown))
+        XCTAssertTrue(ChartPanel.keyCountsFromMoon(moon, timeKnown: false))
+        let moonKnown = try XCTUnwrap(MainChart.reading(.moon, chart: known.chart, set: known))
+        XCTAssertFalse(ChartPanel.keyCountsFromMoon(moonKnown, timeKnown: true))
     }
 
     // MARK: - Stepping through the fourteen
@@ -215,6 +284,13 @@ final class ExploreMoreTests: XCTestCase {
                     ChartScreen(id: id, chart: set.chart, store: loaded, script: .english).page
                         .fixedSize(horizontal: false, vertical: true))
             }
+            // No birth time: the Sun chart with its key open, and D7 saying why it is missing.
+            try KundliSnapshotTests.shoot("chart-sun-time-unknown.png", width: 390,
+                ChartScreen(id: .sun, chart: unknown.chart, store: unknownStore, script: .english, keyStartsOpen: true).page
+                    .fixedSize(horizontal: false, vertical: true))
+            try KundliSnapshotTests.shoot("chart-d7-needs-time.png", width: 390,
+                ChartScreen(id: .varga("D7"), chart: unknown.chart, store: unknownStore, script: .english).page
+                    .fixedSize(horizontal: false, vertical: true))
         }
     }
 }

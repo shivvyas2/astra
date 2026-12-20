@@ -34,6 +34,10 @@ struct KundliView: View {
     @State private var errorMessage: String?
     @State private var showPeriods = false
     @State private var showAddTime = false
+    /// What Explore more has pushed. Kept here rather than in the section,
+    /// which moves column when the iPad's layout changes; clearing it pops
+    /// back to the tab.
+    @State private var explored: ChartCatalogue.ExploreRow?
     @Environment(\.navigator) private var navigator
     /// Sanskrit, Hindi, Gujarati or English names for grahas and rashis.
     @AppStorage(NameScript.storageKey) private var chosenNames: NameScript?
@@ -72,6 +76,16 @@ struct KundliView: View {
                     }
                 }
                 .task(id: pageIsShowing) { await bringInTheReveal(proxy) }
+                .navigationDestination(item: $explored) { row in
+                    switch row {
+                    case .divisional:
+                        DivisionalListScreen(chart: chart, store: store, script: script,
+                                             onAddBirthTime: { showAddTime = true }, onClose: { explored = nil })
+                    case .chart(let id):
+                        ChartScreen(id: id, chart: chart, store: store, script: script,
+                                    onAddBirthTime: { showAddTime = true }, onClose: { explored = nil })
+                    }
+                }
                 }
             }
             .clearsTabBar(active: embedded)
@@ -161,7 +175,8 @@ struct KundliView: View {
     /// Every other chart. Only as a tab: its rows open inside this stack, and
     /// its dasha row and Ask buttons need the other tabs behind it.
     private var exploreMore: some View {
-        ExploreMoreSection(chart: chart, store: store, script: script, onAddBirthTime: { showAddTime = true })
+        ExploreMoreSection(chart: chart, store: store, script: script,
+                           onAddBirthTime: { showAddTime = true }, onOpen: { explored = $0 })
     }
 
     @ViewBuilder

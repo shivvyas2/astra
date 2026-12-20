@@ -14672,22 +14672,6 @@
         }
       }
     },
-    "Tries to load it again": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "તેને ફરી લોડ કરે છે"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इसे फिर से लोड करता है"
-          }
-        }
-      }
-    },
     "Each one cuts every sign into parts and is read for one part of life.": {
       "localizations": {
         "gu": {
@@ -14789,16 +14773,17 @@
         "gu": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ %2$@ ભાવમાંથી %3$@ ભાવમાં જાય છે."
+            "value": "%1$@ ભાવ %2$@ માંથી ભાવ %3$@ માં જાય છે."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ %2$@ भाव से %3$@ भाव में जाता है।"
+            "value": "%1$@ भाव %2$@ से भाव %3$@ में जाता है।"
           }
         }
-      }
+      },
+      "comment": "Bhava Chalit. Arguments: the planet's name, then the house it leaves and the house it enters. English gets ordinals (4th, 5th); Hindi and Gujarati get plain numbers (4, 5), so write them as house numbers."
     },
     "No planet changes house.": {
       "localizations": {

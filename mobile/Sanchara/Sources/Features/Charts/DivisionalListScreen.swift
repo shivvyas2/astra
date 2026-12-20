@@ -7,6 +7,9 @@ struct DivisionalListScreen: View {
     let chart: NatalChart
     let store: ChartSetStore
     let script: NameScript
+    var onAddBirthTime: () -> Void = {}
+    /// Pops back to the Charts tab.
+    var onClose: () -> Void = {}
 
     @State private var opened: String?
 
@@ -25,7 +28,8 @@ struct DivisionalListScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         .navigationDestination(item: $opened) { code in
-            ChartScreen(id: .varga(code), chart: chart, store: store, script: script)
+            ChartScreen(id: .varga(code), chart: chart, store: store, script: script,
+                        onAddBirthTime: onAddBirthTime, onClose: onClose)
         }
     }
 
@@ -54,6 +58,8 @@ struct DivisionalListScreen: View {
 
     private func row(_ code: String) -> some View {
         let entry = ChartCatalogue.entry(.varga(code))
+        // Built here, so it is spoken as written and never looked up as a key.
+        let spoken = "\(code), \(entry.title). \(entry.about)"
         return Button { opened = code } label: {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
                 Text(code)
@@ -81,6 +87,6 @@ struct DivisionalListScreen: View {
         }
         .buttonStyle(DipButtonStyle())
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(code), \(entry.title). \(entry.about)")
+        .accessibilityLabel(spoken)
     }
 }

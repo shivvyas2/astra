@@ -144,6 +144,14 @@ struct ChartPanel: View {
     var showsAbout = true
     /// The chart draws itself the first time it is seen.
     var drawsItself = false
+    /// The key starts open. Only pictures use it.
+    var keyStartsOpen = false
+
+    /// The key's note that the Moon's sign is house 1 because the birth time
+    /// is unknown: true only on the Moon chart, and only without a time.
+    static func keyCountsFromMoon(_ reading: ChartReading, timeKnown: Bool) -> Bool {
+        reading.fromMoon && !timeKnown
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -183,9 +191,10 @@ struct ChartPanel: View {
                 ChartKey(
                     planets: reading.chart.planets.map(\.name),
                     hasRetrograde: reading.chart.planets.contains(where: \.retrograde),
-                    fromMoon: !timeKnown,
+                    fromMoon: Self.keyCountsFromMoon(reading, timeKnown: timeKnown),
                     script: script,
-                    marks: Array(Set(reading.marks.values.flatMap { $0 }))
+                    marks: Array(Set(reading.marks.values.flatMap { $0 })),
+                    open: keyStartsOpen
                 )
             }
         }
