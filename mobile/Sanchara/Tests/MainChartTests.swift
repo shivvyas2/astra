@@ -65,22 +65,82 @@ final class MainChartTests: XCTestCase {
         )
     }
 
-    func testTheTableFollowsTheSwitchAndFallsBackToTheBirthChart() throws {
+    func testTheSetCanSayTheTimeIsUnknown() throws {
         let set = try fixture()
-        let navamsa = MainChart.shown(.varga("D9"), chart: set.chart, set: set)
+        let unknown = try fixture("chart-set-time-unknown")
+        XCTAssertEqual(MainChart.options(chart: set.chart, set: set), [.birth, .moon, .varga("D9")])
+        XCTAssertEqual(MainChart.options(chart: set.chart, set: nil), [.birth, .moon, .varga("D9")])
+        XCTAssertEqual(MainChart.options(chart: set.chart, set: unknown), [.moon])
+    }
+
+    func testTheTableFollowsTheSwitch() throws {
+        let set = try fixture()
+        let navamsa = try XCTUnwrap(MainChart.shown(.varga("D9"), chart: set.chart, set: set))
         XCTAssertEqual(navamsa.id, .varga("D9"))
         XCTAssertEqual(navamsa.chart, set.varga("D9")?.natal(from: set.chart))
         XCTAssertEqual(navamsa.varga, set.varga("D9"))
-
-        let waiting = MainChart.shown(.varga("D9"), chart: set.chart, set: nil)
-        XCTAssertEqual(waiting.id, .birth)
-        XCTAssertEqual(waiting.chart, set.chart)
-        XCTAssertNil(waiting.varga)
+        XCTAssertEqual(navamsa.marks, ChartMarks.varga(try XCTUnwrap(set.varga("D9"))))
 
         let unknown = try fixture("chart-set-time-unknown")
-        let moon = MainChart.shown(.birth, chart: unknown.chart, set: unknown)
+        let moon = try XCTUnwrap(MainChart.shown(.birth, chart: unknown.chart, set: unknown))
         XCTAssertEqual(moon.id, .moon)
         XCTAssertEqual(moon.chart, unknown.chart.chandraLagna())
+    }
+
+    /// Navamsa loading or out of reach: nothing is described, rather than the
+    /// birth chart under Navamsa's name.
+    func testNothingIsShownWhileTheChartIsMissing() throws {
+        let set = try fixture()
+        XCTAssertNil(MainChart.shown(.varga("D9"), chart: set.chart, set: nil))
+    }
+
+    // MARK: - What the house sheet is told
+
+    func testTheHouseSheetKnowsWhichChartItIsIn() throws {
+        let set = try fixture()
+        let birth = try XCTUnwrap(MainChart.shown(.birth, chart: set.chart, set: set))
+        XCTAssertFalse(birth.fromMoon)
+        XCTAssertNil(birth.chartName)
+
+        // A known birth time, and the Moon chart picked on the switch.
+        XCTAssertTrue(set.chart.isTimeKnown)
+        let moon = try XCTUnwrap(MainChart.shown(.moon, chart: set.chart, set: set))
+        XCTAssertTrue(moon.fromMoon)
+        XCTAssertNil(moon.chartName)
+
+        inLanguage("en") {
+            let navamsa = MainChart.shown(.varga("D9"), chart: set.chart, set: set)
+            XCTAssertEqual(navamsa?.fromMoon, false)
+            XCTAssertEqual(navamsa?.chartName, "Navamsa")
+        }
+    }
+
+    func testADivisionalPlanetIsDescribedFromItsBirthPosition() throws {
+        let set = try fixture()
+        let navamsa = try XCTUnwrap(MainChart.shown(.varga("D9"), chart: set.chart, set: set))
+        let sun = try XCTUnwrap(navamsa.chart.planet(named: "Sun"))
+        inLanguage("en") {
+            XCTAssertEqual(navamsa.detail(sun, script: .english), "From Aquarius 29°11', part 9 of 9")
+            XCTAssertFalse(navamsa.spoken(sun, script: .english).contains("29°11', house"),
+                           "never the birth degree as if it were a Navamsa position")
+            XCTAssertTrue(navamsa.spoken(sun, script: .english).contains("Gemini"))
+        }
+        let birth = try XCTUnwrap(MainChart.shown(.birth, chart: set.chart, set: set))
+        XCTAssertEqual(birth.detail(try XCTUnwrap(set.chart.planet(named: "Sun")), script: .english), "Purva Bhadrapada")
+    }
+
+    /// The R beside the name says retrograde; the words do not repeat it, and
+    /// VoiceOver says it once.
+    func testRetrogradeIsSaidOnce() throws {
+        let set = try fixture()
+        let birth = try XCTUnwrap(MainChart.shown(.birth, chart: set.chart, set: set))
+        let jupiter = try XCTUnwrap(set.chart.planet(named: "Jupiter"))
+        inLanguage("en") {
+            XCTAssertEqual(birth.words("Jupiter"), ["exalted"])
+            let spoken = birth.spoken(jupiter, script: .english)
+            XCTAssertEqual(spoken.components(separatedBy: "retrograde").count - 1, 1, spoken)
+            XCTAssertTrue(spoken.contains("exalted"), spoken)
+        }
     }
 
     // MARK: - Marks
@@ -115,9 +175,10 @@ final class MainChartTests: XCTestCase {
     func testMarksAreWrittenInTheTablesOrder() {
         XCTAssertEqual(
             ChartPlanetTable.words([.vargottama, .retrograde, .combust, .own, .exalted]),
-            ["exalted", "own sign", "retrograde", "too close to the Sun", "same sign as the birth chart"]
+            ["exalted", "own sign", "too close to the Sun", "same sign as the birth chart"]
         )
         XCTAssertEqual(ChartPlanetTable.words([.debilitated]), ["debilitated"])
+        XCTAssertEqual(ChartPlanetTable.words([.retrograde]), [], "the R beside the name says it")
         XCTAssertEqual(ChartPlanetTable.words([]), [])
     }
 
@@ -208,6 +269,36 @@ final class MainChartTests: XCTestCase {
         }
         try KundliSnapshotTests.shoot("navamsa-offline.png", width: 390, MainChartPreview(chart: set.chart, store: offline, id: .varga("D9")))
         try KundliSnapshotTests.shoot("time-unknown.png", width: 390, MainChartPreview(chart: unknown.chart, store: unknownStore, id: .moon))
+
+        // The birth table at the largest text size.
+        let birth = try XCTUnwrap(MainChart.shown(.birth, chart: set.chart, set: set))
+        try KundliSnapshotTests.shoot("birth-ax3.png", width: 390,
+            ChartPlanetTable(reading: birth, script: .english, onSelect: { _ in })
+                .padding(20)
+                .environment(\.dynamicTypeSize, .accessibility5))
+
+        // A Navamsa house holding two planets, one of them vargottama: the
+        // invented set with Mercury moved into Venus's house.
+        let crowded = try withMercuryBesideVenus(set)
+        let navamsa = try XCTUnwrap(MainChart.shown(.varga("D9"), chart: crowded.chart, set: crowded))
+        let house = try XCTUnwrap(navamsa.chart.house(1))
+        XCTAssertEqual(house.planets.map(\.name).sorted(), ["Mercury", "Venus"])
+        try KundliSnapshotTests.shoot("house-sheet-navamsa.png", width: 390,
+            HouseDetailSheet(house: house, onAsk: { _ in }, reading: navamsa).details)
+    }
+
+    private func withMercuryBesideVenus(_ set: ChartSet) throws -> ChartSet {
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(set)) as? [String: Any])
+        var vargas = try XCTUnwrap(json["vargas"] as? [[String: Any]])
+        let index = try XCTUnwrap(vargas.firstIndex { $0["varga"] as? String == "D9" })
+        var planets = try XCTUnwrap(vargas[index]["planets"] as? [[String: Any]])
+        let mercury = try XCTUnwrap(planets.firstIndex { $0["name"] as? String == "Mercury" })
+        planets[mercury]["sign"] = "Aries"
+        planets[mercury]["house"] = 1
+        planets[mercury]["dignity"] = "debilitated"
+        vargas[index]["planets"] = planets
+        json["vargas"] = vargas
+        return try JSONDecoder().decode(ChartSet.self, from: JSONSerialization.data(withJSONObject: json))
     }
 }
 
@@ -218,13 +309,12 @@ private struct MainChartPreview: View {
     let id: ChartID
 
     var body: some View {
-        let shown = MainChart.shown(id, chart: chart, set: store.set)
+        let shown = MainChart.shown(id, chart: chart, set: store.set(for: chart))
         VStack(alignment: .leading, spacing: 28) {
             MainChartSection(chart: chart, store: store, selection: .constant(id), selectedHouse: .constant(nil), script: .english)
-            ChartPlanetTable(
-                id: shown.id, shown: shown.chart, varga: shown.varga, birth: chart,
-                script: .english, onSelect: { _ in }
-            )
+            if let shown {
+                ChartPlanetTable(reading: shown, script: .english, onSelect: { _ in })
+            }
         }
         .padding(20)
     }

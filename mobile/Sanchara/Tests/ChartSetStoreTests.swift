@@ -127,6 +127,49 @@ final class ChartSetStoreTests: XCTestCase {
         XCTAssertEqual(store.state, .idle)
     }
 
+    /// The earlier chart's `.ready` is not this chart's: a cancelled fetch for
+    /// a chart with nothing to show leaves the store idle, not ready and empty.
+    func testCancelledFetchAfterAnotherChartsSetIsIdle() async throws {
+        let (a, b) = try two()
+        let calls = Gate()
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: {
+            calls.mark()
+            if calls.calls == 1 { return a }
+            try await Task.sleep(for: .seconds(30))
+            throw Offline()
+        })
+        await store.load(for: a.chart)
+        XCTAssertEqual(store.state, .ready)
+        let task = Task { await store.load(for: b.chart) }
+        while calls.calls < 2 { await Task.yield() }
+        task.cancel()
+        await task.value
+        XCTAssertNil(store.set)
+        XCTAssertEqual(store.state, .idle)
+    }
+
+    func testCancelledFetchKeepsAnEarlierOffline() async throws {
+        let a = try fixture("chart-set")
+        let calls = Gate()
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: {
+            calls.mark()
+            if calls.calls == 1 { throw Offline() }
+            throw URLError(.cancelled)
+        })
+        await store.load(for: a.chart)
+        XCTAssertEqual(store.state, .offline)
+        await store.load(for: a.chart)
+        XCTAssertEqual(store.state, .offline)
+    }
+
+    func testTheSetIsOnlyGivenForItsOwnChart() async throws {
+        let (a, b) = try two()
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { a })
+        await store.load(for: a.chart)
+        XCTAssertEqual(store.set(for: a.chart), a)
+        XCTAssertNil(store.set(for: b.chart))
+    }
+
     func testFailingFetchWithCachedSetStaysReady() async throws {
         let a = try fixture("chart-set")
         let cache = ChartSetCache(directory: dir)

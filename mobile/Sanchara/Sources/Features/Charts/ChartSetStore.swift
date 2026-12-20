@@ -104,6 +104,12 @@ final class ChartSetStore {
         self.fetch = fetch
     }
 
+    /// The set, only if it belongs to `chart`: a chart that just changed is
+    /// never drawn from the previous chart's set.
+    func set(for chart: NatalChart) -> ChartSet? {
+        shown == KundliReveal.key(for: chart) ? set : nil
+    }
+
     func load(for chart: NatalChart) async {
         let key = KundliReveal.key(for: chart)
         wanted = key
@@ -136,7 +142,9 @@ final class ChartSetStore {
             // A screen that went away cancelled the fetch: that says nothing
             // about the connection, so the state is left as it was.
             if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
-                state = set == nil ? before : .ready
+                // With nothing to show, only an earlier `.offline` is still
+                // true; `.ready` or `.loading` may have been another chart's.
+                state = set != nil ? .ready : (before == .offline ? .offline : .idle)
                 return
             }
             state = set == nil ? .offline : .ready

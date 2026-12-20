@@ -40,13 +40,15 @@ enum MainChart {
         }
     }
 
-    /// What the planet table under the chart describes: the chart the switch
-    /// is on, or the birth chart while that one is loading or out of reach.
-    static func shown(_ selection: ChartID, chart: NatalChart, set: ChartSet?) -> (id: ChartID, chart: NatalChart, varga: VargaChart?) {
+    /// The chart the switch is on, as the planet table and the house sheet
+    /// describe it. Nil while it needs the chart set and there is none: then
+    /// nothing is described, rather than the birth chart under another name.
+    static func shown(_ selection: ChartID, chart: NatalChart, set: ChartSet?) -> ChartReading? {
         let id = current(selection, options: options(chart: chart, set: set))
-        guard let drawn = natal(for: id, chart: chart, set: set) else { return (.birth, chart, nil) }
-        if case .varga(let code) = id { return (id, drawn, set?.varga(code)) }
-        return (id, drawn, nil)
+        guard let drawn = natal(for: id, chart: chart, set: set) else { return nil }
+        var varga: VargaChart?
+        if case .varga(let code) = id { varga = set?.varga(code) }
+        return ChartReading(id: id, chart: drawn, varga: varga, birth: chart, marks: marks(for: id, chart: chart, set: set))
     }
 }
 
@@ -60,16 +62,22 @@ struct MainChartSection: View {
     /// False where the selection cannot change (the kundli as a sheet): the
     /// switch is not shown and the chart reads as it always did.
     var switchable = true
+    /// Carries a house's question to Ask, from the full-screen chart's own sheet.
+    var onAsk: ((String) -> Void)? = nil
 
     /// Where the screen scrolls to bring the chart's first drawing into view.
     static let anchor = "rashi-chart"
 
-    private var options: [ChartID] { MainChart.options(chart: chart, set: store.set) }
+    /// Only this chart's set: never the one before a birth time was corrected.
+    private var set: ChartSet? { store.set(for: chart) }
+    private var options: [ChartID] { MainChart.options(chart: chart, set: set) }
     private var current: ChartID { MainChart.current(selection, options: options) }
     private var showsSwitch: Bool { switchable && options.count > 1 }
     private var timeKnown: Bool { options.count > 1 }
+    private var reading: ChartReading? { MainChart.shown(current, chart: chart, set: set) }
 
     var body: some View {
+        let reading = reading
         VStack(alignment: .leading, spacing: 12) {
             if showsSwitch {
                 BrutSegmented(
@@ -80,11 +88,11 @@ struct MainChartSection: View {
                 Text(timeKnown ? "Rashi chart" : "Chandra chart · houses from the Moon").eyebrow()
             }
 
-            if drawn == nil, store.state == .offline {
+            if reading == nil, store.state == .offline {
                 // A notice is its own card.
-                chartArea
+                chartArea(reading)
             } else {
-                chartArea
+                chartArea(reading)
                     .padding(14)
                     .brutCard()
                     .id(Self.anchor)
@@ -106,19 +114,19 @@ struct MainChartSection: View {
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if case .varga(let code) = current, let varga = store.set?.varga(code) {
+            if let varga = reading?.varga {
                 Text("This chart's Lagna changes if your birth time is off by about \(max(1, varga.edgeMinutes)) minutes.")
                     .font(.brutBody(13))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let drawn {
+            if let reading {
                 ChartKey(
-                    planets: drawn.planets.map(\.name),
-                    hasRetrograde: drawn.planets.contains(where: \.retrograde),
+                    planets: reading.chart.planets.map(\.name),
+                    hasRetrograde: reading.chart.planets.contains(where: \.retrograde),
                     fromMoon: !timeKnown,
                     script: script,
-                    marks: Array(Set(marks.values.flatMap { $0 }))
+                    marks: Array(Set(reading.marks.values.flatMap { $0 }))
                 )
             }
         }
@@ -126,9 +134,6 @@ struct MainChartSection: View {
             if !offered.contains(selection) { selection = MainChart.current(selection, options: offered) }
         }
     }
-
-    private var drawn: NatalChart? { MainChart.natal(for: current, chart: chart, set: store.set) }
-    private var marks: [String: [ChartMark]] { MainChart.marks(for: current, chart: chart, set: store.set) }
 
     /// How the houses are counted, for the two charts read from the birth chart.
     private var legend: LocalizedStringKey? {
@@ -143,27 +148,30 @@ struct MainChartSection: View {
     }
 
     @ViewBuilder
-    private var chartArea: some View {
+    private func chartArea(_ reading: ChartReading?) -> some View {
         let title = ChartCatalogue.entry(current).title
-        if let drawn {
-            // The birth chart draws itself the first time it is seen, and so
-            // does the Moon chart when it is the only one.
+        if let reading {
+            // Degrees in full screen only where they are positions in this
+            // chart: not a divisional chart's (they are birth degrees), and not
+            // without a birth time (the Moon's is a noon guess).
+            let degrees = timeKnown && reading.varga == nil
             if current == .birth || !timeKnown {
+                // The birth chart draws itself the first time it is seen, and
+                // so does the Moon chart when it is the only one.
                 ZoomableChart(title: title) { fullScreen in
                     if fullScreen {
-                        KundliChartView(chart: drawn, selected: $selectedHouse, script: script, marks: marks, showsDegrees: true)
+                        FullScreenHouses(reading: reading, script: script, onAsk: onAsk, showsDegrees: degrees)
                     } else {
-                        KundliChartMoment(chart: drawn, selected: $selectedHouse, script: script, marks: marks)
+                        KundliChartMoment(chart: reading.chart, selected: $selectedHouse, script: script, marks: reading.marks)
                     }
                 }
             } else {
                 ZoomableChart(title: title) { fullScreen in
-                    KundliChartView(
-                        chart: drawn, selected: $selectedHouse, script: script, marks: marks,
-                        // Navamsa's planets carry their birth degrees, which are
-                        // not positions in this chart.
-                        showsDegrees: fullScreen && current == .moon
-                    )
+                    if fullScreen {
+                        FullScreenHouses(reading: reading, script: script, onAsk: onAsk, showsDegrees: degrees)
+                    } else {
+                        KundliChartView(chart: reading.chart, selected: $selectedHouse, script: script, marks: reading.marks)
+                    }
                 }
             }
         } else if store.state == .offline {
@@ -174,6 +182,40 @@ struct MainChartSection: View {
                 .frame(maxWidth: .infinity)
                 .aspectRatio(1, contentMode: .fit)
                 .accessibilityLabel(L10n.string("Loading your chart"))
+        }
+    }
+}
+
+/// The full-screen chart. It is presented over the screen, which cannot then
+/// present the house sheet, so it keeps its own selection and its own sheet.
+private struct FullScreenHouses: View {
+    let reading: ChartReading
+    let script: NameScript
+    let onAsk: ((String) -> Void)?
+    let showsDegrees: Bool
+
+    @State private var selected: KundliHouse?
+    @State private var open: ChartHouse?
+    /// Closes the full-screen chart itself.
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        KundliChartView(chart: reading.chart, selected: $selected, script: script, marks: reading.marks, showsDegrees: showsDegrees)
+            .onChange(of: selected?.number) { _, _ in
+                if let selected { open = ChartHouse(house: selected, reading: reading) }
+            }
+            .sheet(item: $open, onDismiss: { selected = nil }) { tapped in
+                HouseDetailSheet(house: tapped.house, onAsk: ask, reading: tapped.reading)
+            }
+    }
+
+    /// Ask is behind the full-screen chart: close it, then go.
+    private var ask: ((String) -> Void)? {
+        guard let onAsk else { return nil }
+        let dismiss = dismiss
+        return { question in
+            dismiss()
+            onAsk(question)
         }
     }
 }

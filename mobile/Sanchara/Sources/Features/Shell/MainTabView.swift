@@ -293,7 +293,8 @@ struct MainTabView: View {
     private var kundli: some View {
         if let details = profile.details, let chart = profile.chart {
             KundliView(details: details, chart: chart, embedded: true, store: chartSets, selection: $chartsSelection)
-                // Restarts when the chart changes; cancelled when the tab goes.
+                // Every page stays mounted, so this runs at launch and again
+                // when the chart changes. KundliView tries again when it is shown.
                 .task(id: KundliReveal.key(for: chart)) { await chartSets.load(for: chart) }
         } else {
             NavigationStack {
