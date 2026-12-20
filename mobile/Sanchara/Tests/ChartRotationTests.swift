@@ -48,6 +48,29 @@ final class ChartRotationTests: XCTestCase {
         XCTAssertEqual(a.planet(named: "Moon")?.house, 1)
     }
 
+    func testMoonAndSunInTheSameSignGiveTheSameHouses() {
+        let shared = NatalChart(
+            tradition: "vedic",
+            ascendant: .init(sign: "Aries", degree: 3),
+            planets: [
+                planet("Sun", "Leo", house: 5, degree: 20),
+                planet("Moon", "Leo", house: 5, degree: 7),
+                planet("Mars", "Aries", house: 1),
+            ],
+            moonSign: "Leo",
+            sunSign: "Leo",
+            ayanamsa: 24.17,
+            dasha: nil,
+            derived: nil
+        )
+        let counted = shared.counted(from: .simha)
+        XCTAssertEqual(counted.planets, shared.chandraLagna().planets)
+        XCTAssertEqual(counted.planets, shared.suryaLagna().planets)
+        XCTAssertEqual(counted.houses.map(\.rashi), shared.suryaLagna().houses.map(\.rashi))
+        XCTAssertEqual(shared.chandraLagna().ascendant.degree, 7)
+        XCTAssertEqual(shared.suryaLagna().ascendant.degree, 20)
+    }
+
     func testCountedFromAnySign() {
         let turned = chart().counted(from: .meena)
         XCTAssertEqual(turned.planet(named: "Saturn")?.house, 1)
