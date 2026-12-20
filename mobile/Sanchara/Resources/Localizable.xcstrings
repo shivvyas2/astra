@@ -13365,6 +13365,86 @@
           }
         }
       }
+    },
+    "Your profile is incomplete.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી પ્રોફાઇલ અધૂરી છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी प्रोफ़ाइल अधूरी है।"
+          }
+        }
+      }
+    },
+    "Add a photo so your chart feels like yours.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "એક ફોટો ઉમેરો જેથી તમારી કુંડળી તમારી પોતાની લાગે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक फ़ोटो जोड़ें ताकि आपकी कुंडली आपकी अपनी लगे।"
+          }
+        }
+      }
+    },
+    "Add photo": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ફોટો ઉમેરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ोटो जोड़ें"
+          }
+        }
+      }
+    },
+    "Profile incomplete: add a photo": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પ્રોફાઇલ અધૂરી છે: એક ફોટો ઉમેરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रोफ़ाइल अधूरी है: एक फ़ोटो जोड़ें"
+          }
+        }
+      }
+    },
+    "Profile incomplete": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પ્રોફાઇલ અધૂરી છે"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रोफ़ाइल अधूरी है"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

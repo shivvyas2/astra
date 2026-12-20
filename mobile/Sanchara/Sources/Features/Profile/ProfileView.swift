@@ -10,6 +10,8 @@ struct ProfileView: View {
     /// inline title, the "Hello," hero as the screen's header, and no "View
     /// your kundli" button because the Kundli tab is one tap away.
     var embedded = false
+    /// Opens with the photo picker already showing, from the Today card.
+    var startWithPhotoPicker = false
 
     @Environment(AuthStore.self) private var auth
     @Environment(\.dismiss) private var dismiss
@@ -25,6 +27,7 @@ struct ProfileView: View {
     @AppStorage(NameScript.storageKey) private var chosenNames: NameScript?
     @State private var languageError: String?
     @State private var photoItem: PhotosPickerItem?
+    @State private var showPhotoPicker = false
     @State private var isUploadingPhoto = false
     @State private var isDeleting = false
     @State private var errorMessage: String?
@@ -35,6 +38,10 @@ struct ProfileView: View {
                 Atmosphere(mood: .dusk)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 32) {
+                        if !ProfileCompleteness(details: profile.details).isComplete {
+                            BrutNotice(text: L10n.string("Profile incomplete: add a photo"))
+                        }
+
                         if embedded || profile.details != nil {
                             hero(profile.details)
                         }
@@ -123,6 +130,10 @@ struct ProfileView: View {
             if let details = profile.details, let chart = profile.chart {
                 KundliView(details: details, chart: chart)
             }
+        }
+        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images, photoLibrary: .shared())
+        .onAppear {
+            if startWithPhotoPicker { showPhotoPicker = true }
         }
         .onChange(of: photoItem) { _, item in
             guard item != nil else { return }

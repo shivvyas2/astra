@@ -79,6 +79,8 @@ struct MainTabView: View {
     @State private var showTour = !WelcomeTour.seen
     @State private var notificationPrompt: NotificationPrompt.Kind?
     @State private var showYou = false
+    /// Set when You is opened to add a photo; cleared when the sheet closes.
+    @State private var youStartsWithPhotoPicker = false
     /// While the keyboard is up the tab bar stays where it is and the
     /// keyboard covers it, so whatever is being typed into sits directly on
     /// the keys instead of on top of the tabs.
@@ -149,6 +151,10 @@ struct MainTabView: View {
                     } else {
                         withAnimation(Theme.snap) { tab = page }
                     }
+                },
+                addPhoto: {
+                    youStartsWithPhotoPicker = true
+                    showYou = true
                 }
             ))
             }
@@ -171,8 +177,8 @@ struct MainTabView: View {
             withAnimation(Theme.motion(.easeOut(duration: 0.25))) { keyboardUp = false }
         }
         .tint(Theme.fg)
-        .sheet(isPresented: $showYou) {
-            ProfileView(profile: profile)
+        .sheet(isPresented: $showYou, onDismiss: { youStartsWithPhotoPicker = false }) {
+            ProfileView(profile: profile, startWithPhotoPicker: youStartsWithPhotoPicker)
         }
         .sheet(isPresented: $showTour, onDismiss: {
             // After the tour, never on top of it: one sheet at a time.
@@ -376,6 +382,8 @@ struct SancharaNavigator {
     var askAboutMatch: (_ personId: String, _ name: String, _ question: String) -> Void = { _, _, _ in }
     /// Switches to another tab.
     var open: (MainTabView.Tab) -> Void = { _ in }
+    /// Opens You with the photo picker already showing.
+    var addPhoto: () -> Void = {}
 }
 
 private struct NavigatorKey: EnvironmentKey {
