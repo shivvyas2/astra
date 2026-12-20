@@ -106,16 +106,13 @@ private struct ZoomArea<Content: View>: View {
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .gesture(pan(side: side), including: zoom.scale > 1 ? .all : .subviews)
                 .simultaneousGesture(pinch(side: side))
-                .highPriorityGesture(
-                    TapGesture(count: 2).onEnded {
-                        if Theme.reducesMotion {
-                            zoom.toggle(side: side)
-                        } else {
-                            withAnimation(.spring(duration: 0.3)) { zoom.toggle(side: side) }
-                        }
-                    },
-                    including: doubleTapZooms ? .all : .none
-                )
+                .doubleTapGesture(enabled: doubleTapZooms) {
+                    if Theme.reducesMotion {
+                        zoom.toggle(side: side)
+                    } else {
+                        withAnimation(.spring(duration: 0.3)) { zoom.toggle(side: side) }
+                    }
+                }
                 .onChange(of: side) { zoom.fit(side: side) }
         }
     }
@@ -149,6 +146,20 @@ private struct ZoomArea<Content: View>: View {
                     side: side
                 )
             }
+    }
+}
+
+private extension View {
+    /// Attaches the double-tap only when `enabled`. Where it is not, the view is
+    /// returned as it was, with no gesture mask that could switch off the
+    /// taps of the views inside it.
+    @ViewBuilder
+    func doubleTapGesture(enabled: Bool, perform action: @escaping () -> Void) -> some View {
+        if enabled {
+            highPriorityGesture(TapGesture(count: 2).onEnded(action))
+        } else {
+            self
+        }
     }
 }
 
