@@ -23,6 +23,12 @@ describe("buildTimeline", () => {
     expect(build([]).periods).toHaveLength(12);
   });
 
+  it("gives every sub-period a third level", () => {
+    for (const maha of build([]).periods) {
+      for (const sub of maha.antardashas) expect(sub.pratyantars.length).toBeGreaterThan(0);
+    }
+  });
+
   it("marks exactly one period current, and the earlier ones past", () => {
     const { periods } = build([], "2020-01-01");
     expect(periods.filter((p) => p.isCurrent)).toHaveLength(1);
