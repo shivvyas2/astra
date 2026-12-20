@@ -395,6 +395,7 @@ export const en = {
     eyebrow: "Home",
     hello: "Hello,",
     blurb: "Your chart is ready. Pick where to go.",
+    profilePrompt: { title: "Your profile is incomplete.", body: "Add a photo so your chart feels like yours.", add: "Add photo", notNow: "Not now" },
     features: {
       chat: {
         tag: "Reading",
