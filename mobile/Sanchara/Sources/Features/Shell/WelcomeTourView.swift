@@ -54,7 +54,7 @@ struct WelcomeTourView: View {
 
                 TabView(selection: $page) {
                     ForEach(Array(tabs.enumerated()), id: \.element) { index, tab in
-                        TourPage(number: index + 1, tab: tab, color: color(for: tab, at: index))
+                        TourPage(number: index + 1, tab: tab, color: color(for: tab))
                             .tag(index)
                     }
                 }
@@ -105,10 +105,8 @@ struct WelcomeTourView: View {
         .frame(minHeight: 60)
     }
 
-    /// The same colours the tab bar fills each place with; the first page
-    /// always in the accent.
-    private func color(for tab: MainTabView.Tab, at index: Int) -> Color {
-        if index == 0 { return Theme.accent }
+    /// The same colours the tab bar fills each place with.
+    private func color(for tab: MainTabView.Tab) -> Color {
         switch tab {
         case .today: return Theme.accent
         case .ask: return Theme.ember
