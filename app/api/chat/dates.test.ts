@@ -102,12 +102,14 @@ describe("the chat's dates follow the reader's region", () => {
 
   it("leaves the cached chart block and the tools byte-identical", async () => {
     for (const tradition of ["vedic", "western", "numerology"]) {
-      const [us, india, none] = [await sent("US", tradition), await sent("IN", tradition), await sent(null, tradition)];
-      expect(us.system[0].text, tradition).toBe(none.system[0].text);
-      expect(india.system[0].text, tradition).toBe(none.system[0].text);
-      expect(us.system[0].text).not.toContain("When you write a date");
-      expect(JSON.stringify(us.tools), tradition).toBe(JSON.stringify(none.tools));
-      expect(JSON.stringify(india.tools), tradition).toBe(JSON.stringify(none.tools));
+      const none = await sent(null, tradition);
+      for (const region of ["US", "IN", "CN"]) {
+        const got = await sent(region, tradition);
+        expect(got.system[0].text, `${region} ${tradition}`).toBe(none.system[0].text);
+        expect(got.system[0].text).not.toContain("When you write a date");
+        expect(JSON.stringify(got.tools), `${region} ${tradition}`).toBe(JSON.stringify(none.tools));
+      }
+      const us = await sent("US", tradition);
       expect(today(us)).not.toBe(today(none));
     }
   });

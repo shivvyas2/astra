@@ -94,7 +94,6 @@ const SADE_SATI: Record<number, string> = {
   3: "Sade Sati ends as Saturn moves on to the 3rd from your Moon.",
 };
 
-
 export function personalTiming(args: {
   natal: Chart;
   sky: SkyEvent[];

@@ -70,17 +70,32 @@ export function clockTime(i: I18n, hhmm: string): string {
  * only ever an event's start or end) is written the region's way. The words,
  * and the way a list of planets is joined, stay the engine's.
  */
+const shortFormats = new Map<string, Intl.DateTimeFormat>();
+function shortFormat(tag: string): Intl.DateTimeFormat {
+  let format = shortFormats.get(tag);
+  if (!format) {
+    format = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    shortFormats.set(tag, format);
+  }
+  return format;
+}
+
 export function engineText(regionTag: string | null, e: TimingEvent): { title: string; detail: string } {
   if (!regionTag) return { title: e.title, detail: e.detail };
-  let { title, detail } = e;
+  // The event's own dates as the engine wrote them, each mapped to the region's.
+  const regional = new Map<string, string>();
   for (const iso of [e.date, e.end]) {
     if (!iso) continue;
-    const from = engineDate(iso);
-    const to = new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString(regionTag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-    title = title.replaceAll(from, to);
-    detail = detail.replaceAll(from, to);
+    regional.set(engineDate(iso), shortFormat(regionTag).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`)));
   }
-  return { title, detail };
+  if (regional.size === 0) return { title: e.title, detail: e.detail };
+  // One pass, whole dates only: never preceded or followed by a digit, so
+  // "1 Mar 2027" cannot match inside "21 Mar 2027"; longest first; and what a
+  // replacement writes is never scanned again.
+  const tokens = [...regional.keys()].sort((a, b) => b.length - a.length).map((d) => d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp(`(?<!\\d)(?:${tokens.join("|")})(?!\\d)`, "g");
+  const rewrite = (text: string) => text.replace(pattern, (match) => regional.get(match) ?? match);
+  return { title: rewrite(e.title), detail: rewrite(e.detail) };
 }
 
 export function timingText(i: I18n, e: TimingEvent): { title: string; detail: string } {

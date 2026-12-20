@@ -17,14 +17,18 @@ export function I18nProvider({
   messages,
   names,
   region = null,
-  regionTag = null,
+  regionTag,
   children,
 }: {
   locale: Locale;
   messages: Messages;
   names?: NameScript;
   region?: string | null;
-  /** The server's resolved English tag; never recomputed with the browser's own locale data. */
+  /**
+   * The server's resolved English tag, so the browser never recomputes it
+   * with its own locale data. Left out, it is derived from `region`; an
+   * explicit null means no region.
+   */
   regionTag?: string | null;
   children: React.ReactNode;
 }) {

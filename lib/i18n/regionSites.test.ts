@@ -5,7 +5,9 @@ import { clockTime, engineText, longDate, shortDate, timingText } from "./astro"
 import { personalTiming, type TimingEvent } from "@/lib/timing/engine";
 import type { SkyEvent } from "@/lib/timing/sky";
 import type { Chart } from "@/lib/astrology/types";
-import { timingIcs, ENGLISH_ICS } from "@/lib/timing/ics";
+import { timingIcs } from "@/lib/timing/ics";
+import { icsWordsFor } from "@/lib/timing/icsWords";
+import { engineDate } from "@/lib/timing/engineDate";
 import { prettyDate, shortDate as pdfShortDate } from "@/lib/pdf/kundli";
 import { windowLabel } from "@/lib/memory/types";
 import { intlLocale } from "./config";
@@ -109,11 +111,76 @@ describe("key dates follow the reader's region in English", () => {
     }
   });
 
-  it("the calendar file, as the .ics route builds it", () => {
+  it("the calendar file, with the .ics route's own words", () => {
     const stamp = new Date("2026-12-18T00:00:00Z");
-    const i = en("US");
-    const us = timingIcs(events, stamp, { ...ENGLISH_ICS, closes: (d) => ENGLISH_ICS.closes(shortDate(i, d)), text: (e) => timingText(i, e) });
-    expect(us.replace(/\r\n /g, "")).toContain("Until Mar 12\\, 2027.");
-    expect(us.replace(/\r\n /g, "")).toContain("Window closes Jan 4\\, 2028.");
+    const unfold = (text: string) => text.replace(/\r\n /g, "");
+    const us = unfold(timingIcs(events, stamp, icsWordsFor(en("US"))));
+    expect(us).toContain("Until Mar 12\\, 2027.");
+    expect(us).toContain("Window closes Jan 4\\, 2028.");
+    // No region: exactly the file the engine's English always made.
+    expect(icsWordsFor(en())).toBeUndefined();
+    expect(timingIcs(events, stamp, icsWordsFor(en()))).toBe(timingIcs(events, stamp));
+  });
+});
+
+describe("engineText rewrites each of the event's dates whole, once", () => {
+  const formats = new Map<string, Intl.DateTimeFormat>();
+  const fmt = (tag: string | null) => (iso: string) => {
+    if (!tag) return engineDate(iso);
+    if (!formats.has(tag)) formats.set(tag, new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }));
+    return formats.get(tag)!.format(new Date(`${iso}T12:00:00Z`));
+  };
+  const event = (date: string, end: string | null, detail: (d: (iso: string) => string) => string, title = "Mars sub-period begins (Venus major period)"): TimingEvent =>
+    ({ id: `${date}-x`, date, end, kind: "dasha", body: "Mars", title, detail: detail(engineDate), topics: [], tone: "mixed", houseFromAsc: null, houseFromMoon: null, facts: null }) as unknown as TimingEvent;
+  const regions: [string, string | null][] = [["US", "en-US"], ["IN", "en-IN"], ["none", null]];
+  const check = (date: string, end: string | null, detail: (d: (iso: string) => string) => string) => {
+    for (const [name, tag] of regions) {
+      const out = engineText(tag, event(date, end, detail));
+      expect(out.detail, `${name} ${date} ${end}`).toBe(detail(fmt(tag)));
+    }
+  };
+  const runs = (a: string, b: string) => (d: (iso: string) => string) => `Your Venus–Mars period runs ${d(a)} to ${d(b)}. Mars is natally in your 6th house.`;
+  const until = (b: string) => (d: (iso: string) => string) => `Jupiter moves from Cancer into Leo. Until ${d(b)}.`;
+
+  it("a start on the 1st and an end on the 21st, 11th or 31st", () => {
+    for (const end of ["2027-03-21", "2027-03-11", "2027-03-31"]) {
+      check("2027-03-01", end, runs("2027-03-01", end));
+      // Only the end in the text, the start's date a substring of it.
+      check("2027-03-01", end, until(end));
+    }
+    expect(engineText("en-US", event("2027-03-01", "2027-03-21", until("2027-03-21"))).detail).toBe("Jupiter moves from Cancer into Leo. Until Mar 21, 2027.");
+  });
+
+  it("a start on the 2nd and an end on the 12th or 22nd", () => {
+    for (const end of ["2027-03-12", "2027-03-22"]) {
+      check("2027-03-02", end, runs("2027-03-02", end));
+      check("2027-03-02", end, until(end));
+    }
+  });
+
+  it("a start and end on the same day", () => {
+    check("2027-03-05", "2027-03-05", runs("2027-03-05", "2027-03-05"));
+  });
+
+  it("dates at the very start and the very end of the text", () => {
+    check("2027-03-01", "2027-03-31", (d) => `${d("2027-03-01")} to ${d("2027-03-31")}`);
+  });
+
+  it("an event whose end is null", () => {
+    check("2027-03-01", null, (d) => `${d("2027-03-01")}: Mars turns direct; not 21 Mar 2027.`);
+  });
+
+  it("every pair of days in one month (US): both regional dates, no engine date left", () => {
+    for (let a = 1; a <= 28; a++) {
+      for (let b = 1; b <= 28; b++) {
+        const start = `2027-03-${String(a).padStart(2, "0")}`;
+        const end = `2027-03-${String(b).padStart(2, "0")}`;
+        const out = engineText("en-US", event(start, end, runs(start, end))).detail;
+        expect(out).toBe(runs(start, end)(fmt("en-US")));
+        expect(out).toContain(`Mar ${a}, 2027`);
+        expect(out).toContain(`Mar ${b}, 2027`);
+        expect(out).not.toMatch(/\b\d{1,2} Mar 2027\b/);
+      }
+    }
   });
 });
