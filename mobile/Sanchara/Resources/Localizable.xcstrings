@@ -14373,6 +14373,22 @@
           }
         }
       }
+    },
+    "Open chart full screen": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચાર્ટ પૂર્ણ સ્ક્રીન પર ખોલો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चार्ट पूरी स्क्रीन पर खोलें"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
