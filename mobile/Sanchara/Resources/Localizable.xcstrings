@@ -14969,6 +14969,91 @@
           }
         }
       }
+    },
+    "Inner ring from the Lagna, middle from the Moon, outer from the Sun.": {
+      "comment": "Sudarshan Chakra: the line over the wheel that tells its three rings apart.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "અંદરનું વર્તુળ લગ્નથી, વચ્ચેનું ચંદ્રથી, બહારનું સૂર્યથી."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भीतरी चक्र लग्न से, बीच वाला चंद्र से, बाहरी सूर्य से।"
+          }
+        }
+      }
+    },
+    "From the Lagna": {
+      "comment": "Sudarshan Chakra: a house counted from the Lagna, the inner ring.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "લગ્નથી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लग्न से"
+          }
+        }
+      }
+    },
+    "From the Moon": {
+      "comment": "Sudarshan Chakra: a house counted from the Moon, the middle ring.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્રથી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्र से"
+          }
+        }
+      }
+    },
+    "From the Sun": {
+      "comment": "Sudarshan Chakra: a house counted from the Sun, the outer ring.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્યથી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य से"
+          }
+        }
+      }
+    },
+    "No planets": {
+      "comment": "Sudarshan Chakra: a house with no planets in it, in one ring.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કોઈ ગ્રહ નથી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोई ग्रह नहीं"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

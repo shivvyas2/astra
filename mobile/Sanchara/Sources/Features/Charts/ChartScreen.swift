@@ -68,6 +68,8 @@ struct ChartScreen: View {
     /// The chart shown: `id`, or where previous and next have stepped to.
     @State private var current: ChartID
     @State private var selectedHouse: KundliHouse?
+    /// The spoke picked on the Sudarshan Chakra, which opens its own sheet.
+    @State private var sudarshanHouse: Int?
     @Environment(\.navigator) private var navigator
     @Environment(\.dismiss) private var dismiss
 
@@ -178,9 +180,9 @@ struct ChartScreen: View {
         .readableColumn(480)
     }
 
-    /// The body for each kind of chart. Sudarshan and transits have screens
-    /// of their own to come; until then they show their name and what they
-    /// are for.
+    /// The body for each kind of chart. Transits and the dasha timeline have
+    /// screens of their own to come; until then they show their name and what
+    /// they are for.
     @ViewBuilder
     private var chartBody: some View {
         let content = content
@@ -195,7 +197,9 @@ struct ChartScreen: View {
                 diamond(content)
             case .sarva, .bhinna:
                 ashtakavarga(content)
-            case .sudarshan, .transit, .dasha:
+            case .sudarshan:
+                sudarshan(content)
+            case .transit, .dasha:
                 about
             }
         }
@@ -261,6 +265,23 @@ struct ChartScreen: View {
             diamond(content)
         } else if let av = set?.ashtakavarga {
             AshtakavargaScreen(chart: chart, av: av, script: script, table: AshtakavargaTable(current) ?? .sarva)
+            askButton
+        } else {
+            about
+        }
+    }
+
+    /// The three rings, drawn on the phone from the birth chart; it needs no
+    /// chart set. Without a birth time the screen has already said why it is
+    /// missing, so the rings are only built for a chart with a time.
+    @ViewBuilder
+    private func sudarshan(_ content: Content) -> some View {
+        if content == .chart, let rings = SudarshanRings(chart: chart) {
+            SudarshanView(rings: rings, selectedHouse: $sudarshanHouse, script: script)
+            Text(entry.about)
+                .font(.brutBody(13))
+                .foregroundStyle(Theme.fg)
+                .fixedSize(horizontal: false, vertical: true)
             askButton
         } else {
             about
