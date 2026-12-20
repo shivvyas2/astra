@@ -216,19 +216,43 @@ Notes on individual charts:
 ### What a chart is labelled with
 
 - The house's sign number, in the North Indian convention.
-- Each planet's name in the chosen script (the existing English, Sanskrit,
-  Hindi, Gujarati picker applies to every chart), with its degree where the
-  table above says so.
-- Marks for retrograde, exalted, debilitated, own sign, and in divisional
-  charts vargottama (same sign as in the birth chart). In the birth chart,
-  combust as well. `derived.ts` and `vargaChart` already compute these.
+- Each planet's short label in the chosen script (the existing English,
+  Sanskrit, Hindi, Gujarati picker applies to every chart), drawn exactly as
+  the shipped chart draws it: plain semibold type under the sign number. No
+  circles, chips, fills or badges on the diagram.
+- Degrees are in the planet table under the chart, as today. On the diagram
+  they appear only in full screen, where a house has room, for the charts the
+  table above marks "with degrees".
+- Marks extend the one thing the shipped chart already does, the small lime
+  "R" at a label's top trailing corner. That slot is the only place a mark
+  sits:
+  - retrograde: `R`, lime;
+  - exalted: `↑`, lime;
+  - debilitated: `↓`, ember;
+  - in Bhava Chalit, a planet that changes house: `→`, lime;
+  - two marks share the slot side by side, the arrow first (`↑R`).
+  The arrows are text arrows in the text face, not icons, and their direction
+  carries the meaning, so nothing depends on colour alone.
+- Vargottama (same sign as in the birth chart, divisional charts only) is a
+  thin lime rule under the label, the label's own width.
+- Own sign and combust are not drawn on the diagram. They are written in words
+  in the planet table and the house sheet. `derived.ts` and `vargaChart`
+  already compute all of these.
+- The transit layer (the planets on a chosen day, over the birth chart) is set
+  in violet at regular weight on its own row under the birth planets, so it
+  differs by weight and place as well as colour.
 - Each divisional chart states, as a plain fact under its explanation, how
   exact the birth time has to be: "This chart's Lagna changes if your birth
   time is off by about N minutes." The server already computes N
   (`edgeMinutes`); today it is only told to the model, and nothing shows it to
   a person. It is a fact line on every divisional chart, not a warning that
   appears on some, because for the finer charts N is almost always small.
-- "How to read this chart" explains every mark, as the chat's chart key does.
+- "How to read this chart" stays the list it is today (a short symbol in
+  lime, the name, a muted gloss) and gains a "Marks" group that lists only the
+  marks present on the chart being shown: "R Retrograde, appears to move
+  backward", "↑ Exalted, in its strongest sign", "↓ Debilitated, in its weakest
+  sign", "→ Changes house", and for vargottama an underlined sample label with
+  "Same sign as in your birth chart". It is not a card of tokens.
 - When a house holds more planets than fit at the current text size, names
   shorten before they shrink. Zoom is the way to read a crowded house.
 
@@ -423,6 +447,16 @@ For the user to check. Each was made here, not agreed in conversation.
 16. The Dasha timeline row opens the Life tab, which gains the third level.
 17. The reference check keeps the engine's existing choices and lets a
     failing chart ship later.
+18. Own sign and combust are written in the planet table and the house
+    sheet, not drawn on the diagram.
+19. The transit layer is violet at regular weight on its own row.
+20. Degrees stay in the table under the chart; the diagram shows them only in
+    full screen.
+
+The look of the marks (the superscript slot, the arrows, the rule under a
+vargottama label, the key as a list) was shown in a demo and agreed in
+conversation on 2026-12-20, after two earlier treatments were turned down for
+not looking like the app.
 
 ## Left to the builder
 
