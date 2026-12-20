@@ -93,7 +93,7 @@ final class ChartRotationTests: XCTestCase {
         let reading = rings.reading(house: 1)
         XCTAssertEqual(reading.count, 3)
         XCTAssertEqual(reading.map(\.house.rashi), [.mesha, .vrishchika, .simha])
-        XCTAssertEqual(reading.map(\.from), [L10n.string("Lagna"), L10n.string("Moon"), L10n.string("Sun")])
+        XCTAssertEqual(reading.map(\.from), [L10n.string("From the Lagna"), L10n.string("From the Moon"), L10n.string("From the Sun")])
         XCTAssertEqual(rings.reading(house: 4).map(\.house.number), [4, 4, 4])
     }
 }

@@ -295,6 +295,8 @@ struct ChartScreen: View {
                 .font(.brutBody(13))
                 .foregroundStyle(Theme.fg)
                 .fixedSize(horizontal: false, vertical: true)
+            ChartKey(planets: chart.planets.map(\.name), hasRetrograde: false, script: script,
+                     marks: [], wheel: true, open: keyStartsOpen)
             askButton
         } else {
             about

@@ -21,9 +21,9 @@ struct SudarshanRings: Sendable {
         let index = house - 1
         guard lagna.indices.contains(index) else { return [] }
         return [
-            (L10n.string("Lagna"), lagna[index]),
-            (L10n.string("Moon"), moon[index]),
-            (L10n.string("Sun"), sun[index]),
+            (L10n.string("From the Lagna"), lagna[index]),
+            (L10n.string("From the Moon"), moon[index]),
+            (L10n.string("From the Sun"), sun[index]),
         ]
     }
 }

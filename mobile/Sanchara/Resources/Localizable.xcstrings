@@ -15175,6 +15175,108 @@
           }
         }
       }
+    },
+    "House 1 is at the top, and the rest run anticlockwise. The inner ring counts from the Lagna, the middle from the Moon, the outer from the Sun.": {
+      "comment": "Sudarshan Chakra key: where house 1 is and what each ring counts from.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પહેલો ભાવ સૌથી ઉપર છે, બાકીના ઘડિયાળની ઊલટી દિશામાં ચાલે છે. અંદરનું વર્તુળ લગ્નથી ગણે છે, વચ્ચેનું ચંદ્રથી, બહારનું સૂર્યથી."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पहला भाव सबसे ऊपर है, बाकी घड़ी की उल्टी दिशा में चलते हैं। भीतरी चक्र लग्न से गिनता है, बीच वाला चंद्र से, बाहरी सूर्य से।"
+          }
+        }
+      }
+    },
+    "The small number at the outer edge of each segment is the sign.": {
+      "comment": "Sudarshan Chakra key: the sign number in each segment.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દરેક ખંડની બહારની કિનારે લખેલો નાનો અંક રાશિ છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर खंड के बाहरी किनारे पर लिखा छोटा अंक राशि है।"
+          }
+        }
+      }
+    },
+    "House %lld.": {
+      "comment": "Sudarshan Chakra, VoiceOver: the first sentence for a spoke.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ભાવ %lld."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाव %lld।"
+          }
+        }
+      }
+    },
+    "From the Lagna: %@, %@.": {
+      "comment": "Sudarshan Chakra, VoiceOver: a house counted from the Lagna, its sign and its planets.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "લગ્નથી: %@, %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लग्न से: %@, %@।"
+          }
+        }
+      }
+    },
+    "From the Moon: %@, %@.": {
+      "comment": "Sudarshan Chakra, VoiceOver: a house counted from the Moon, its sign and its planets.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્રથી: %@, %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्र से: %@, %@।"
+          }
+        }
+      }
+    },
+    "From the Sun: %@, %@.": {
+      "comment": "Sudarshan Chakra, VoiceOver: a house counted from the Sun, its sign and its planets.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્યથી: %@, %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य से: %@, %@।"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
