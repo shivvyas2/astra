@@ -76,6 +76,10 @@ struct MainTabView: View {
     @State private var daily = DailyStore()
     @State private var alerts = AlertsStore()
     @State private var inboxTab: InboxView.Tab = .daily
+    /// Which main chart the Charts tab shows, and the set behind the ones
+    /// the server draws. Kept here so both outlive a visit to another tab.
+    @State private var chartsSelection: ChartID = .birth
+    @State private var chartSets = ChartSetStore()
     @State private var showTour = !WelcomeTour.seen
     @State private var notificationPrompt: NotificationPrompt.Kind?
     @State private var showYou = false
@@ -288,7 +292,9 @@ struct MainTabView: View {
     @ViewBuilder
     private var kundli: some View {
         if let details = profile.details, let chart = profile.chart {
-            KundliView(details: details, chart: chart, embedded: true)
+            KundliView(details: details, chart: chart, embedded: true, store: chartSets, selection: $chartsSelection)
+                // Restarts when the chart changes; cancelled when the tab goes.
+                .task(id: KundliReveal.key(for: chart)) { await chartSets.load(for: chart) }
         } else {
             NavigationStack {
                 ZStack {
@@ -343,6 +349,7 @@ struct MainTabView: View {
         DeepLink.shared.pending = nil
         switch destination {
         case .kundli:
+            chartsSelection = .birth
             tab = .kundli
         case .timeline:
             tab = .life

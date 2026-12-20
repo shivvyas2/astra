@@ -4352,6 +4352,22 @@
         }
       }
     },
+    "From %@ %@, part %lld of %lld": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ માંથી, %4$lld માંથી ભાગ %3$lld"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ से, %4$lld में से भाग %3$lld"
+          }
+        }
+      }
+    },
     "From things you've told me. Untick anything that isn't right. Nothing is saved until you tap add.": {
       "localizations": {
         "gu": {
@@ -5733,6 +5749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "नाम"
+          }
+        }
+      }
+    },
+    "Navamsa needs a connection the first time.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નવાંશને પહેલી વાર ઇન્ટરનેટ કનેક્શન જોઈએ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नवांश को पहली बार इंटरनेट कनेक्शन चाहिए।"
           }
         }
       }
@@ -9429,6 +9461,64 @@
         }
       }
     },
+    "This chart's Lagna changes if your birth time is off by about %lld minutes.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This chart's Lagna changes if your birth time is off by about %lld minute."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This chart's Lagna changes if your birth time is off by about %lld minutes."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "જો જન્મ સમય આશરે %lld મિનિટ પણ આગળ-પાછળ હોય, તો આ કુંડળીનું લગ્ન બદલાઈ જાય છે."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "જો જન્મ સમય આશરે %lld મિનિટ પણ આગળ-પાછળ હોય, તો આ કુંડળીનું લગ્ન બદલાઈ જાય છે."
+                }
+              }
+            }
+          }
+        },
+        "hi": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "अगर जन्म समय लगभग %lld मिनट भी आगे-पीछे हो, तो इस कुंडली का लग्न बदल जाता है।"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "अगर जन्म समय लगभग %lld मिनट भी आगे-पीछे हो, तो इस कुंडली का लग्न बदल जाता है।"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "This device can't change the app icon.": {
       "localizations": {
         "gu": {
@@ -10247,6 +10337,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "मेरा %@ भाव (%@) %@ के बारे में क्या कहता है?"
+          }
+        }
+      }
+    },
+    "What does my %@ house in %@ (%@) say about %@?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારા %2$@માં %1$@ ભાવ (%3$@) %4$@ વિશે શું કહે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरे %2$@ में %1$@ भाव (%3$@) %4$@ के बारे में क्या कहता है?"
           }
         }
       }
@@ -11854,6 +11960,22 @@
         }
       }
     },
+    "debilitated": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નીચ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नीच"
+          }
+        }
+      }
+    },
     "degrees": {
       "localizations": {
         "gu": {
@@ -11898,6 +12020,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@–%@ के दौरान"
+          }
+        }
+      }
+    },
+    "exalted": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ઉચ્ચ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उच्च"
           }
         }
       }
@@ -12148,6 +12286,22 @@
         }
       }
     },
+    "own sign": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સ્વરાશિ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्वराशि"
+          }
+        }
+      }
+    },
     "password": {
       "localizations": {
         "gu": {
@@ -12282,6 +12436,22 @@
         }
       }
     },
+    "same sign as the birth chart": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "જન્મ કુંડળી જેવી જ રાશિ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जन्म कुंडली वाली ही राशि"
+          }
+        }
+      }
+    },
     "save %lld%%": {
       "localizations": {
         "gu": {
@@ -12332,6 +12502,22 @@
     },
     "started %@": {
       "shouldTranslate": false
+    },
+    "too close to the Sun": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્યની બહુ નજીક"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य के बहुत पास"
+          }
+        }
+      }
     },
     "trine": {
       "localizations": {

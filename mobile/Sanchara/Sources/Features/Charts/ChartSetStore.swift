@@ -108,6 +108,7 @@ final class ChartSetStore {
         let key = KundliReveal.key(for: chart)
         wanted = key
         if fetching == key { return }
+        let before = state
 
         if shown != key {
             if let cached = cache.load(key: key) {
@@ -132,6 +133,12 @@ final class ChartSetStore {
             state = .ready
         } catch {
             guard wanted == key else { return }
+            // A screen that went away cancelled the fetch: that says nothing
+            // about the connection, so the state is left as it was.
+            if Task.isCancelled || error is CancellationError || (error as? URLError)?.code == .cancelled {
+                state = set == nil ? before : .ready
+                return
+            }
             state = set == nil ? .offline : .ready
         }
     }

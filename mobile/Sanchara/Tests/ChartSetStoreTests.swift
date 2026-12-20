@@ -46,6 +46,7 @@ final class ChartSetStoreTests: XCTestCase {
         private let lock = NSLock()
         private var waiting: [CheckedContinuation<ChartSet, Error>] = []
         private(set) var calls = 0
+        func mark() { lock.lock(); calls += 1; lock.unlock() }
         func fetch() async throws -> ChartSet {
             try await withCheckedThrowingContinuation { c in
                 lock.lock(); calls += 1; waiting.append(c); lock.unlock()
@@ -99,6 +100,31 @@ final class ChartSetStoreTests: XCTestCase {
         await store.load(for: a.chart)
         XCTAssertNil(store.set)
         XCTAssertEqual(store.state, .offline)
+    }
+
+    /// A screen that goes away cancels its fetch; that is not being offline.
+    func testCancelledFetchWithNothingCachedLeavesTheStateAsItWas() async throws {
+        let a = try fixture("chart-set")
+        let started = Gate()
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: {
+            started.mark()
+            try await Task.sleep(for: .seconds(30))
+            throw Offline()
+        })
+        XCTAssertEqual(store.state, .idle)
+        let task = Task { await store.load(for: a.chart) }
+        while started.calls == 0 { await Task.yield() }
+        task.cancel()
+        await task.value
+        XCTAssertNil(store.set)
+        XCTAssertEqual(store.state, .idle)
+    }
+
+    func testCancelledFetchByURLSessionIsNotOfflineEither() async throws {
+        let a = try fixture("chart-set")
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { throw URLError(.cancelled) })
+        await store.load(for: a.chart)
+        XCTAssertEqual(store.state, .idle)
     }
 
     func testFailingFetchWithCachedSetStaysReady() async throws {

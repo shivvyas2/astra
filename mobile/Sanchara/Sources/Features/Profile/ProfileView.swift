@@ -17,6 +17,8 @@ struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
     @State private var showKundli = false
+    /// The kundli as a sheet shows only the birth chart, which needs no set.
+    @State private var chartSets = ChartSetStore()
     @State private var kundli: SharePayload?
     @State private var isPreparingKundli = false
     @State private var confirmDelete = false
@@ -129,7 +131,7 @@ struct ProfileView: View {
         }
         .sheet(isPresented: $showKundli) {
             if let details = profile.details, let chart = profile.chart {
-                KundliView(details: details, chart: chart)
+                KundliView(details: details, chart: chart, store: chartSets, selection: .constant(.birth))
             }
         }
         .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images, photoLibrary: .shared())
