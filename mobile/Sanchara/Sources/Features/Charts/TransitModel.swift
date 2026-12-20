@@ -113,21 +113,22 @@ final class TransitModel {
     }
 
     /// The sky drawn is not the day in the row: the line under the chart says so.
+    /// Days are carried as noon on that day in `timeZone`, so the value is the
+    /// same however often it is read.
     enum OlderSky: Equatable {
-        /// `day`'s sky is on its way; an older one is drawn meanwhile.
+        /// `day`'s sky is on its way; another day's is drawn meanwhile.
         case loading(day: Date)
-        /// The newer sky failed; the sky drawn is the one for `showing`.
+        /// `day`'s sky failed; the sky drawn is the one for `showing`.
         case offline(showing: Date)
     }
 
-    /// Nil when the sky drawn is the day asked for, or when there is none.
+    /// Nil when there is no sky, when it is the day asked for, and when it is
+    /// that day's sky from another hour: refreshing the same day says nothing.
     var olderSky: OlderSky? {
-        guard sky != nil, let skyMoment else { return nil }
-        switch state {
-        case .ready: return nil
-        case .loading: return .loading(day: moment)
-        case .offline: return .offline(showing: skyMoment)
-        }
+        guard sky != nil, let skyMoment, state != .ready else { return nil }
+        let shown = noon(skyMoment)
+        guard shown != shownNoon else { return nil }
+        return state == .loading ? .loading(day: shownNoon) : .offline(showing: shown)
     }
 
     // MARK: - Moving

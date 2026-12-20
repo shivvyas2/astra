@@ -43,12 +43,15 @@ struct TransitScreen: View {
             reference
             VStack(alignment: .leading, spacing: 10) {
                 chartArea
-                if let older = model.olderSky {
-                    olderLine(older)
-                        .transition(.opacity)
+                // Only the line fades in and out; the chart redraws as it is.
+                VStack(alignment: .leading, spacing: 0) {
+                    if let older = model.olderSky {
+                        olderLine(older)
+                            .transition(.opacity)
+                    }
                 }
+                .animation(Theme.ease, value: model.olderSky)
             }
-            .animation(Theme.ease, value: model.olderSky)
             Text(ChartCatalogue.entry(.transit).about)
                 .font(.brutBody(13))
                 .foregroundStyle(Theme.fg)
@@ -108,12 +111,10 @@ struct TransitScreen: View {
                     .font(.brutBody(13))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(L10n.string("Try again")) {
+                TransitLink(title: L10n.string("Try again")) {
                     let model = model
                     Task { await model.load() }
                 }
-                .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
-                .frame(minHeight: 44)
             }
         }
     }
@@ -127,11 +128,12 @@ struct TransitScreen: View {
     // MARK: - The date row
 
     /// Previous and next at the edges, the date centred on the row's full
-    /// width, and Today under it when another day is shown. Today's line is
-    /// kept when it is hidden, so the page does not move.
+    /// width, and Back to today under it when another day is shown. Its line
+    /// is kept, at the text's own height, when it is hidden, so the page does
+    /// not move.
     private var dateRow: some View {
         let model = model
-        return VStack(spacing: 2) {
+        return VStack(spacing: 6) {
             ZStack {
                 HStack {
                     if model.canStep(days: -1) {
@@ -170,11 +172,10 @@ struct TransitScreen: View {
                 .accessibilityValue(Self.dateText(model.day, timeZone: model.timeZone))
             }
             .frame(minHeight: 44)
-            Button(L10n.string("Today")) {
+            TransitLink(title: L10n.string("Back to today"), systemImage: "arrow.uturn.backward",
+                        tint: Theme.accent) {
                 Task { await model.today() }
             }
-            .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
-            .frame(minHeight: 44)
             .opacity(model.day == nil ? 0 : 1)
             .disabled(model.day == nil)
             .accessibilityHidden(model.day == nil)
@@ -301,6 +302,45 @@ struct TransitScreen: View {
         .accessibilityLabel(
             ([planet.name(in: script), sign, house] + (retrograde ? [L10n.string("retrograde")] : [])).joined(separator: ", ")
         )
+    }
+}
+
+/// A text action drawn at its text's size, with a hit area of at least 44 by
+/// 44 points around it. The area is a clear background, which takes taps but
+/// not room, so the line it sits on stays as tall as its text.
+struct TransitLink: View {
+    let title: String
+    var systemImage: String? = nil
+    var tint: Color = Theme.fg
+    /// Tints the hit area. Only pictures use it.
+    var showsTarget = false
+    let action: () -> Void
+
+    /// The smallest side of the area a finger can hit.
+    static let target: CGFloat = 44
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.scaled(size: 13, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .font(.scaled(size: 14, weight: .semibold))
+            }
+            .foregroundStyle(tint)
+            .background {
+                Rectangle()
+                    .fill(showsTarget ? Theme.ember.opacity(0.3) : .clear)
+                    .frame(minWidth: Self.target, minHeight: Self.target)
+                    .contentShape(Rectangle())
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
     }
 }
 

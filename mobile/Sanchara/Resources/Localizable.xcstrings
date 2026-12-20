@@ -15447,6 +15447,23 @@
           }
         }
       }
+    },
+    "Back to today": {
+      "comment": "Transits: under the date, returns the screen to today's sky.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આજ પર પાછા જાઓ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज पर वापस जाएँ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
