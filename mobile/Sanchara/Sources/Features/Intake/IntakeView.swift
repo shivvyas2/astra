@@ -23,14 +23,14 @@ struct IntakeView: View {
 
     var body: some View {
         ZStack {
-            Atmosphere(mood: .dusk)
+            Theme.bg.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Birth details").eyebrow()
                         Text(addingBirthTime ? L10n.string("Add your birth time.") : isEditing ? L10n.string("Update your details.") : L10n.string("Let's build your chart."))
-                            .brutHeading(40)
+                            .font(.system(.largeTitle, design: .serif))
                             .fixedSize(horizontal: false, vertical: true)
                         Text(
                             isEditing
@@ -43,19 +43,50 @@ struct IntakeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    SancharaPhotoField(
-                        selection: $form.photoItem,
-                        preview: form.photoPreview,
-                        existingURL: form.existingAvatarURL,
-                        isLoading: form.isLoadingPhoto
-                    )
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("Choose a photo or avatar (optional)").font(.brutTitle(17))
+                        HStack(spacing: 12) {
+                            SancharaPhotoField(selection: $form.photoItem, preview: form.photoPreview,
+                                               existingURL: form.existingAvatarURL, isLoading: form.isLoadingPhoto)
+                            Spacer(minLength: 0)
+                            ForEach(SkyAvatar.allCases, id: \.self) { avatar in
+                                Button { form.choose(avatar) } label: {
+                                    Image(uiImage: avatar.image).resizable().scaledToFit().clipShape(Circle())
+                                        .frame(width: 48, height: 48)
+                                        .padding(3)
+                                        .overlay(Circle().stroke(form.avatar == avatar ? Theme.accent : Theme.line,
+                                                                 lineWidth: form.avatar == avatar ? 2 : 1))
+                                }
+                                .accessibilityLabel(avatar.label)
+                                .accessibilityAddTraits(form.avatar == avatar ? .isSelected : [])
+                            }
+                        }
+                        if form.photoJPEG != nil {
+                            Button("Undo selection") { form.choose(nil) }
+                                .font(.brutBody(14)).foregroundStyle(Theme.accent)
+                        }
+                    }
+                    .disabled(form.isSaving || form.isLoadingPhoto)
 
-                    HStack(alignment: .top, spacing: 16) {
-                        SancharaField(placeholder: L10n.string("First"), text: $form.firstName, label: L10n.string("First name"))
-                        SancharaField(placeholder: L10n.string("Last"), text: $form.lastName, label: L10n.string("Last name"))
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("Use your full name for numerology.").font(.brutBody(15)).foregroundStyle(Theme.muted)
+                        nameField("First name", text: $form.firstName, type: .givenName)
+                        nameField("Last name", text: $form.lastName, type: .familyName)
+                        if !form.namesValid && (!form.firstName.isEmpty && !form.lastName.isEmpty) {
+                            Text("Check both names. Use letters, not numbers, links or placeholders.")
+                                .font(.brutBody(14)).foregroundStyle(Theme.ember)
+                        }
                     }
 
                     BirthDetailsFields(form: form)
+
+                    if !isEditing {
+                        Toggle(isOn: $form.confirmed) {
+                            Text("I checked my name, birth date, time and place.").font(.brutBody(15))
+                        }
+                        .tint(Theme.accent)
+                        .disabled(!form.isComplete)
+                    }
 
                     if let error = form.errorMessage {
                         BrutNotice(text: error)
@@ -70,8 +101,8 @@ struct IntakeView: View {
                                 if await form.save() { await onSaved() }
                             }
                         }
-                        .disabled(!form.isComplete || form.isSaving)
-                        .opacity(form.isComplete ? 1 : 0.4)
+                        .disabled(!form.canSave || form.isSaving)
+                        .opacity(form.canSave ? 1 : 0.4)
 
                         if let onCancel {
                             Button("Cancel", action: onCancel)
@@ -91,6 +122,7 @@ struct IntakeView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
+        .onChange(of: form.reviewFields) { _, _ in form.confirmed = false }
         .task {
             guard !didPrefill else { return }
             didPrefill = true
@@ -103,6 +135,16 @@ struct IntakeView: View {
             }
         }
     }
+    private func nameField(_ label: LocalizedStringKey, text: Binding<String>, type: UITextContentType) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).eyebrow()
+            TextField(label, text: text)
+                .font(.brutBody(18)).foregroundStyle(Theme.fg)
+                .textContentType(type).textInputAutocapitalization(.words)
+                .autocorrectionDisabled().frame(minHeight: 44)
+            BrutDivider(color: Theme.line)
+        }
+    }
 }
 
 /// Form state for intake, including the debounced birthplace lookup.
@@ -113,6 +155,52 @@ final class IntakeStore {
     /// for the calendar that somehow cannot produce it.
     static let earliestBirthDate = Calendar.current.date(from: DateComponents(year: 1900, month: 1, day: 1))
         ?? Date(timeIntervalSince1970: -2_208_988_800)
+
+    var confirmed = false
+    var avatar: SkyAvatar?
+    private var original: BirthProfileDetails?
+    var reviewFields: [String] {
+        [firstName, lastName, String(birthDate.timeIntervalSince1970), String(birthTime.timeIntervalSince1970),
+         String(birthTimeKnown), approxTime?.rawValue ?? "", place?.name ?? ""]
+    }
+    var namesValid: Bool {
+        (firstName == original?.firstName || Self.validName(firstName, first: true)) &&
+        (lastName == original?.lastName || Self.validName(lastName, first: false))
+    }
+    var canSave: Bool { isComplete && namesValid && !isLoadingPhoto && (original != nil || confirmed) }
+
+    static func cleanName(_ name: String) -> String {
+        name.precomposedStringWithCanonicalMapping.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    static func validName(_ raw: String, first: Bool) -> Bool {
+        let name = cleanName(raw).lowercased()
+        guard !name.isEmpty, name.count <= 40, name.utf16.count <= 240,
+              name.range(of: #"^[\p{L}\p{M} '.’\x{200C}\x{200D}-]+$"#, options: .regularExpression) != nil,
+              name.range(of: #"www\.|\p{L}{2}\.(com|net|org|info|biz|xyz|io|co|in|ly|app|dev|me|ru)\b|[\x{3164}\x{115F}\x{1160}\x{FFA0}]|\p{M}{7}"#, options: .regularExpression) == nil
+        else { return false }
+        let letters = name.unicodeScalars.filter { CharacterSet.letters.contains($0) && !CharacterSet.nonBaseCharacters.contains($0) }
+        guard !letters.isEmpty else { return false }
+        if first && letters.count == 1 && name.range(of: #"\p{Latin}"#, options: .regularExpression) != nil { return false }
+        if ["test", "testing", "asdf", "qwerty", "null", "undefined", "anonymous", "unknown", "firstname", "lastname"].contains(name) { return false }
+        if first && ["tester", "user", "admin", "name"].contains(name) { return false }
+        var previous: Character?
+        var run = 0
+        for character in name {
+            run = previous == character ? run + 1 : 1
+            if run >= 4 && character.isLetter { return false }
+            previous = character
+        }
+        return true
+    }
+
+    func choose(_ choice: SkyAvatar?) {
+        photoItem = nil
+        avatar = choice
+        photoPreview = choice?.image
+        photoJPEG = photoPreview?.avatarJPEG()
+        errorMessage = nil
+    }
 
     var firstName = ""
     var lastName = ""
@@ -139,6 +227,7 @@ final class IntakeStore {
     var photoItem: PhotosPickerItem? {
         didSet {
             guard photoItem != nil, photoItem != oldValue else { return }
+            isLoadingPhoto = true
             Task { await loadPickedPhoto() }
         }
     }
@@ -162,6 +251,7 @@ final class IntakeStore {
     /// off. The stored coordinates and timezone stand in for a fresh lookup —
     /// the birthplace has not moved.
     func prefill(from details: BirthProfileDetails) {
+        original = details
         firstName = details.firstName
         lastName = details.lastName
         if let date = Self.dateFormatter.date(from: details.birthDate) { birthDate = date }
@@ -203,6 +293,8 @@ final class IntakeStore {
             errorMessage = L10n.string("That image could not be read. Try another.")
             return
         }
+        avatar = nil
+        errorMessage = nil
         photoPreview = UIImage(data: jpeg) ?? image
         photoJPEG = jpeg
     }
@@ -240,7 +332,7 @@ final class IntakeStore {
     }
 
     func save() async -> Bool {
-        guard let place else { return false }
+        guard canSave, !isSaving, let place else { return false }
         errorMessage = nil
         isSaving = true
         defer { isSaving = false }
@@ -262,8 +354,8 @@ final class IntakeStore {
     /// relationship.
     func birthInput(for place: GeoResult) -> BirthProfileInput {
         BirthProfileInput(
-            firstName: firstName.trimmingCharacters(in: .whitespaces),
-            lastName: lastName.trimmingCharacters(in: .whitespaces),
+            firstName: Self.cleanName(firstName),
+            lastName: Self.cleanName(lastName),
             birthDate: Self.dateFormatter.string(from: birthDate),
             birthTime: birthTimeKnown ? Self.timeFormatter.string(from: birthTime) : (approxTime?.clock ?? "12:00"),
             placeName: place.name,

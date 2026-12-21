@@ -101,3 +101,65 @@ extension UIImage {
         return resized.jpegData(compressionQuality: quality)
     }
 }
+
+/// Render the same original artwork for the picker and the existing photo upload.
+enum SkyAvatar: CaseIterable {
+    case sun, moon, planet
+
+    var label: String {
+        switch self {
+        case .sun: L10n.string("Sun")
+        case .moon: L10n.string("Moon")
+        case .planet: L10n.string("Planet")
+        }
+    }
+
+    var image: UIImage { Self.images[self]! }
+    private static let images = Dictionary(uniqueKeysWithValues: allCases.map { ($0, $0.draw()) })
+
+    private func draw() -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: CGSize(width: 384, height: 384), format: format).image { renderer in
+            let context = renderer.cgContext
+            let tint: UIColor = switch self {
+            case .sun: UIColor(Theme.ember)
+            case .moon: UIColor(Theme.accent)
+            case .planet: UIColor(Theme.violet)
+            }
+            tint.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 384, height: 384))
+            context.translateBy(x: 192, y: 192)
+            UIColor(Theme.ink).setFill()
+            UIColor(Theme.ink).setStroke()
+            context.setLineWidth(14)
+            func disc(_ radius: CGFloat) {
+                context.fillEllipse(in: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2))
+            }
+            switch self {
+            case .sun:
+                disc(76)
+                for _ in 0..<12 {
+                    context.rotate(by: .pi / 6)
+                    context.fill(CGRect(x: -8, y: 98, width: 16, height: 40))
+                }
+            case .moon:
+                disc(112)
+                context.translateBy(x: 49, y: -39)
+                tint.setFill()
+                disc(98)
+                UIColor(Theme.ink).setFill()
+                disc(24)
+            case .planet:
+                context.rotate(by: -.pi / 7)
+                disc(92)
+                let orbit = CGRect(x: -150, y: -39, width: 300, height: 78)
+                context.strokeEllipse(in: orbit)
+                context.clip(to: CGRect(x: -96, y: 0, width: 192, height: 80))
+                tint.setStroke()
+                context.strokeEllipse(in: orbit)
+            }
+        }
+    }
+}

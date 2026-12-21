@@ -14674,6 +14674,86 @@
         }
       }
     },
+    "Choose a photo or avatar (optional)": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ફોટો કે અવતાર પસંદ કરો (વૈકલ્પિક)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ोटो या अवतार चुनें (वैकल्पिक)"
+          }
+        }
+      }
+    },
+    "Undo selection": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પસંદગી રદ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चयन हटाएँ"
+          }
+        }
+      }
+    },
+    "Use your full name for numerology.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "અંકશાસ્ત્ર માટે તમારું પૂરું નામ લખો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अंक ज्योतिष के लिए अपना पूरा नाम लिखें।"
+          }
+        }
+      }
+    },
+    "Check both names. Use letters, not numbers, links or placeholders.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નામ અને અટક તપાસો. અક્ષરો જ લખો, આંકડા, લિંક કે નમૂનાના નામ નહીં."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नाम और उपनाम जाँचें। केवल अक्षर लिखें, अंक, लिंक या उदाहरण नहीं।"
+          }
+        }
+      }
+    },
+    "I checked my name, birth date, time and place.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મેં મારું નામ, જન્મતારીખ, સમય અને સ્થળ તપાસ્યાં છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मैंने अपना नाम, जन्म की तारीख, समय और जगह जाँच ली है।"
+          }
+        }
+      }
+    },
     "Sun": {
       "localizations": {
         "gu": {
