@@ -511,6 +511,7 @@ private struct BandRow: View {
             .padding(.bottom, 28)
         }
         .opacity(isFuture ? 0.45 : 1)
+        .onChange(of: band.antardashas) { openSubs.formIntersection(thirdLevelIDs) }
         .contentShape(Rectangle())
         .onTapGesture(perform: onToggle)
     }
@@ -535,6 +536,10 @@ private struct BandRow: View {
                 // soon as its first lines are on screen.
                 Color.clear.frame(height: 40).onFirstVisible(1, ink)
             }
+    }
+
+    private var thirdLevelIDs: Set<String> {
+        Set(band.antardashas.filter(\.hasThirdLevel).map(\.id))
     }
 
     private var momentKey: String { "life.band.\(band.id)" }
@@ -680,10 +685,17 @@ struct SubPeriodRow: View {
             Text(verbatim: "\(ChartPlanet.displayName(bandLord))–\(ChartPlanet.displayName(sub.lord))")
                 .font(.scaled(size: 14, weight: isNow ? .semibold : .regular))
                 .foregroundStyle(isNow ? Theme.accent : Theme.fg)
+                .lineLimit(1)
             Spacer(minLength: 8)
-            Text(verbatim: "\(String(sub.start.prefix(7))) – \(String(sub.end.prefix(7)))")
-                .font(.brutMono(11, weight: .regular))
-                .foregroundStyle(isNow ? Theme.accent : Theme.muted)
+            // The range keeps its room; the lord pair truncates first.
+            if let range = sub.rangeLabel {
+                Text(verbatim: range)
+                    .font(.brutMono(11, weight: .regular))
+                    .foregroundStyle(isNow ? Theme.accent : Theme.muted)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
+            }
             if showsChevron {
                 Image(systemName: "chevron.down")
                     .font(.scaled(size: 11, weight: .semibold))
@@ -698,12 +710,20 @@ struct SubPeriodRow: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// "lord, start to end", or the lord alone when the dates are unreadable.
+    private func spoken(_ p: Pratyantar, range: String?) -> String {
+        let lord = ChartPlanet.displayName(p.lord)
+        guard let range else { return lord }
+        return L10n.string("\(lord), \(range)")
+    }
+
     private var thirdLevel: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Third level").eyebrow()
                 .padding(.bottom, 4)
             ForEach(Array((sub.pratyantars ?? []).enumerated()), id: \.offset) { _, p in
                 let now = p.contains(today: today)
+                let range = p.rangeLabel
                 HStack(alignment: .firstTextBaseline) {
                     if now {
                         Circle().fill(Theme.accent).frame(width: 5, height: 5)
@@ -713,18 +733,26 @@ struct SubPeriodRow: View {
                         .font(.scaled(size: 13, weight: now ? .semibold : .regular))
                         .foregroundStyle(now ? Theme.accent : Theme.fg.opacity(0.8))
                     Spacer(minLength: 8)
-                    Text(verbatim: p.rangeLabel)
-                        .font(.brutMono(11, weight: .regular))
-                        .foregroundStyle(now ? Theme.accent : Theme.muted)
+                    if let range {
+                        Text(verbatim: range)
+                            .font(.brutMono(11, weight: .regular))
+                            .foregroundStyle(now ? Theme.accent : Theme.muted)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .layoutPriority(1)
+                    }
                 }
                 .padding(.vertical, 6)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(ChartPlanet.displayName(p.lord)), \(p.rangeLabel)")
+                .accessibilityLabel(spoken(p, range: range))
                 .accessibilityAddTraits(now ? .isSelected : [])
             }
         }
         .padding(.leading, 14)
         .padding(.bottom, 8)
+        // Reading the list is not a request to close the card around it.
+        .contentShape(Rectangle())
+        .onTapGesture {}
         .transition(.opacity)
     }
 }
