@@ -450,6 +450,8 @@ struct KundliChartView: View {
                         Text("R")
                             .font(markFont)
                             .foregroundStyle(Theme.accent)
+                            // Inside the offset, so the place reported is where it is drawn.
+                            .anchorPreference(key: ChartLabelAnchors.self, value: .bounds) { [.mark(planet.name): $0] }
                             .offset(x: 5, y: -3)
                     } else if !marks.isEmpty {
                         // Anchored where the R sits, growing to the right, so
@@ -463,6 +465,7 @@ struct KundliChartView: View {
                                 }
                                 .font(markFont)
                                 .fixedSize()
+                                .anchorPreference(key: ChartLabelAnchors.self, value: .bounds) { [.mark(planet.name): $0] }
                             }
                             .offset(x: 5, y: -3)
                     }

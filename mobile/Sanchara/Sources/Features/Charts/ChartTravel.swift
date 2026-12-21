@@ -81,15 +81,6 @@ enum ChartTravel {
         return bezier((low + high) / 2, y1, y2)
     }
 
-    /// Where a travelling planet is in `rect`: from the leaving house's label
-    /// anchor to the opening house's, on a shallow arc.
-    static func point(for move: ChartMove, progress: Double, in rect: CGRect) -> CGPoint {
-        let a = KundliGeometry.labelAnchor(house: move.from), b = KundliGeometry.labelAnchor(house: move.to)
-        let start = CGPoint(x: rect.minX + a.x * rect.width, y: rect.minY + a.y * rect.height)
-        let end = CGPoint(x: rect.minX + b.x * rect.width, y: rect.minY + b.y * rect.height)
-        return path(from: start, to: end, progress: progress, lift: min(hypot(end.x - start.x, end.y - start.y) * 0.16, rect.width * 0.05))
-    }
-
     /// A point on the arc from `start` to `end`: pushed `lift` to the left of
     /// the way it travels at the middle, not at all at either end. Two planets
     /// trading places travel opposite ways, so they pass on opposite sides.
@@ -173,6 +164,129 @@ enum ChartTravel {
         return out
     }
 
+    /// Two planets whose ways would meet while moving fast would have to
+    /// shove each other aside in a frame or two. Instead the order is
+    /// adjusted before the leg starts: one of a meeting pair sets off a beat
+    /// later or earlier, whichever most shortens the time any two labels
+    /// spend touching, and only while that keeps every planet coming into a
+    /// house no earlier than those leaving it, a pair trading houses starting
+    /// together, and no slot past the last. What is left, `makeWay` handles.
+    static func wait(_ slots: [Int], _ moves: [ChartMove], from: [ChartLabelID: ChartScene.End], to: [ChartLabelID: ChartScene.End],
+                     lifts: [CGFloat], within square: CGRect) -> (slots: [Int], lifts: [CGFloat]) {
+        let count = moves.count
+        guard count > 1 else { return (slots, lifts) }
+        let ends = moves.map { move -> (ChartScene.End, ChartScene.End)? in
+            guard let a = from[.planet(move.planet)], let b = to[.planet(move.planet)] else { return nil }
+            return (a, b)
+        }
+        // Eased progress for every slot at every sample, worked out once.
+        let sample = 1.0 / 120
+        let samples = Int(lands(count - 1, count: count) / sample) + 1
+        let eased = (0..<count).map { slot in (1...samples).map { progress(of: slot, count: count, at: Double($0) * sample) } }
+        let grow = makeWayRamp / 2
+        /// Samples in which two labels, one of them moving, are within a
+        /// nudge's reach of each other (and which planets those were), and
+        /// any sample with a label out of the chart counted heavily. Stops
+        /// counting once past `bound`.
+        func touching(_ slots: [Int], _ lifts: [CGFloat], bound: Int = .max) -> (time: Int, who: Set<Int>) {
+            let last = Int(lands(slots.max() ?? 0, count: count) / sample)
+            var time = 0, who = Set<Int>()
+            var rects = [CGRect?](repeating: nil, count: count), moving = [Bool](repeating: false, count: count)
+            for k in 0..<min(last, samples) {
+                for index in 0..<count {
+                    guard let (a, b) = ends[index] else { continue }
+                    let p = eased[slots[index]][k]
+                    let c = path(from: a.centre, to: b.centre, progress: p, lift: lifts[index])
+                    let box = (p < 0.5 ? a : b).box
+                    let rect = CGRect(x: c.x - box.width / 2 - grow, y: c.y - box.height / 2 - grow,
+                                      width: box.width + 2 * grow, height: box.height + 2 * grow)
+                    rects[index] = rect
+                    moving[index] = p > 0 && p < 1
+                    if !square.contains(rect.insetBy(dx: grow, dy: grow)) { time += 1000; who.insert(index) }
+                }
+                for i in 0..<count {
+                    guard let ri = rects[i] else { continue }
+                    for j in (i + 1)..<count {
+                        guard let rj = rects[j], moving[i] || moving[j], ri.intersects(rj) else { continue }
+                        time += 1
+                        who.insert(i)
+                        who.insert(j)
+                    }
+                }
+                if time >= bound { return (time, who) }
+            }
+            return (time, who)
+        }
+        func valid(_ s: [Int]) -> Bool {
+            guard s.allSatisfy({ $0 >= 0 && $0 <= count - 1 }) else { return false }
+            for (r, resident) in moves.enumerated() {
+                for (a, arrival) in moves.enumerated() where a != r && !arrival.stays && arrival.to == resident.from && s[a] < s[r] {
+                    return false
+                }
+                for (o, other) in moves.enumerated() where o != r && other.from == resident.to && other.to == resident.from
+                    && !resident.stays && s[o] != s[r] {
+                    return false
+                }
+            }
+            return true
+        }
+        /// `index` moved by `step`, and whoever must follow it.
+        func shifted(_ s: [Int], _ index: Int, _ step: Int) -> [Int] {
+            var out = s
+            out[index] += step
+            var changed = true
+            var rounds = 0
+            while changed, rounds < count * count {
+                changed = false
+                rounds += 1
+                for (r, resident) in moves.enumerated() {
+                    for (a, arrival) in moves.enumerated() where a != r && !arrival.stays && arrival.to == resident.from && out[a] < out[r] {
+                        // Later: the visitor waits too. Earlier: the resident goes sooner.
+                        if step > 0 { out[a] = out[r] } else { out[r] = out[a] }
+                        changed = true
+                    }
+                    for (o, other) in moves.enumerated() where o != r && !resident.stays && other.from == resident.to
+                        && other.to == resident.from && out[o] != out[r] {
+                        let both = step > 0 ? max(out[o], out[r]) : min(out[o], out[r])
+                        out[o] = both
+                        out[r] = both
+                        changed = true
+                    }
+                }
+            }
+            return out
+        }
+        var best = slots, bent = lifts
+        var score = touching(best, bent)
+        for _ in 0..<12 {
+            guard score.time > 0 else { break }
+            var found: ([Int], [CGFloat], (time: Int, who: Set<Int>))?
+            func consider(_ next: [Int], _ curve: [CGFloat]) {
+                let s = touching(next, curve, bound: found?.2.time ?? score.time)
+                if s.time < (found?.2.time ?? score.time) { found = (next, curve, s) }
+            }
+            for index in score.who.sorted() {
+                for step in [1, -1, 2, -2, 3, -3] {
+                    let next = shifted(best, index, step)
+                    guard next != best, valid(next) else { continue }
+                    consider(next, bent)
+                }
+                // Its own arc to the other side, flatter, or bent further, never
+                // more than 1.8 times its own.
+                for factor: CGFloat in [1, -1, 0.5, -0.5, 1.8, -1.8] where lifts[index] != 0 && bent[index] != lifts[index] * factor {
+                    var curve = bent
+                    curve[index] = lifts[index] * factor
+                    consider(best, curve)
+                }
+            }
+            guard let found else { break }
+            best = found.0
+            bent = found.1
+            score = found.2
+        }
+        return (best, bent)
+    }
+
     /// When each house's sign number moves to its new place: with the last
     /// planet to leave the house (or with those that rearrange in it), or,
     /// in a house that had none, with the first to arrive. Houses whose stack
@@ -223,6 +337,11 @@ enum ChartTravel {
         /// The houses it leaves and enters.
         var houses: Set<Int> = []
 
+        /// Where it would be with no planet stepping aside for another.
+        var path = CGPoint.zero
+        /// Where its marks start, from its centre, when the chart said.
+        var mark: CGPoint?
+
         var isPlanet: Bool { if case .planet = id { true } else { false } }
         var name: String { if case .planet(let name) = id { name } else { "" } }
         var house: Int? { if case .numeral(let house) = id { house } else { nil } }
@@ -245,21 +364,23 @@ enum ChartTravel {
         let count = max(scene.count, 1)
         let out = 1 - Ink.easeInOut(Ink.phase(t, 0, fade / 2))
         let into = Ink.easeInOut(Ink.phase(t, fade / 2, fade))
+        // A carried fade or pulse eases back to the chart's own.
+        let recover = Ink.easeOut(Ink.phase(t, 0, 0.1))
         var items: [Item] = []
 
-        func ends(_ id: ChartLabelID, _ a: ChartScene.End, _ b: ChartScene.End, from: Double, to: Double, houses: Set<Int>, at centre: CGPoint? = nil) {
-            if from > 0 { items.append(Item(id: id, end: .from, look: a.look, centre: centre ?? a.centre, box: a.box, opacity: from, atRest: centre == nil, houses: houses)) }
-            if to > 0 { items.append(Item(id: id, end: .to, look: b.look, centre: centre ?? b.centre, box: b.box, opacity: to, atRest: centre == nil, houses: houses)) }
+        func ends(_ id: ChartLabelID, _ a: ChartScene.End, _ b: ChartScene.End, from: Double, to: Double, houses: Set<Int>) {
+            if from > 0 { items.append(Item(id: id, end: .from, look: a.look, centre: a.centre, box: a.box, opacity: from, atRest: true, houses: houses)) }
+            if to > 0 { items.append(Item(id: id, end: .to, look: b.look, centre: b.centre, box: b.box, opacity: to, atRest: true, houses: houses)) }
         }
 
         for planet in scene.planets {
             let id = ChartLabelID.planet(planet.name)
             switch (planet.from, planet.to) {
             case let (a?, b?):
-                if a.look == b.look, a.centre.distance(to: b.centre) < 0.5 {
+                if a.look == b.look, a.centre.distance(to: b.centre) < 0.01, a.plain {
                     items.append(Item(id: id, end: .to, look: b.look, centre: b.centre, box: b.box, opacity: 1, unchanged: true, atRest: true, houses: planet.houses))
                 } else if scene.fades {
-                    ends(id, a, b, from: out, to: into, houses: planet.houses)
+                    ends(id, a, b, from: out * a.opacity, to: into, houses: planet.houses)
                 } else {
                     let p = progress(of: planet.slot, count: count, at: t)
                     let here = path(from: a.centre, to: b.centre, progress: p, lift: planet.lift)
@@ -267,12 +388,17 @@ enum ChartTravel {
                     let end = p < 0.5 ? a : b
                     let landed = lands(planet.slot, count: count)
                     let beat = planet.pulses ? sin(Ink.phase(t, landed, landed + pulse) * .pi) : 0
-                    items.append(Item(id: id, end: p < 0.5 ? .from : .to, look: end.look, centre: here, box: end.box, opacity: 1,
-                                      scale: 1 + 0.14 * beat, atRest: p == 0 || p == 1, houses: planet.houses))
+                    let carried = Ink.mix(a.scale, 1, recover)
+                    items.append(Item(id: id, end: p < 0.5 ? .from : .to, look: end.look, centre: here, box: end.box,
+                                      opacity: Ink.mix(a.opacity, 1, recover), scale: carried * (1 + 0.14 * beat),
+                                      atRest: (p == 0 && a.still) || p == 1, houses: planet.houses))
                 }
             case let (a?, nil):
                 let shown = scene.fades ? out : 1 - Ink.easeInOut(Ink.phase(t, 0, fadeOne))
-                if shown > 0 { items.append(Item(id: id, end: .from, look: a.look, centre: a.centre, box: a.box, opacity: shown, atRest: true, houses: planet.houses)) }
+                if shown > 0 {
+                    items.append(Item(id: id, end: .from, look: a.look, centre: a.centre, box: a.box, opacity: shown * a.opacity,
+                                      scale: Ink.mix(a.scale, 1, recover), atRest: true, houses: planet.houses))
+                }
             case let (nil, b?):
                 let shown = scene.fades ? into : Ink.easeInOut(Ink.phase(t, duration - fadeOne, duration))
                 if shown > 0 { items.append(Item(id: id, end: .to, look: b.look, centre: b.centre, box: b.box, opacity: shown, atRest: true, houses: planet.houses)) }
@@ -281,15 +407,39 @@ enum ChartTravel {
             }
         }
 
-        if !scene.fades { makeWay(&items, scene) }
+        for index in items.indices {
+            items[index].path = items[index].centre
+            if let planet = scene.planets.first(where: { $0.name == items[index].name }) {
+                items[index].mark = (items[index].end == .from ? planet.from : planet.to)?.mark
+            }
+        }
+        if !scene.fades {
+            if scene.nudges.isEmpty {
+                makeWay(&items, scene)
+            } else {
+                // From the table: between two of its steps, the line between them.
+                let k = max(t, 0) / ChartScene.nudgeStep
+                let low = Int(k.rounded(.down)), mix = CGFloat(k - Double(low))
+                for index in items.indices where items[index].isPlanet && !items[index].atRest {
+                    guard let table = scene.nudges[items[index].name], !table.isEmpty else { continue }
+                    let a = table[min(low, table.count - 1)], b = table[min(low + 1, table.count - 1)]
+                    items[index].centre = items[index].centre + CGPoint(x: a.x + (b.x - a.x) * mix, y: a.y + (b.y - a.y) * mix)
+                }
+                separate(&items, scene)
+            }
+        }
 
-        // A sign number gives way while a label that has not settled passes
-        // over it, and comes back as the label settles.
+        // A sign number gives way while a label in flight passes over it. A
+        // label at rest (at its start, at home, unchanged, or fading where it
+        // stands) never dims one: the weight is the label's distance from the
+        // nearer end of its way, so it rises from 0 and comes back to 0.
+        let ways = Dictionary(scene.planets.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
         let movers: [(rect: CGRect, weight: CGFloat)] = scene.fades ? [] : items.compactMap { item in
-            guard let planet = scene.planets.first(where: { $0.name == item.name }) else { return nil }
-            let home = planet.to?.centre ?? planet.from?.centre ?? item.centre
-            let away = planet.to == nil ? 1 : min(item.centre.distance(to: home) / 2, 1)
-            return away > 0 ? (item.rect, away * CGFloat(item.opacity)) : nil
+            guard item.isPlanet, !item.atRest, !item.unchanged,
+                  let planet = ways[item.name], let a = planet.from, let b = planet.to else { return nil }
+            let near = a.still ? min(item.centre.distance(to: a.centre), item.centre.distance(to: b.centre)) : item.centre.distance(to: b.centre)
+            let weight = min(near / 2, 1) * CGFloat(item.opacity)
+            return weight > 0 ? (item.rect, weight) : nil
         }
         func giving(_ item: Item) -> Item {
             let duck = movers.map { mover -> CGFloat in
@@ -304,63 +454,115 @@ enum ChartTravel {
         }
         let planetCount = items.count
 
+        // The twelve sign numbers are one ring, on one clock, the leg's own:
+        // the old numbers go together over its first 30%, the new come together
+        // over 30% to 60%, so no sign shows twice. A number that keeps its
+        // sign and moves goes on the same clock.
+        let u = t / max(scene.settles, 0.05)
+        let gone = 1 - Ink.easeInOut(Ink.phase(u, 0, 0.3))
+        let come = Ink.easeInOut(Ink.phase(u, 0.3, 0.6))
+        let moved = ease(Ink.phase(u, 0, 0.6))
         for numeral in scene.numerals {
             let id = ChartLabelID.numeral(numeral.house)
             guard let a = numeral.from, let b = numeral.to else {
                 if let b = numeral.to { items.append(Item(id: id, end: .to, look: b.look, centre: b.centre, box: b.box, opacity: 1, atRest: true)) }
                 continue
             }
-            if a.look == b.look, a.centre.distance(to: b.centre) < 0.5, a.opacity >= 1 {
+            if a.look == b.look, a.centre.distance(to: b.centre) < 0.01, a.plain {
                 items.append(Item(id: id, end: .to, look: b.look, centre: b.centre, box: b.box, opacity: 1, unchanged: true, atRest: true))
             } else if scene.fades {
                 ends(id, a, b, from: out * a.opacity, to: into, houses: [numeral.house])
+            } else if a.look == b.look {
+                items.append(Item(id: id, end: u < 0.3 ? .from : .to, look: b.look, centre: a.centre.mixed(with: b.centre, moved), box: b.box,
+                                  opacity: Ink.mix(a.opacity, 1, moved), atRest: moved == 0 || moved == 1, houses: [numeral.house]))
             } else {
-                let slot = numeral.slot ?? 0
-                let p = progress(of: slot, count: count, at: t)
-                let raw = Ink.phase(t, Double(slot) * stagger, lands(slot, count: count))
-                let here = a.centre.mixed(with: b.centre, p)
-                if a.look == b.look {
-                    items.append(Item(id: id, end: .to, look: b.look, centre: here, box: b.box, opacity: Ink.mix(a.opacity, 1, p),
-                                      atRest: p == 0 || p == 1))
-                } else {
-                    // The old number goes before the new one comes.
-                    ends(id, a, b, from: (1 - Ink.phase(raw, 0, 0.35)) * a.opacity, to: Ink.phase(raw, 0.35, 0.7),
-                         houses: [numeral.house], at: here)
-                }
+                ends(id, a, b, from: gone * a.opacity, to: come, houses: [numeral.house])
             }
         }
         if ducks { for index in planetCount..<items.count { items[index] = giving(items[index]) } }
         return items.filter { $0.opacity > 0 }
     }
 
-    /// Planets in flight step aside for one another: where two labels would
-    /// overlap, the one farther from home moves out of the way, along the
-    /// shorter way out, by just enough. Settled labels never move, and a
-    /// planet at home is never pushed, so the last frame is the chart's own.
+    /// Planets in flight step aside for one another. Each pair that comes
+    /// close parts one fixed way for the whole leg (see `asides`), and by an
+    /// amount that grows from nothing as they near, so a nudge never jumps:
+    /// by the time the labels would touch it is the full amount that keeps
+    /// them apart. The one farther from both ends of its way gives way more.
+    /// A label at rest never moves, and none is pushed out of the chart.
     private static func makeWay(_ items: inout [Item], _ scene: ChartScene) {
-        let homes = Dictionary(scene.planets.compactMap { planet in (planet.to ?? planet.from).map { (planet.name, $0.centre) } },
-                               uniquingKeysWith: { a, _ in a })
-        func away(_ item: Item) -> CGFloat {
-            guard !item.atRest, let home = homes[item.name] else { return 0 }
-            return item.centre.distance(to: home)
+        let ends = Dictionary(scene.planets.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+        func free(_ item: Item) -> CGFloat {
+            guard !item.atRest, !item.unchanged, let planet = ends[item.name], let a = planet.from, let b = planet.to else { return 0 }
+            return a.still ? min(item.centre.distance(to: a.centre), item.centre.distance(to: b.centre)) : item.centre.distance(to: b.centre)
         }
-        let planets = items.indices.filter { items[$0].isPlanet && items[$0].opacity > 0.05 }
+        let planets = items.indices.filter { items[$0].isPlanet && items[$0].opacity > 0 }
+        let ramp = makeWayRamp
         for _ in 0..<8 {
             var moved = false
             for (n, i) in planets.enumerated() {
                 for j in planets[(n + 1)...] {
-                    let a = items[i].rect.insetBy(dx: -0.5, dy: -0.5), b = items[j].rect.insetBy(dx: -0.5, dy: -0.5)
+                    guard let aside = scene.asides[asideKey(items[i].name, items[j].name)] else { continue }
+                    let farI = free(items[i]), farJ = free(items[j])
+                    guard farI + farJ > 0.01 else { continue }
+                    // Overlap of the rects grown by half the ramp each side.
+                    let a = items[i].rect.insetBy(dx: -ramp / 2, dy: -ramp / 2), b = items[j].rect.insetBy(dx: -ramp / 2, dy: -ramp / 2)
                     guard a.intersects(b) else { continue }
-                    let farA = away(items[i]), farB = away(items[j])
-                    guard farA > 0.01 || farB > 0.01 else { continue }
+                    let near = a.intersection(b)
+                    let across = aside.vertical ? near.width : near.height
+                    // The pair's sign is for the name that sorts first.
+                    let sign = aside.sign * (items[i].name < items[j].name ? 1 : -1)
+                    let apart = aside.vertical ? items[i].centre.y - items[j].centre.y : items[i].centre.x - items[j].centre.x
+                    let reach = aside.vertical ? (items[i].rect.height + items[j].rect.height) / 2
+                                               : (items[i].rect.width + items[j].rect.width) / 2
+                    // Enough to stand 1 point apart on their side, coming in
+                    // from nothing as they near across.
+                    let needed = max(reach + 1 - apart * sign, 0) * min(across / ramp, 1)
+                    guard needed > 0.001 else { continue }
+                    let shareI = farI / (farI + farJ)
+                    let push = CGPoint(x: aside.vertical ? 0 : sign * needed, y: aside.vertical ? sign * needed : 0)
+                    items[i].centre = items[i].centre + CGPoint(x: push.x * shareI, y: push.y * shareI)
+                    items[j].centre = items[j].centre - CGPoint(x: push.x * (1 - shareI), y: push.y * (1 - shareI))
+                    moved = true
+                }
+            }
+            if !moved { break }
+        }
+        // Inside the chart's square.
+        for i in planets where items[i].centre != items[i].path {
+            let r = items[i].rect
+            var dx: CGFloat = 0, dy: CGFloat = 0
+            if r.minX < scene.rect.minX { dx = scene.rect.minX - r.minX } else if r.maxX > scene.rect.maxX { dx = scene.rect.maxX - r.maxX }
+            if r.minY < scene.rect.minY { dy = scene.rect.minY - r.minY } else if r.maxY > scene.rect.maxY { dy = scene.rect.maxY - r.maxY }
+            items[i].centre = items[i].centre + CGPoint(x: dx, y: dy)
+        }
+    }
+
+    /// A last resort, for what the gentle nudge could not keep apart (an
+    /// interrupted leg can catch two labels already close): two labels that
+    /// truly overlap are parted by just enough, the shorter way, the one
+    /// farther from home moving more. On a leg the nudge keeps apart it
+    /// does nothing.
+    private static func separate(_ items: inout [Item], _ scene: ChartScene) {
+        let ways = Dictionary(scene.planets.map { ($0.name, $0) }, uniquingKeysWith: { a, _ in a })
+        func free(_ item: Item) -> CGFloat {
+            guard !item.atRest, !item.unchanged, let planet = ways[item.name], let b = planet.to else { return 0 }
+            return item.centre.distance(to: b.centre)
+        }
+        let planets = items.indices.filter { items[$0].isPlanet && items[$0].opacity > 0.05 }
+        for _ in 0..<6 {
+            var moved = false
+            for (n, i) in planets.enumerated() {
+                for j in planets[(n + 1)...] {
+                    let a = items[i].rect.insetBy(dx: 0.25, dy: 0.25), b = items[j].rect.insetBy(dx: 0.25, dy: 0.25)
+                    guard a.intersects(b) else { continue }
+                    let farI = free(items[i]), farJ = free(items[j])
+                    guard farI + farJ > 0.01 else { continue }
                     let overlap = a.intersection(b)
-                    // The shorter way out, apart from where the other stands.
                     let dx = items[i].centre.x - items[j].centre.x, dy = items[i].centre.y - items[j].centre.y
                     let push = overlap.width < overlap.height
-                        ? CGPoint(x: (dx < 0 || (dx == 0 && i < j) ? -1 : 1) * overlap.width, y: 0)
-                        : CGPoint(x: 0, y: (dy < 0 || (dy == 0 && i < j) ? -1 : 1) * overlap.height)
-                    // The one farther from home gives way; two equally far share it.
-                    let share = farA + farB > 0 ? farA / (farA + farB) : 0.5
+                        ? CGPoint(x: (dx < 0 ? -1 : 1) * overlap.width, y: 0)
+                        : CGPoint(x: 0, y: (dy < 0 ? -1 : 1) * overlap.height)
+                    let share = farI / (farI + farJ)
                     items[i].centre = items[i].centre + CGPoint(x: push.x * share, y: push.y * share)
                     items[j].centre = items[j].centre - CGPoint(x: push.x * (1 - share), y: push.y * (1 - share))
                     moved = true
@@ -369,6 +571,91 @@ enum ChartTravel {
             if !moved { break }
         }
     }
+
+    /// The most a nudge changes in a second: just under 3 points a frame at 120 frames.
+    static let nudgeRate: CGFloat = 358
+
+    /// Every planet's nudge on a fine clock. It is what `makeWay` asks for,
+    /// made gentle: each side of each axis is the least that is at least what
+    /// is asked at every moment and changes no faster than `nudgeRate`, so
+    /// a nudge starts growing just before it is needed and lets go after.
+    /// It is held to nothing while the planet is at rest, at its start or
+    /// at home, and grows from there no faster than the same rate.
+    static func nudges(_ scene: ChartScene) -> [String: [CGPoint]] {
+        let names = scene.planets.filter { $0.from != nil && $0.to != nil }.map(\.name)
+        let most = nudgeRate * CGFloat(ChartScene.nudgeStep)
+        let steps = Int((scene.length + 0.05) / ChartScene.nudgeStep) + 2
+        var asked = Dictionary(uniqueKeysWithValues: names.map { ($0, [CGPoint](repeating: .zero, count: steps)) })
+        var resting = Dictionary(uniqueKeysWithValues: names.map { ($0, [Bool](repeating: true, count: steps)) })
+        for k in 0..<steps {
+            // `frame` nudges with `makeWay` while the scene has no table yet.
+            for item in frame(scene, at: Double(k) * ChartScene.nudgeStep, ducks: false) where item.isPlanet && !item.atRest {
+                asked[item.name]?[k] = item.centre - item.path
+                resting[item.name]?[k] = false
+            }
+        }
+        // Every label starts where it stood, an interrupted one included.
+        for name in names {
+            resting[name]?[0] = true
+            asked[name]?[0] = .zero
+        }
+        /// The least function at least `need` everywhere with slope at most `most`.
+        func envelope(_ need: [CGFloat]) -> [CGFloat] {
+            var out = need.map { max($0, 0) }
+            for k in 1..<out.count { out[k] = max(out[k], out[k - 1] - most) }
+            for k in stride(from: out.count - 2, through: 0, by: -1) { out[k] = max(out[k], out[k + 1] - most) }
+            return out
+        }
+        /// How far `most` lets a nudge grow from the nearest moment at rest.
+        func room(_ rest: [Bool]) -> [CGFloat] {
+            var out = rest.map { $0 ? CGFloat(0) : .greatestFiniteMagnitude }
+            for k in 1..<out.count { out[k] = min(out[k], out[k - 1] + most) }
+            for k in stride(from: out.count - 2, through: 0, by: -1) { out[k] = min(out[k], out[k + 1] + most) }
+            return out
+        }
+        func table(_ asked: [String: [CGPoint]]) -> [String: [CGPoint]] {
+            var out: [String: [CGPoint]] = [:]
+            for name in names {
+                guard let want = asked[name], let rest = resting[name] else { continue }
+                let limit = room(rest)
+                func axis(_ value: (CGPoint) -> CGFloat) -> [CGFloat] {
+                    let up = envelope(want.map(value)), down = envelope(want.map { -value($0) })
+                    return (0..<steps).map { k in min(up[k], limit[k]) - min(down[k], limit[k]) }
+                }
+                let xs = axis(\.x), ys = axis(\.y)
+                out[name] = (0..<steps).map { CGPoint(x: xs[$0], y: ys[$0]) }
+            }
+            return out
+        }
+        // Where two asks for one planet pull opposite ways near together they
+        // can cancel: whatever is still left touching is asked for again on top.
+        var made = table(asked)
+        for _ in 0..<4 {
+            var tried = scene
+            tried.nudges = made
+            var more = false
+            for k in 0..<steps {
+                var items = frame(tried, at: Double(k) * ChartScene.nudgeStep, ducks: false)
+                let before = items.map(\.centre)
+                makeWay(&items, scene)
+                for (index, item) in items.enumerated() where item.isPlanet && !item.atRest {
+                    let extra = item.centre - before[index]
+                    guard hypot(extra.x, extra.y) > 0.01 else { continue }
+                    let was = asked[item.name]?[k] ?? .zero
+                    asked[item.name]?[k] = was + extra
+                    more = true
+                }
+            }
+            if !more { break }
+            made = table(asked)
+        }
+        return made
+    }
+
+    /// How far before touching a nudge begins, in points.
+    static let makeWayRamp: CGFloat = 6
+
+    static func asideKey(_ a: String, _ b: String) -> String { a < b ? "\(a)|\(b)" : "\(b)|\(a)" }
 
     // MARK: - Drawing
 
@@ -403,7 +690,7 @@ enum ChartTravel {
                 layer.fill(Path(CGRect(x: corner.x, y: -corner.y, width: item.box.width, height: 1)), with: .color(Theme.accent))
             }
             if let marks = resolved.marks {
-                layer.draw(marks, at: CGPoint(x: item.box.width / 2 - resolved.slot + 5, y: corner.y - 3), anchor: .topLeading)
+                layer.draw(marks, at: item.mark ?? CGPoint(x: item.box.width / 2 - resolved.slot + 5, y: corner.y - 3), anchor: .topLeading)
             }
         }
     }
@@ -414,6 +701,8 @@ enum ChartTravel {
 enum ChartLabelID: Hashable {
     case planet(String)
     case numeral(Int)
+    /// A planet's marks, beside its name.
+    case mark(String)
 }
 
 /// Where the chart's own stacks put each label, as laid out on screen.
@@ -445,9 +734,18 @@ struct ChartScene {
         var centre: CGPoint
         var box: CGSize
         let look: ChartLook
-        /// How strongly it was drawn: below 1 only for a sign number an
-        /// interrupted leg left part-way through changing.
+        /// How strongly it was drawn, and at what size: other than 1 only
+        /// for a label an interrupted leg left part-way through a fade or a pulse.
         var opacity: Double = 1
+        var scale: CGFloat = 1
+        /// Where its marks start, from its centre, as the chart laid them out.
+        var mark: CGPoint?
+        /// A place a label stands at rest. False for where an interrupted leg
+        /// caught a planet in flight: it is still on its way from there.
+        var still = true
+
+        /// Drawn as the chart draws it.
+        var plain: Bool { opacity >= 1 && scale == 1 }
     }
 
     struct Planet {
@@ -470,9 +768,28 @@ struct ChartScene {
         let to: End?
     }
 
+    /// Which way one planet steps aside for another.
+    struct Aside {
+        /// Up and down, else left and right.
+        let vertical: Bool
+        /// +1: the first of the pair goes down (or right) of the second.
+        let sign: CGFloat
+    }
+
     let rect: CGRect
     /// The moves the slots are counted over.
     let count: Int
+    /// When the last planet is home: the clock the sign numbers change on.
+    var settles: Double = ChartTravel.duration
+    /// When the last pulse and fade are done.
+    var length: Double = ChartTravel.duration
+    /// For each pair of planets that come close, which way they part, fixed
+    /// for the whole leg so a nudge never flips.
+    var asides: [String: Aside] = [:]
+    /// Each planet's nudge through the leg, worked out once on a fine
+    /// clock and never changing faster than `ChartTravel.nudgeRate`.
+    var nudges: [String: [CGPoint]] = [:]
+    static let nudgeStep = 1.0 / 240
     let fades: Bool
     let planets: [Planet]
     let numerals: [Numeral]
@@ -573,12 +890,14 @@ struct ChartLeg {
             let look: ChartLook
             let house: Int
             var opacity: Double = 1
+            var scale: CGFloat = 1
+            var mark: CGPoint?
+            var atRest = true
         }
         var planets: [String: Label] = [:]
         var numerals: [Int: Label] = [:]
     }
 
-    let origin: ChartStop
     let target: ChartStop
     let moves: [ChartMove]
     let from: Side
@@ -592,7 +911,6 @@ struct ChartLeg {
     let cache = ChartTravelCache()
 
     init(from: ChartStop, to: ChartStop, script: NameScript, fades: Bool, source: ChartFrames? = nil) {
-        origin = from
         target = to
         moves = ChartTravel.moves(from: from.chart, to: to.chart)
         self.from = Side(from, script: script)
@@ -605,7 +923,6 @@ struct ChartLeg {
     /// A new leg from wherever `old` had drawn each label at `t`. Without a
     /// frame of `old` drawn yet, from the chart it was going to.
     init(interrupting old: ChartLeg, at t: Double, to: ChartStop, script: NameScript, fades: Bool) {
-        origin = old.target
         target = to
         from = Side(old.target, script: script)
         self.to = Side(to, script: script)
@@ -620,14 +937,15 @@ struct ChartLeg {
         let side = max(scene.rect.width, 1)
         func unit(_ p: CGPoint) -> CGPoint { CGPoint(x: (p.x - scene.rect.minX) / side, y: (p.y - scene.rect.minY) / side) }
         // The more visible of two looks mid-change is the one carried.
-        for item in ChartTravel.frame(scene, at: t, ducks: false).sorted(by: { $0.opacity < $1.opacity })
-        where item.opacity >= 0.5 || !item.isPlanet {
+        for item in ChartTravel.frame(scene, at: t, ducks: false).sorted(by: { $0.opacity < $1.opacity }) {
             let house = scene.house(at: item.centre) ?? item.house ?? 1
+            // As strong and as large as it was drawn: a fade or a pulse goes on from there.
             let label = Carried.Label(unit: unit(item.centre), box: item.box, look: item.look, house: house,
-                                      opacity: item.isPlanet ? 1 : item.opacity)
+                                      opacity: item.opacity, scale: item.scale, mark: item.mark, atRest: item.atRest)
             switch item.id {
             case .planet(let name): carried.planets[name] = label
             case .numeral(let number): carried.numerals[number] = label
+            case .mark: break
             }
         }
         self.carried = carried
@@ -641,6 +959,12 @@ struct ChartLeg {
     /// When every planet is home.
     var settles: Double {
         if fades { return ChartTravel.fade }
+        if let scene = cache.scene { return max(scene.settles, plannedSettles) }
+        return plannedSettles
+    }
+
+    /// Before the first frame, from the order alone.
+    private var plannedSettles: Double {
         let slots = ChartTravel.slots(moves)
         return slots.max().map { ChartTravel.lands($0, count: moves.count) } ?? ChartTravel.duration
     }
@@ -649,6 +973,11 @@ struct ChartLeg {
     /// planet in only one chart faded.
     var length: Double {
         if fades { return ChartTravel.fade }
+        if let scene = cache.scene { return max(scene.length, plannedLength) }
+        return plannedLength
+    }
+
+    private var plannedLength: Double {
         let slots = ChartTravel.slots(moves)
         let pulses = moves.indices.filter { to.words[moves[$0].planet]?.underlined == true }
             .map { ChartTravel.lands(slots[$0], count: moves.count) + ChartTravel.pulse }
@@ -745,7 +1074,8 @@ final class ChartTravelCache: @unchecked Sendable {
             let place = { (unit: CGPoint) in CGPoint(x: rect.minX + unit.x * side, y: rect.minY + unit.y * side) }
             for (name, label) in carried.planets {
                 resolve(label.look, in: context)
-                leaving[.planet(name)] = .init(centre: place(label.unit), box: label.box, look: label.look)
+                leaving[.planet(name)] = .init(centre: place(label.unit), box: label.box, look: label.look,
+                                               opacity: label.opacity, scale: label.scale, mark: label.mark, still: label.atRest)
             }
             for (house, label) in carried.numerals {
                 resolve(label.look, in: context)
@@ -760,7 +1090,6 @@ final class ChartTravelCache: @unchecked Sendable {
             starts[move.planet] = leaving[.planet(move.planet)]?.centre
             finals[move.planet] = opening[.planet(move.planet)]?.centre
         }
-        let slots = ChartTravel.convoy(ChartTravel.slots(leg.moves), leg.moves, starts: starts, ends: finals)
         var planets: [ChartScene.Planet] = []
         func lift(_ a: ChartScene.End, _ b: ChartScene.End) -> CGFloat {
             let dx = b.centre.x - a.centre.x, dy = b.centre.y - a.centre.y
@@ -772,11 +1101,17 @@ final class ChartTravelCache: @unchecked Sendable {
             let across = (abs(dy) * w + abs(dx) * h) / length / 2
             return min(max(across + 2, min(length * 0.16, side * 0.05)), length * 0.6)
         }
+        let lifts = leg.moves.map { move -> CGFloat in
+            guard let a = leaving[.planet(move.planet)], let b = opening[.planet(move.planet)] else { return 0 }
+            return lift(a, b)
+        }
+        let (slots, curves) = ChartTravel.wait(ChartTravel.convoy(ChartTravel.slots(leg.moves), leg.moves, starts: starts, ends: finals),
+                                               leg.moves, from: leaving, to: opening, lifts: lifts, within: rect)
         for (index, move) in leg.moves.enumerated() {
             let a = leaving[.planet(move.planet)], b = opening[.planet(move.planet)]
             planets.append(.init(name: move.planet, slot: slots[index], houses: [move.from, move.to], from: a, to: b,
                                  pulses: leg.to.words[move.planet]?.underlined == true,
-                                 lift: a.flatMap { a in b.map { lift(a, $0) } } ?? 0))
+                                 lift: curves[index]))
         }
         // A planet in only one of the charts.
         let moving = Set(leg.moves.map(\.planet))
@@ -793,7 +1128,72 @@ final class ChartTravelCache: @unchecked Sendable {
         let numerals = (1...12).map { house in
             ChartScene.Numeral(house: house, slot: numeralSlots[house], from: leaving[.numeral(house)], to: opening[.numeral(house)])
         }
-        return ChartScene(rect: rect, count: leg.moves.count, fades: leg.fades, planets: planets, numerals: numerals)
+        var scene = ChartScene(rect: rect, count: leg.moves.count, fades: leg.fades, planets: planets, numerals: numerals)
+        scene.settles = slots.max().map { ChartTravel.lands($0, count: leg.moves.count) } ?? ChartTravel.duration
+        scene.length = max(scene.settles, planets.filter(\.pulses).map { ChartTravel.lands($0.slot, count: leg.moves.count) + ChartTravel.pulse }.max() ?? 0,
+                           planets.contains { $0.from == nil || $0.to == nil } ? ChartTravel.duration : 0)
+        scene.asides = Self.asides(scene)
+        scene.nudges = ChartTravel.nudges(scene)
+        return scene
+    }
+
+    /// Which way each pair of planets that comes close parts, fixed for the
+    /// leg. A pair whose homes are near each other parts the way it will
+    /// stand at home; one whose starts are, the way it stood; any other the
+    /// way it stands when it first comes within reach, along the way their
+    /// paths are not closing.
+    private static func asides(_ scene: ChartScene) -> [String: ChartScene.Aside] {
+        let ramp = ChartTravel.makeWayRamp
+        let count = max(scene.count, 1)
+        let planets = scene.planets.filter { $0.from != nil || $0.to != nil }
+        func grown(_ centre: CGPoint, _ box: CGSize) -> CGRect {
+            CGRect(x: centre.x - box.width / 2 - ramp, y: centre.y - box.height / 2 - ramp,
+                   width: box.width + 2 * ramp, height: box.height + 2 * ramp)
+        }
+        func place(_ planet: ChartScene.Planet, at t: Double) -> (CGPoint, CGSize) {
+            guard let a = planet.from, let b = planet.to else {
+                let only = (planet.from ?? planet.to)!
+                return (only.centre, only.box)
+            }
+            let p = ChartTravel.progress(of: planet.slot, count: count, at: t)
+            return (ChartTravel.path(from: a.centre, to: b.centre, progress: p, lift: planet.lift), (p < 0.5 ? a : b).box)
+        }
+        func parted(_ d: CGPoint, preferVertical: Bool) -> ChartScene.Aside {
+            if preferVertical, abs(d.y) > 0.5 { return .init(vertical: true, sign: d.y > 0 ? 1 : -1) }
+            if abs(d.x) > 0.5 { return .init(vertical: false, sign: d.x > 0 ? 1 : -1) }
+            return .init(vertical: true, sign: d.y >= 0 ? 1 : -1)
+        }
+        var out: [String: ChartScene.Aside] = [:]
+        for (n, one) in planets.enumerated() {
+            for other in planets[(n + 1)...] {
+                // `i` is the name that sorts first.
+                let (i, j) = one.name < other.name ? (one, other) : (other, one)
+                var t = 0.0, met: Double?
+                while t <= scene.settles {
+                    let (ci, bi) = place(i, at: t), (cj, bj) = place(j, at: t)
+                    if grown(ci, bi).intersects(grown(cj, bj)) { met = t; break }
+                    t += 1.0 / 120
+                }
+                guard let met else { continue }
+                let (hi, hbi) = place(i, at: scene.settles), (hj, hbj) = place(j, at: scene.settles)
+                let (si, sbi) = place(i, at: 0), (sj, sbj) = place(j, at: 0)
+                let aside: ChartScene.Aside
+                if grown(hi, hbi).intersects(grown(hj, hbj)) {
+                    // Rows stack up and down; labels in a row stand side by side.
+                    aside = parted(hi - hj, preferVertical: true)
+                } else if grown(si, sbi).intersects(grown(sj, sbj)) {
+                    aside = parted(si - sj, preferVertical: true)
+                } else {
+                    let (ci, _) = place(i, at: met), (cj, _) = place(j, at: met)
+                    let (ni, _) = place(i, at: met + 1.0 / 60), (nj, _) = place(j, at: met + 1.0 / 60)
+                    let d = ci - cj, closing = (ni - nj) - d
+                    // Part across the way they are closing.
+                    aside = parted(d, preferVertical: abs(closing.x) >= abs(closing.y))
+                }
+                out[ChartTravel.asideKey(i.name, j.name)] = aside
+            }
+        }
+        return out
     }
 
     /// Every label of one side: where the chart laid it out on screen when it
@@ -816,7 +1216,10 @@ final class ChartTravelCache: @unchecked Sendable {
                 if let r = frames.rects[.numeral(house.number)] { out[.numeral(house.number)] = .init(centre: r.centre, box: r.size, look: numberLook) }
                 for (row, rowLooks) in zip(layout.rows, looks) {
                     for (planet, look) in zip(row, rowLooks) {
-                        if let r = frames.rects[.planet(planet.name)] { out[.planet(planet.name)] = .init(centre: r.centre, box: r.size, look: look) }
+                        if let r = frames.rects[.planet(planet.name)] {
+                            let mark = frames.rects[.mark(planet.name)].map { CGPoint(x: $0.minX - r.midX, y: $0.minY - r.midY) }
+                            out[.planet(planet.name)] = .init(centre: r.centre, box: r.size, look: look, mark: mark)
+                        }
                     }
                 }
                 if out[.numeral(house.number)] != nil { continue }
@@ -857,6 +1260,11 @@ extension EnvironmentValues {
     /// numbers) are not drawn. They keep their places, so nothing else on the
     /// chart moves.
     @Entry var chartLabelsHidden = false
+}
+
+private struct KeyedFrames: Equatable {
+    let key: String
+    let frames: ChartFrames
 }
 
 /// Seen label places, by chart, so a travel can leave from where the chart
@@ -956,7 +1364,10 @@ struct ChartTravelHost<Content: View>: View {
                     let key = target.key
                     ZStack {
                         Color.clear
-                            .onChange(of: frames, initial: true) { _, now in seen.keep(now, for: key) }
+                            // Keyed on the chart too: two charts laid out alike are each kept.
+                            .onChange(of: KeyedFrames(key: key, frames: frames), initial: true) { _, now in
+                                seen.keep(now.frames, for: now.key)
+                            }
                         if let leg, let start {
                             let glyphSize = glyphSize, numeralSize = numeralSize
                             InkCanvas(start: start) { context, size, t in
@@ -1019,13 +1430,23 @@ struct ChartTravelHost<Content: View>: View {
             start = .now.addingTimeInterval(wait)
         }
         run = Task {
-            try? await Task.sleep(for: .seconds(wait + leg.settles))
-            guard !Task.isCancelled else { return }
+            // The first frame can find a planet waiting a beat: these grow then.
+            var slept = 0.0
+            while slept < wait + leg.settles - 0.001 {
+                let more = wait + leg.settles - slept
+                try? await Task.sleep(for: .seconds(more))
+                guard !Task.isCancelled else { return }
+                slept += more
+            }
             // As the reveal does: a light tap as it settles, never under
             // Reduce Motion, and never when nothing moved.
             if leg.tapsOnSettle { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-            try? await Task.sleep(for: .seconds(max(leg.length - leg.settles, 0)))
-            guard !Task.isCancelled else { return }
+            while slept < wait + leg.length - 0.001 {
+                let more = wait + leg.length - slept
+                try? await Task.sleep(for: .seconds(more))
+                guard !Task.isCancelled else { return }
+                slept += more
+            }
             finish()
         }
     }

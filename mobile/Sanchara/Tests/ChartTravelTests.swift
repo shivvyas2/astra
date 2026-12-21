@@ -46,16 +46,18 @@ final class ChartTravelTests: XCTestCase {
 
     // MARK: - Where a planet is
 
-    func testAMoveStartsAtTheHouseItLeavesAndEndsAtTheOneItOpens() {
-        let rect = CGRect(x: 20, y: 40, width: 300, height: 300)
-        let move = ChartMove(planet: "Moon", from: 2, to: 4)
-        let start = KundliGeometry.labelAnchor(house: 2), end = KundliGeometry.labelAnchor(house: 4)
-        let at0 = ChartTravel.point(for: move, progress: 0, in: rect)
-        let at1 = ChartTravel.point(for: move, progress: 1, in: rect)
-        XCTAssertEqual(at0.x, 20 + start.x * 300, accuracy: 0.001)
-        XCTAssertEqual(at0.y, 40 + start.y * 300, accuracy: 0.001)
-        XCTAssertEqual(at1.x, 20 + end.x * 300, accuracy: 0.001)
-        XCTAssertEqual(at1.y, 40 + end.y * 300, accuracy: 0.001)
+    func testAPathStartsWhereItLeavesEndsWhereItOpensAndBendsBetween() {
+        let start = CGPoint(x: 40, y: 60), end = CGPoint(x: 240, y: 60)
+        let at0 = ChartTravel.path(from: start, to: end, progress: 0, lift: 12)
+        let at1 = ChartTravel.path(from: start, to: end, progress: 1, lift: 12)
+        let middle = ChartTravel.path(from: start, to: end, progress: 0.5, lift: 12)
+        XCTAssertEqual(at0.x, start.x, accuracy: 0.001)
+        XCTAssertEqual(at0.y, start.y, accuracy: 0.001)
+        XCTAssertEqual(at1.x, end.x, accuracy: 0.001)
+        XCTAssertEqual(at1.y, end.y, accuracy: 0.001)
+        // Halfway, it is the full lift to the left of the way it travels.
+        XCTAssertEqual(middle.x, 140, accuracy: 0.001)
+        XCTAssertEqual(middle.y, 48, accuracy: 0.001)
     }
 
     // MARK: - When
@@ -263,9 +265,27 @@ final class ChartTravelTests: XCTestCase {
         Pair(from: leaving, to: chart("Gemini", leaving.planets))
     }
 
-    private func leg(_ pair: Pair, fades: Bool = false, script: NameScript = .english) -> ChartLeg {
+    private func leg(_ pair: Pair, fades: Bool = false, script: NameScript = .english, measured: Bool = false,
+                     scale: CGFloat = 3) throws -> ChartLeg {
         ChartLeg(from: stop(pair.from, marks: pair.fromMarks), to: stop(pair.to, .varga("D9"), marks: pair.toMarks),
-                 script: script, fades: fades)
+                 script: script, fades: fades,
+                 source: measured ? try self.measured(pair.from, marks: pair.fromMarks, script: script, scale: scale) : nil)
+    }
+
+    private final class FramesBox { var frames: ChartFrames? }
+
+    /// Where `chart` lays out its labels, as the host keeps them for the
+    /// chart being left.
+    private func measured(_ chart: NatalChart, marks: [String: [ChartMark]]?, script: NameScript, scale: CGFloat) throws -> ChartFrames {
+        let box = FramesBox()
+        _ = try image(KundliChartView(chart: chart, selected: .constant(nil), script: script, marks: marks)
+            .overlayPreferenceValue(ChartLabelAnchors.self) { anchors in
+                GeometryReader { proxy in
+                    let _ = { box.frames = ChartFrames(size: proxy.size, rects: anchors.mapValues { proxy[$0] }) }()
+                    Color.clear
+                }
+            }, scale: scale)
+        return try XCTUnwrap(box.frames)
     }
 
     /// One frame of `leg` over the chart it opens, as the host lays them.
@@ -313,7 +333,7 @@ final class ChartTravelTests: XCTestCase {
     func testASettledTravelIsTheChartAtRest() throws {
         func check(_ script: NameScript, scale: CGFloat, pad: CGFloat) throws {
             let pair = try navamsa()
-            let settled = try pixels(image(framed(leg(pair, script: script), pair, at: 10, script: script), scale: scale, pad: pad))
+            let settled = try pixels(image(framed(try leg(pair, script: script), pair, at: 10, script: script), scale: scale, pad: pad))
             let still = try pixels(image(KundliChartView(chart: pair.to, selected: .constant(nil), script: script, marks: pair.toMarks),
                                          scale: scale, pad: pad))
             XCTAssertEqual(differing(settled, still), 0, "\(script) at \(scale)x, \(pad) points in")
@@ -335,9 +355,23 @@ final class ChartTravelTests: XCTestCase {
     /// Rects are taken 0.5 point in on every side, so two labels that only
     /// touch, as the chart's own rows do, are not counted.
     func testATravelNeverDrawsALabelOverAnother() throws {
-        for (pairName, pair) in [("navamsa", try navamsa()), ("swapping", swapping), ("converging", converging), ("unmoved", unmoved)] {
+        let set = try fixture()
+        let birth = try XCTUnwrap(MainChart.reading(.birth, chart: set.chart, set: set))
+        let d7 = try XCTUnwrap(MainChart.reading(.varga("D7"), chart: set.chart, set: set))
+        let d9 = try XCTUnwrap(MainChart.reading(.varga("D9"), chart: set.chart, set: set))
+        let toSeven = Pair(from: birth.chart, to: d7.chart, fromMarks: birth.marks, toMarks: d7.marks)
+        let broken = Pair(from: d7.chart, to: d9.chart, fromMarks: d7.marks, toMarks: d9.marks)
+        for (pairName, pair) in [("navamsa", try navamsa()), ("swapping", swapping), ("converging", converging), ("unmoved", unmoved),
+                                 ("D7 interrupted by D9", broken)] {
             for fades in [false, true] {
-                let leg = leg(pair, fades: fades)
+                let leg: ChartLeg
+                if pairName == "D7 interrupted by D9" {
+                    let first = ChartLeg(from: ChartStop(reading: birth), to: ChartStop(reading: d7), script: .english, fades: fades)
+                    _ = try scene(first, toSeven)
+                    leg = ChartLeg(interrupting: first, at: 0.3, to: ChartStop(reading: d9), script: .english, fades: fades)
+                } else {
+                    leg = try self.leg(pair, fades: fades)
+                }
                 let scene = try scene(leg, pair)
                 var t = -0.1
                 while t <= leg.length + 0.02 {
@@ -364,7 +398,7 @@ final class ChartTravelTests: XCTestCase {
     /// never show at once: the old goes, then the new comes.
     func testReduceMotionFadesOldOutThenNewIn() throws {
         let pair = try navamsa()
-        let leg = leg(pair, fades: true)
+        let leg = try leg(pair, fades: true)
         let scene = try scene(leg, pair)
         var t = 0.0
         while t <= leg.length {
@@ -379,12 +413,19 @@ final class ChartTravelTests: XCTestCase {
     /// A planet that keeps its house may slide to its new place in it, and
     /// never leaves it.
     func testAPlanetThatStaysIsDrawnInItsHouseThroughout() throws {
-        let pair = Pair(from: leaving, to: opening)
-        let leg = leg(pair)
+        // The Sun keeps house 1 while the Moon and Mars come into it: its
+        // place in the house's stack changes, so it is the kind that moves.
+        let pair = Pair(from: chart("Aries", [planet("Sun", house: 1), planet("Moon", house: 2), planet("Mars", house: 12)]),
+                        to: chart("Aries", [planet("Sun", house: 1), planet("Moon", house: 1), planet("Mars", house: 1)]))
+        let leg = try leg(pair)
         let scene = try scene(leg, pair)
+        let sun = try XCTUnwrap(scene.planets.first { $0.name == "Sun" })
+        let from = try XCTUnwrap(sun.from), to = try XCTUnwrap(sun.to)
+        XCTAssertGreaterThan(hypot(from.centre.x - to.centre.x, from.centre.y - to.centre.y), 2, "the Sun moves in its house")
+        XCTAssertEqual(ChartTravel.slots(leg.moves)[0], 0)
         for step in 0...48 {
-            for item in ChartTravel.frame(scene, at: Double(step) / 60) where item.name == "Sun" || item.name == "Ketu" {
-                XCTAssertEqual(scene.house(at: item.centre), item.name == "Sun" ? 1 : 7, "\(item.name) at \(step)")
+            for item in ChartTravel.frame(scene, at: Double(step) / 60) where item.name == "Sun" {
+                XCTAssertEqual(scene.house(at: item.centre), 1, "Sun at \(step)")
             }
         }
     }
@@ -392,7 +433,7 @@ final class ChartTravelTests: XCTestCase {
     func testAPlanetInOnlyOneChartFades() throws {
         let pair = Pair(from: chart("Aries", [planet("Sun", house: 1), planet("Uranus", house: 3)]),
                         to: chart("Aries", [planet("Sun", house: 4), planet("Neptune", house: 9)]))
-        let leg = leg(pair)
+        let leg = try leg(pair)
         let scene = try scene(leg, pair)
         let start = ChartTravel.frame(scene, at: 0), end = ChartTravel.frame(scene, at: leg.length)
         XCTAssertEqual(start.first { $0.name == "Uranus" }?.opacity ?? 0, 1, accuracy: 0.001)
@@ -405,7 +446,7 @@ final class ChartTravelTests: XCTestCase {
     /// sixty frames resolve each label once.
     func testSixtyFramesResolveEachLabelOnce() throws {
         let pair = try navamsa()
-        let leg = leg(pair)
+        let leg = try leg(pair)
         _ = try image(framed(leg, pair, at: 0))
         let first = leg.cache.resolves
         XCTAssertGreaterThan(first, 0)
@@ -436,6 +477,147 @@ final class ChartTravelTests: XCTestCase {
         }
     }
 
+    // MARK: - The start, and the ring of sign numbers
+
+    /// Before the planets set off (a push's wait, a zoom coming back) and at
+    /// the first frame, what the travel draws is the chart being left exactly
+    /// as it draws itself: every label, every sign number at full strength.
+    func testTheStartIsTheChartBeingLeft() throws {
+        func check(_ name: String, _ pair: Pair, _ script: NameScript, scale: CGFloat) throws {
+            let leg = try leg(pair, script: script, measured: true, scale: scale)
+            let still = try pixels(image(KundliChartView(chart: pair.from, selected: .constant(nil), script: script, marks: pair.fromMarks),
+                                         scale: scale))
+            for t in [-0.2, 0] {
+                let start = try pixels(image(framed(leg, pair, at: t, script: script), scale: scale))
+                XCTAssertEqual(differing(start, still), 0, "\(name), \(script) at \(scale)x, \(t) s")
+            }
+        }
+        for scale in [CGFloat(2), 3] {
+            try check("navamsa", try navamsa(), .english, scale: scale)
+            try check("swapping", swapping, .english, scale: scale)
+        }
+        try inLanguage("hi") {
+            for scale in [CGFloat(2), 3] { try check("navamsa", try navamsa(script: .followingLanguage), .followingLanguage, scale: scale) }
+            try check("swapping", swapping, .followingLanguage, scale: 3)
+        }
+        try inLanguage("gu") {
+            for scale in [CGFloat(2), 3] { try check("navamsa", try navamsa(script: .followingLanguage), .followingLanguage, scale: scale) }
+            try check("swapping", swapping, .followingLanguage, scale: 3)
+        }
+    }
+
+    /// While the travel waits, no sign number changes.
+    func testNoNumberChangesBeforeTheStart() throws {
+        for pair in [try navamsa(), swapping] {
+            let leg = try leg(pair)
+            let scene = try scene(leg, pair)
+            let first = ChartTravel.frame(scene, at: -0.35).filter { !$0.isPlanet }
+            XCTAssertEqual(first.count, 12)
+            XCTAssertTrue(first.allSatisfy { $0.opacity == 1 })
+            var t = -0.35
+            while t <= 0 {
+                let now = ChartTravel.frame(scene, at: t).filter { !$0.isPlanet }
+                XCTAssertEqual(now.map(\.opacity), first.map(\.opacity), "at \(t)")
+                XCTAssertEqual(now.map(\.centre), first.map(\.centre), "at \(t)")
+                t += 1.0 / 60
+            }
+        }
+    }
+
+    /// The twelve numbers are one ring: no frame shows a sign twice, nor the
+    /// old ring and the new at once.
+    func testTheNumbersChangeAsOneRing() throws {
+        let set = try fixture()
+        let birth = try XCTUnwrap(MainChart.reading(.birth, chart: set.chart, set: set))
+        let d7 = try XCTUnwrap(MainChart.reading(.varga("D7"), chart: set.chart, set: set))
+        let d9 = try XCTUnwrap(MainChart.reading(.varga("D9"), chart: set.chart, set: set))
+        func pair(_ a: ChartReading, _ b: ChartReading) -> Pair { Pair(from: a.chart, to: b.chart, fromMarks: a.marks, toMarks: b.marks) }
+        let toNine = ChartLeg(from: ChartStop(reading: birth), to: ChartStop(reading: d9), script: .english, fades: false)
+        let toSeven = ChartLeg(from: ChartStop(reading: birth), to: ChartStop(reading: d7), script: .english, fades: false)
+        _ = try scene(toSeven, pair(birth, d7))
+        let broken = ChartLeg(interrupting: toSeven, at: 0.3, to: ChartStop(reading: d9), script: .english, fades: false)
+        for (name, leg, legPair) in [("birth to navamsa", toNine, pair(birth, d9)), ("birth to D7", toSeven, pair(birth, d7)),
+                                     ("D7 interrupted by D9", broken, pair(d7, d9))] {
+            let scene = try scene(leg, legPair)
+            var t = 0.0
+            while t <= leg.length + 0.02 {
+                let numbers = ChartTravel.frame(scene, at: t).filter { !$0.isPlanet && $0.opacity > 0.05 }
+                let texts = numbers.compactMap { item -> String? in if case .numeral(let text, _, _) = item.look { text } else { nil } }
+                XCTAssertEqual(Set(texts).count, texts.count, "\(name): a sign twice at \(String(format: "%.3f", t)) s: \(texts.sorted())")
+                let old = numbers.contains { $0.end == .from }, new = numbers.contains { $0.end == .to && !$0.unchanged }
+                XCTAssertFalse(old && new, "\(name): both rings at \(String(format: "%.3f", t)) s")
+                t += 1.0 / 60
+            }
+        }
+    }
+
+    /// A planet stepping aside for another moves smoothly, and never out of
+    /// the chart.
+    func testANudgeNeverJumpsNorLeavesTheChart() throws {
+        var largest: CGFloat = 0
+        for (name, pair) in [("navamsa", try navamsa()), ("swapping", swapping), ("converging", converging), ("unmoved", unmoved)] {
+            let leg = try leg(pair)
+            let scene = try scene(leg, pair)
+            var last: [String: CGPoint] = [:]
+            var t = 0.0
+            while t <= leg.length + 0.02 {
+                var now: [String: CGPoint] = [:]
+                for item in ChartTravel.frame(scene, at: t) where item.isPlanet && item.opacity > 0.05 {
+                    let nudge = CGPoint(x: item.centre.x - item.path.x, y: item.centre.y - item.path.y)
+                    now[item.name] = nudge
+                    if let before = last[item.name] {
+                        let jump = hypot(nudge.x - before.x, nudge.y - before.y)
+                        largest = max(largest, jump)
+                        XCTAssertLessThanOrEqual(jump, 3, "\(name): \(item.name) at \(String(format: "%.3f", t)) s")
+                    }
+                    XCTAssertTrue(scene.rect.insetBy(dx: -0.01, dy: -0.01).contains(item.rect), "\(name): \(item.name) out at \(t)")
+                }
+                last = now
+                t += 1.0 / 120
+            }
+        }
+        XCTAssertLessThanOrEqual(largest, 3)
+    }
+
+    /// Interrupted, a planet part-way through fading keeps the strength it
+    /// had, and one part-way through its pulse keeps its size, easing back.
+    func testAnInterruptionCarriesFadeAndPulse() throws {
+        let fading = Pair(from: chart("Aries", [planet("Sun", house: 1), planet("Uranus", house: 3)]),
+                          to: chart("Aries", [planet("Sun", house: 4)]))
+        let first = try leg(fading)
+        let before = try scene(first, fading)
+        let was = try XCTUnwrap(ChartTravel.frame(before, at: 0.075).first { $0.name == "Uranus" })
+        XCTAssertLessThan(was.opacity, 0.9)
+        XCTAssertGreaterThan(was.opacity, 0.1)
+        let second = ChartLeg(interrupting: first, at: 0.075, to: stop(chart("Aries", [planet("Sun", house: 7)]), .varga("D7")),
+                              script: .english, fades: false)
+        let after = try scene(second, Pair(from: fading.to, to: chart("Aries", [planet("Sun", house: 7)])))
+        let now = try XCTUnwrap(ChartTravel.frame(after, at: 0).first { $0.name == "Uranus" })
+        XCTAssertEqual(now.opacity, was.opacity, accuracy: 0.02)
+
+        // The Navamsa's vargottama planets pulse as they land.
+        let set = try fixture()
+        let birth = try XCTUnwrap(MainChart.reading(.birth, chart: set.chart, set: set))
+        let d7 = try XCTUnwrap(MainChart.reading(.varga("D7"), chart: set.chart, set: set))
+        let nine = try navamsa()
+        let toNine = try leg(nine)
+        let nineScene = try scene(toNine, nine)
+        var at = 0.0, big: ChartTravel.Item?
+        for step in 0...60 {
+            let t = Double(step) / 60
+            if let item = ChartTravel.frame(nineScene, at: t).filter(\.isPlanet).max(by: { $0.scale < $1.scale }),
+               item.scale > big?.scale ?? 1.05 { big = item; at = t }
+        }
+        let pulsing = try XCTUnwrap(big)
+        let broken = ChartLeg(interrupting: toNine, at: at, to: ChartStop(reading: d7), script: .english, fades: false)
+        let brokenScene = try scene(broken, Pair(from: nine.to, to: d7.chart, fromMarks: nine.toMarks, toMarks: d7.marks))
+        let start = try XCTUnwrap(ChartTravel.frame(brokenScene, at: 0).first { $0.name == pulsing.name })
+        XCTAssertEqual(start.scale, pulsing.scale, accuracy: 0.01)
+        let settled = try XCTUnwrap(ChartTravel.frame(brokenScene, at: 0.1).first { $0.name == pulsing.name })
+        XCTAssertEqual(settled.scale, 1, accuracy: 0.001)
+        _ = birth
+    }
+
     // MARK: - Pictures
 
     /// Writes frame strips into `CHART_SHOTS_DIR`; does nothing without it.
@@ -446,14 +628,16 @@ final class ChartTravelTests: XCTestCase {
         }
         let times = [0, 0.1, 0.15, 0.2, 0.3, 0.45, 0.6]
         let nine = try navamsa()
-        for t in times { try shoot("travel-\(Int(t * 1000)).png", leg(nine), nine, at: t) }
-        try shoot("travel-settled.png", leg(nine), nine, at: 10)
+        let travel = try leg(nine, measured: true)
+        for t in [-0.2] + times { try shoot("travel-\(Int(t * 1000)).png", travel, nine, at: t) }
+        try shoot("travel-settled.png", travel, nine, at: 10)
         try KundliSnapshotTests.shoot("travel-still.png", width: 340,
             KundliChartView(chart: nine.to, selected: .constant(nil), marks: nine.toMarks).frame(width: 320, height: 320).padding(10))
-        for t in times { try shoot("swap-\(Int(t * 1000)).png", leg(swapping), swapping, at: t) }
-        for t in [0.075, 0.15, 0.225] { try shoot("reduce-motion-\(Int(t * 1000)).png", leg(nine, fades: true), nine, at: t) }
+        let swap = try leg(swapping, measured: true)
+        for t in times.dropLast() { try shoot("swap-\(Int(t * 1000)).png", swap, swapping, at: t) }
+        for t in [0.075, 0.15, 0.225] { try shoot("reduce-motion-\(Int(t * 1000)).png", try leg(nine, fades: true, measured: true), nine, at: t) }
         // A push waits 0.35 s with the birth chart drawn: 0.2 s into it.
-        try shoot("push-200.png", leg(nine), nine, at: 0.2 - ChartTravel.appearDelay)
+        try shoot("push-200.png", travel, nine, at: 0.2 - ChartTravel.appearDelay)
 
         // A step from D7 to D9, at its first frame.
         let set = try fixture()
