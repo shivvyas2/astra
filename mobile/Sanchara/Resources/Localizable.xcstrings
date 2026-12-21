@@ -11431,6 +11431,38 @@
         }
       }
     },
+    "You already have an account with this email. Enter your password, or get a code by email.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ ઈમેલથી તમારું ખાતું પહેલેથી છે. તમારો પાસવર્ડ દાખલ કરો, અથવા ઇમેઇલ પર કોડ મેળવો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस ईमेल से आपका खाता पहले से है। अपना पासवर्ड डालें, या ईमेल पर कोड पाएं।"
+          }
+        }
+      }
+    },
+    "You already have an account, so we signed you in.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારું ખાતું પહેલેથી છે, તેથી અમે તમને સાઇન ઇન કરી દીધા."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका खाता पहले से है, इसलिए हमने आपको साइन इन कर दिया।"
+          }
+        }
+      }
+    },
     "YOUR PERIOD": {
       "localizations": {
         "gu": {
@@ -11555,22 +11587,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "आप और %@"
-          }
-        }
-      }
-    },
-    "You already have an account with this email. Sign in instead.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "આ ઈમેલથી તમારું ખાતું પહેલેથી છે. સાઇન ઇન કરો."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इस ईमेल से आपका खाता पहले से है। साइन इन करें।"
           }
         }
       }

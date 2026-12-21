@@ -47,11 +47,14 @@ struct RootView: View {
                     // to the form even if this device has never signed in.
                     .onAppear { introSeen = true }
             case .signedIn:
-                if auth.mustChooseNewPassword {
-                    NewPasswordView(canSkip: true)
-                } else {
-                    SignedInView()
+                Group {
+                    if auth.mustChooseNewPassword {
+                        NewPasswordView(canSkip: true)
+                    } else {
+                        SignedInView()
+                    }
                 }
+                .overlay(alignment: .top) { WelcomeBackBanner() }
             }
         }
         // Every `Text("…")` below looks its words up in this locale, so the
@@ -166,6 +169,42 @@ struct SignedInView: View {
         .task { await ConsentStore.shared.check() }
         // StoreKit: listen for transactions and sync the entitlement (Features/Billing).
         .task { if PlusStore.isEnabled { PlusStore.shared.start() } }
+    }
+}
+
+/// "You already have an account, so we signed you in.": said once, at the
+/// top of the first signed-in screen, for about four seconds, and read out
+/// by VoiceOver. Never an alert.
+private struct WelcomeBackBanner: View {
+    @Environment(AuthStore.self) private var auth
+    @State private var shown: String?
+
+    var body: some View {
+        ZStack {
+            if let shown {
+                BrutNotice(text: shown, tone: .info)
+                    .background(Theme.bg, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .frame(maxWidth: 460)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(Theme.ease ?? .easeInOut(duration: 0.3), value: shown)
+        .onAppear(perform: take)
+        .onChange(of: auth.welcomeBack) { _, _ in take() }
+    }
+
+    /// Taken from the store so it is said only once.
+    private func take() {
+        guard let message = auth.welcomeBack else { return }
+        auth.welcomeBack = nil
+        shown = message
+        AccessibilityNotification.Announcement(message).post()
+        Task {
+            try? await Task.sleep(for: .seconds(4))
+            if shown == message { shown = nil }
+        }
     }
 }
 

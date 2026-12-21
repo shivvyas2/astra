@@ -10,11 +10,16 @@ struct AuthView: View {
     /// Arriving from the introduction: the content rises in behind the logo
     /// as it travels into place.
     var entrance = false
-    enum Mode: String, CaseIterable {
+
+    init(identity: Namespace.ID, entrance: Bool = false, startingMode: Mode? = nil) {
+        self.identity = identity
+        self.entrance = entrance
+        _mode = State(initialValue: startingMode ?? (AuthStore.hasSignedInBefore ? .signIn : .signUp))
+    }
+    enum Mode: String {
         case signUp
         case signIn
 
-        var label: String { self == .signUp ? L10n.string("Create account") : L10n.string("Sign in") }
         var title: String { self == .signUp ? L10n.string("Create your account") : L10n.string("Welcome back") }
         var cta: String { self == .signUp ? L10n.string("Create account") : L10n.string("Sign in") }
     }
@@ -26,7 +31,9 @@ struct AuthView: View {
     }
 
     @Environment(AuthStore.self) private var auth
-    @State private var mode: Mode = AuthStore.hasSignedInBefore ? .signIn : .signUp
+    /// A device that has signed in before opens on Sign in, any other on
+    /// Create account.
+    @State private var mode: Mode
     @State private var email = ""
     @State private var password = ""
     /// Remembered, so someone who signs in by phone finds the phone field again.
@@ -52,114 +59,21 @@ struct AuthView: View {
         ZStack {
             Theme.bg.ignoresSafeArea()
 
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    modePicker
-                        .padding(.top, 12)
-                        .rising(1, risen, reduceMotion)
-
-                    ZStack {
-                        OrbitDecoration(color: Theme.fg.opacity(0.19))
-                            .frame(width: 204, height: 112)
-                            .rising(0, risen, reduceMotion)
-                        if replaying {
-                            // Held in place while the film has the logo.
-                            Image("Logo").resizable().scaledToFit().frame(width: 80).hidden()
-                        } else {
-                            Image("Logo").resizable().scaledToFit()
-                                .matchedGeometryEffect(id: "astrya", in: identity)
-                                .frame(width: 80)
-                                .foregroundStyle(Theme.accent)
-                                .accessibilityLabel("Astrya")
-                        }
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 10)
-
-                    Group {
-                    Text(mode.title)
-                        .font(.system(.largeTitle, design: .serif))
-                        .foregroundStyle(Theme.fg)
-                        .multilineTextAlignment(.center)
+            // One screen: the layout tightens to the height there is. The
+            // scroll view is only the safety net for the keyboard and the
+            // accessibility text sizes; when everything fits it stays still.
+            GeometryReader { space in
+                let fit = AuthLayout(height: space.size.height)
+                ScrollView {
+                    form(fit)
+                        .frame(maxWidth: 420)
                         .frame(maxWidth: .infinity)
-                        .padding(.top, 4)
-                    Button(action: replay) {
-                        Label("How Astrya works", systemImage: "play.circle")
-                            .font(.brutBody(14)).foregroundStyle(Theme.accent)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(auth.isWorking)
-                    }
-                    .rising(0, risen, reduceMotion)
-
-                    if let error = auth.errorMessage {
-                        BrutNotice(text: error)
-                            .padding(.top, 16)
-                    }
-                    if let notice = auth.notice {
-                        BrutNotice(text: notice, tone: .info)
-                            .padding(.top, 16)
-                    }
-
-                    VStack(alignment: .leading, spacing: 20) {
-                        AppleSignInButton()
-
-                        // "or", as a choice: the rest of the form follows it.
-                        HStack(spacing: 10) {
-                            BrutDivider(color: Theme.rule, thickness: 1)
-                            MethodToggle(selection: $method)
-                            BrutDivider(color: Theme.rule, thickness: 1)
-                        }
-
-                        if method == .phone {
-                            phoneField
-                        } else {
-                            emailFields
-                        }
-                    }
-                    .padding(.top, 12)
-                    .rising(2, risen, reduceMotion)
-
-                    Group {
-                    SancharaPrimaryButton(
-                        title: method == .phone ? L10n.string("Text me a code") : mode.cta,
-                        isLoading: auth.isWorking, kind: .accent, action: submit
-                    )
-                    .padding(.top, 24)
-
-                    Button(action: switchMode) {
-                        HStack(spacing: 5) {
-                            Text(mode == .signUp ? L10n.string("Already have an account?") : L10n.string("New to Astrya?"))
-                                .foregroundStyle(Theme.muted)
-                            Text(mode == .signUp ? L10n.string("Sign in") : L10n.string("Create one"))
-                                .foregroundStyle(Theme.fg).underline()
-                        }
-                        .font(.brutBody(15)).frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .buttonStyle(.plain).disabled(auth.isWorking)
-                    if method == .email {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 16) { quietLinks }
-                            VStack(alignment: .leading, spacing: 0) { quietLinks }
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-
-                    }
-                    .rising(3, risen, reduceMotion)
-
-                    legalNote
-                        .padding(.top, 20)
-                        .rising(4, risen, reduceMotion)
-
-                    Spacer(minLength: 40)
+                        .padding(.horizontal, 24)
+                        .frame(minHeight: space.size.height)
                 }
-                .frame(maxWidth: 420)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24)
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollDismissesKeyboard(.interactively)
             }
-            .scrollDismissesKeyboard(.interactively)
             .legalSheet($legalPage)
             .opacity(replaying ? 0 : 1)
             .allowsHitTesting(!replaying)
@@ -181,12 +95,15 @@ struct AuthView: View {
             }
         }
         .onChange(of: auth.shouldSwitchToSignIn) { _, shouldSwitch in
-            // Sign-up found an existing account: move them to the right form
-            // with the email they already typed still in place, and keep the
-            // message that explains why.
+            // Sign-up found an existing account and the password did not
+            // match it: the sign-in form, with the email they typed, an empty
+            // password field ready for the right one, and the message that
+            // explains why.
             guard shouldSwitch, mode != .signIn else { return }
             keepMessagesOnNextModeChange = true
             mode = .signIn
+            password = ""
+            focus = .password
         }
         .onChange(of: method) { _, _ in
             auth.clearMessages()
@@ -201,8 +118,113 @@ struct AuthView: View {
         }
     }
 
-    private var emailFields: some View {
-        VStack(alignment: .leading, spacing: 20) {
+    /// Everything on the screen, top to bottom. Spare height goes above the
+    /// logo and between the groups, never into one gap at the bottom.
+    private func form(_ fit: AuthLayout) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Spacer(minLength: fit.top)
+
+            ZStack {
+                OrbitDecoration(color: Theme.fg.opacity(0.19))
+                    .frame(width: fit.orbit.width, height: fit.orbit.height)
+                    .rising(0, risen, reduceMotion)
+                if replaying {
+                    // Held in place while the film has the logo.
+                    Image("Logo").resizable().scaledToFit().frame(width: fit.logo).hidden()
+                } else {
+                    Image("Logo").resizable().scaledToFit()
+                        .matchedGeometryEffect(id: "astrya", in: identity)
+                        .frame(width: fit.logo)
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityLabel("Astrya")
+                }
+            }
+            .frame(maxWidth: .infinity)
+
+            VStack(spacing: 0) {
+                Text(mode.title)
+                    .font(.system(fit.compact ? .title2 : .largeTitle, design: .serif))
+                    .foregroundStyle(Theme.fg)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, fit.compact ? 0 : 4)
+                Button(action: replay) {
+                    Label("How Astrya works", systemImage: "play.circle")
+                        .font(.brutBody(14)).foregroundStyle(Theme.accent)
+                        .frame(maxWidth: .infinity, minHeight: fit.compact ? 32 : 44)
+                }
+                .buttonStyle(.plain)
+                .disabled(auth.isWorking)
+            }
+            .rising(0, risen, reduceMotion)
+
+            if let error = auth.errorMessage {
+                BrutNotice(text: error)
+                    .padding(.top, fit.compact ? 4 : 10)
+            }
+            if let notice = auth.notice {
+                BrutNotice(text: notice, tone: .info)
+                    .padding(.top, fit.compact ? 4 : 10)
+            }
+
+            Spacer(minLength: fit.gap)
+
+            VStack(alignment: .leading, spacing: fit.fields) {
+                AppleSignInButton()
+
+                // "or", as a choice: the rest of the form follows it.
+                HStack(spacing: 10) {
+                    BrutDivider(color: Theme.rule, thickness: 1)
+                    MethodToggle(selection: $method)
+                    BrutDivider(color: Theme.rule, thickness: 1)
+                }
+
+                if method == .phone {
+                    phoneField
+                } else {
+                    emailFields(fit)
+                }
+            }
+            .rising(1, risen, reduceMotion)
+
+            Spacer(minLength: fit.gap)
+
+            VStack(spacing: 0) {
+                SancharaPrimaryButton(
+                    title: method == .phone ? L10n.string("Text me a code") : mode.cta,
+                    isLoading: auth.isWorking, kind: .accent, action: submit
+                )
+
+                // The only way between the two forms.
+                Button(action: switchMode) {
+                    HStack(spacing: 5) {
+                        Text(mode == .signUp ? L10n.string("Already have an account?") : L10n.string("New to Astrya?"))
+                            .foregroundStyle(Theme.muted)
+                        Text(mode == .signUp ? L10n.string("Sign in") : L10n.string("Create one"))
+                            .foregroundStyle(Theme.fg).underline()
+                    }
+                    .font(.brutBody(15)).frame(maxWidth: .infinity, minHeight: fit.row)
+                }
+                .buttonStyle(.plain).disabled(auth.isWorking)
+                if method == .email {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 16) { quietLinks(fit) }
+                        VStack(alignment: .leading, spacing: 0) { quietLinks(fit) }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .rising(2, risen, reduceMotion)
+
+            Spacer(minLength: fit.compact ? 2 : 8)
+
+            legalNote
+                .rising(3, risen, reduceMotion)
+        }
+    }
+
+    private func emailFields(_ fit: AuthLayout) -> some View {
+        VStack(alignment: .leading, spacing: fit.fields) {
             SancharaField(
                 placeholder: "you@email.com",
                 text: $email,
@@ -212,7 +234,7 @@ struct AuthView: View {
             )
             .focused($focus, equals: .email)
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: fit.compact ? 4 : 8) {
                 SancharaSecureField(
                     placeholder: L10n.string("password"),
                     text: $password,
@@ -300,12 +322,14 @@ struct AuthView: View {
 
     /// Covers every way in, Sign in with Apple included: continuing means
     /// agreeing, and both documents are one tap away.
+    /// One line in every language; the links keep 44 points of height.
     private var legalNote: some View {
         Text(Self.legalText)
         .font(.brutBody(12))
         .foregroundStyle(Theme.muted)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .frame(maxWidth: .infinity, minHeight: 44)
     }
 
     /// One translatable sentence with the two documents as markdown links,
@@ -326,25 +350,23 @@ struct AuthView: View {
     }
 
     /// Under the form: a reset when signing in, and a code in place of a password.
-    @ViewBuilder private var quietLinks: some View {
+    @ViewBuilder private func quietLinks(_ fit: AuthLayout) -> some View {
         if mode == .signIn {
             Button(L10n.string("Forgot password?")) {
                 focus = nil
                 Task { await auth.sendResetCode(email: email) }
             }
             .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
-            .frame(minHeight: 44)
+            .fixedSize()
+            .frame(minHeight: fit.row)
         }
         Button(codeLabel) {
             focus = nil
             Task { await auth.sendEmailCode(email: email) }
         }
         .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
-        .frame(minHeight: 44)
-    }
-
-    private var modePicker: some View {
-        BrutSegmented(options: Mode.allCases.map { ($0, $0.label) }, selection: $mode)
+        .fixedSize()
+        .frame(minHeight: fit.row)
     }
 
     private func replay() {
@@ -624,6 +646,21 @@ private extension View {
             .animation(reduceMotion ? .easeInOut(duration: 0.4)
                        : .spring(duration: 0.55, bounce: 0.1).delay(0.2 + 0.08 * Double(step)), value: risen)
     }
+}
+
+/// The form's spacing for the height the screen has. Short phones (an
+/// iPhone SE has about 647 points under the status bar) get a smaller logo
+/// and title and tighter gaps, so nothing has to scroll.
+struct AuthLayout {
+    let height: CGFloat
+    var compact: Bool { height < 720 }
+    var top: CGFloat { compact ? 4 : 16 }
+    var logo: CGFloat { compact ? 48 : 80 }
+    var orbit: CGSize { compact ? CGSize(width: 124, height: 60) : CGSize(width: 204, height: 112) }
+    var gap: CGFloat { compact ? 6 : 20 }
+    var fields: CGFloat { compact ? 8 : 18 }
+    /// Rows of text that are buttons: never under 36 points tall.
+    var row: CGFloat { compact ? 36 : 44 }
 }
 
 /// Email or Phone, sitting in the "or" rule under Sign in with Apple. Small on
