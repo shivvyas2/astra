@@ -33,8 +33,10 @@ enum ChartTravel {
     static let fadeOne = 0.15
     /// A pushed screen waits for the push before its planets set off.
     static let appearDelay = 0.35
+    #if DEBUG
     /// Frames worked out and orders scored so far: a test hook.
     static var tally = (frames: 0, candidates: 0)
+    #endif
 
     /// Every planet both charts hold, in `ChartPlanet.order`, then any other
     /// in the order the chart being opened lists it.
@@ -266,7 +268,9 @@ enum ChartTravel {
             guard score.time > 0 else { break }
             var found: ([Int], [CGFloat], (time: Int, who: Set<Int>))?
             func consider(_ next: [Int], _ curve: [CGFloat]) {
+                #if DEBUG
                 tally.candidates += 1
+                #endif
                 let s = touching(next, curve, bound: found?.2.time ?? score.time)
                 if s.time < (found?.2.time ?? score.time) { found = (next, curve, s) }
             }
@@ -334,7 +338,10 @@ enum ChartTravel {
         var mark: CGPoint?
 
         var isPlanet: Bool { if case .planet = id { true } else { false } }
+        #if DEBUG
+        /// A planet's name: a test hook.
         var name: String { if case .planet(let name) = id { name } else { "" } }
+        #endif
         var house: Int? { if case .numeral(let house) = id { house } else { nil } }
         var rect: CGRect {
             CGRect(x: centre.x - box.width * scale / 2, y: centre.y - box.height * scale / 2,
@@ -352,7 +359,9 @@ enum ChartTravel {
     /// `ducks`: whether sign numbers give way to labels passing over them.
     /// An interrupted leg carries them as they stand, before giving way.
     static func frame(_ scene: ChartScene, at t: Double, ducks: Bool) -> [Item] {
+        #if DEBUG
         tally.frames += 1
+        #endif
         let count = max(scene.count, 1)
         let out = 1 - Ink.easeInOut(Ink.phase(t, 0, fade / 2))
         let into = Ink.easeInOut(Ink.phase(t, fade / 2, fade))
@@ -418,13 +427,21 @@ enum ChartTravel {
                     let a = table[min(low, table.count - 1)], b = table[min(low + 1, table.count - 1)]
                     items[index].centre = items[index].centre + CGPoint(x: a.x + (b.x - a.x) * mix, y: a.y + (b.y - a.y) * mix)
                 }
-                separate(&items, scene)
             }
-            // Every label in flight is drawn inside the chart's square.
-            for i in items.indices where !items[i].atRest {
-                let r = items[i].rect, square = scene.rect
-                items[i].centre.x += max(square.minX - r.minX, 0) + min(square.maxX - r.maxX, 0)
-                items[i].centre.y += max(square.minY - r.minY, 0) + min(square.maxY - r.maxY, 0)
+            // Every label in flight is drawn inside the chart's square: brought
+            // in before any are parted, so two caught past one edge are parted
+            // inside it, and once more after.
+            func clamp() {
+                for i in items.indices where !items[i].atRest {
+                    let r = items[i].rect, square = scene.rect
+                    items[i].centre.x += max(square.minX - r.minX, 0) + min(square.maxX - r.maxX, 0)
+                    items[i].centre.y += max(square.minY - r.minY, 0) + min(square.maxY - r.maxY, 0)
+                }
+            }
+            clamp()
+            if !scene.nudges.isEmpty {
+                separate(&items, scene)
+                clamp()
             }
         }
 
@@ -973,7 +990,9 @@ struct ChartLeg {
 }
 
 /// A leg's scene and resolved text, built on its first frame, before its
-/// clock starts, and kept for the leg: a new size or text size ends the leg.
+/// clock starts, and kept for the leg. Only a new chart size or text size
+/// ends the leg (`fits`); labels settling into other places do not, and the
+/// leg keeps the places it was planned with.
 final class ChartTravelCache: @unchecked Sendable {
     struct Resolved {
         let text: GraphicsContext.ResolvedText
@@ -985,8 +1004,8 @@ final class ChartTravelCache: @unchecked Sendable {
     }
 
     private(set) var scene: ChartScene?
-    /// The chart's own label places the scene was built over.
-    private(set) var over: ChartFrames?
+    /// The chart's size and text sizes the scene was built for.
+    private(set) var builtFor: (size: CGSize, glyphSize: CGFloat, numeralSize: CGFloat)?
     /// How far past its asked start the scene was ready: the leg's clock starts then.
     private(set) var late = 0.0
     private var timed = false
@@ -1007,13 +1026,17 @@ final class ChartTravelCache: @unchecked Sendable {
         if let scene { return scene }
         let scene = build(leg, destination: destination?.size == size ? destination : nil, glyphSize: glyphSize,
                           numeralSize: numeralSize, in: context, size: size)
-        over = destination
+        builtFor = (destination?.size ?? size, glyphSize, numeralSize)
         self.scene = scene
         return scene
     }
 
-    /// Whether the chart's labels still stand where the scene was built over them.
-    func fits(_ frames: ChartFrames) -> Bool { scene == nil || over == frames }
+    /// Whether the chart still has the size and text size the scene was
+    /// built for. Where its labels stand is not asked.
+    func fits(size: CGSize, glyphSize: CGFloat, numeralSize: CGFloat) -> Bool {
+        guard let builtFor else { return true }
+        return builtFor.size == size && builtFor.glyphSize == glyphSize && builtFor.numeralSize == numeralSize
+    }
 
     /// The leg's clock, `t` seconds after it was asked to start, held back by
     /// however much of its build ran past that start, so no frame is drawn at
@@ -1100,8 +1123,10 @@ final class ChartTravelCache: @unchecked Sendable {
             guard let a = leaving[.planet(move.planet)], let b = opening[.planet(move.planet)] else { return 0 }
             return lift(a, b)
         }
-        let (slots, curves) = ChartTravel.wait(ChartTravel.convoy(ChartTravel.slots(leg.moves), leg.moves, starts: starts, ends: finals),
-                                               leg.moves, from: leaving, to: opening, lifts: lifts, within: rect)
+        // A fading leg moves nothing: no order to search for, nothing to part.
+        let (slots, curves) = leg.fades ? (ChartTravel.slots(leg.moves), lifts)
+            : ChartTravel.wait(ChartTravel.convoy(ChartTravel.slots(leg.moves), leg.moves, starts: starts, ends: finals),
+                               leg.moves, from: leaving, to: opening, lifts: lifts, within: rect)
         for (index, move) in leg.moves.enumerated() {
             let a = leaving[.planet(move.planet)], b = opening[.planet(move.planet)]
             planets.append(.init(name: move.planet, slot: slots[index], houses: [move.from, move.to], from: a, to: b,
@@ -1124,8 +1149,10 @@ final class ChartTravelCache: @unchecked Sendable {
         scene.settles = slots.max().map { ChartTravel.lands($0, count: leg.moves.count) } ?? ChartTravel.duration
         scene.length = max(scene.settles, planets.filter(\.pulses).map { ChartTravel.lands($0.slot, count: leg.moves.count) + ChartTravel.pulse }.max() ?? 0,
                            planets.contains { $0.from == nil || $0.to == nil } ? ChartTravel.duration : 0)
-        scene.asides = Self.asides(scene)
-        scene.nudges = ChartTravel.nudges(scene)
+        if !leg.fades {
+            scene.asides = Self.asides(scene)
+            scene.nudges = ChartTravel.nudges(scene)
+        }
         return scene
     }
 
@@ -1359,7 +1386,8 @@ struct ChartTravelHost<Content: View>: View {
                             .onChange(of: KeyedFrames(key: key, frames: frames), initial: true) { _, now in
                                 seen.keep(now.frames, for: now.key)
                                 // A new size or text size in mid-leg: the chart stands at rest.
-                                if let leg, leg.target.key == now.key, !leg.cache.fits(now.frames) { finish() }
+                                if let leg, leg.target.key == now.key,
+                                   !leg.cache.fits(size: now.frames.size, glyphSize: glyphSize, numeralSize: numeralSize) { finish() }
                             }
                         if let leg, let start {
                             let glyphSize = glyphSize, numeralSize = numeralSize

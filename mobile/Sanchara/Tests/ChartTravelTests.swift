@@ -260,6 +260,16 @@ final class ChartTravelTests: XCTestCase {
                                   planet("Mercury", house: 7), planet("Saturn", house: 7)]))
     }
 
+    /// Planets along the chart's top and bottom edges, arcing out toward
+    /// them, with others in the order that keep the house they are in.
+    private var edging: Pair {
+        let staying = [planet("Mercury", house: 1), planet("Jupiter", house: 4), planet("Rahu", house: 10)]
+        return Pair(from: chart("Aries", [planet("Sun", house: 2), planet("Moon", house: 2), planet("Mars", house: 2),
+                                          planet("Venus", house: 8), planet("Saturn", house: 8)] + staying),
+                    to: chart("Aries", [planet("Sun", house: 12), planet("Moon", house: 12), planet("Mars", house: 12),
+                                        planet("Venus", house: 6), planet("Saturn", house: 6)] + staying))
+    }
+
     /// Every planet keeps its house; only the signs turn.
     private var unmoved: Pair {
         Pair(from: leaving, to: chart("Gemini", leaving.planets))
@@ -361,8 +371,10 @@ final class ChartTravelTests: XCTestCase {
         let d9 = try XCTUnwrap(MainChart.reading(.varga("D9"), chart: set.chart, set: set))
         let toSeven = Pair(from: birth.chart, to: d7.chart, fromMarks: birth.marks, toMarks: d7.marks)
         let broken = Pair(from: d7.chart, to: d9.chart, fromMarks: d7.marks, toMarks: d9.marks)
+        // The pairs where a label in flight was held at the chart's edge.
+        var atAnEdge: Set<String> = []
         for (pairName, pair) in [("navamsa", try navamsa()), ("swapping", swapping), ("converging", converging), ("unmoved", unmoved),
-                                 ("D7 interrupted by D9", broken)] {
+                                 ("edging", edging), ("D7 interrupted by D9", broken)] {
             for fades in [false, true] {
                 let leg: ChartLeg
                 if pairName == "D7 interrupted by D9" {
@@ -377,6 +389,12 @@ final class ChartTravelTests: XCTestCase {
                 while t <= leg.length + 0.02 {
                     let items = ChartTravel.frame(scene, at: t).filter { $0.opacity > 0.05 }
                     let planets = items.filter(\.isPlanet), numerals = items.filter { !$0.isPlanet }
+                    for item in planets where !item.atRest {
+                        let r = item.rect, square = scene.rect
+                        if min(r.minX - square.minX, square.maxX - r.maxX, r.minY - square.minY, square.maxY - r.maxY) < 0.01 {
+                            atAnEdge.insert(pairName)
+                        }
+                    }
                     for (i, a) in planets.enumerated() {
                         for b in planets[(i + 1)...] where a.rect.insetBy(dx: 0.5, dy: 0.5).intersects(b.rect.insetBy(dx: 0.5, dy: 0.5)) {
                             XCTFail("\(pairName): \(a.name) over \(b.name) at \(String(format: "%.3f", t)) s\(fades ? ", fading" : "")")
@@ -392,6 +410,7 @@ final class ChartTravelTests: XCTestCase {
                 }
             }
         }
+        XCTAssertTrue(atAnEdge.contains("edging"), "a label is held at the chart's edge")
     }
 
     /// Under Reduce Motion nothing is translated, and the old and the new
@@ -486,6 +505,13 @@ final class ChartTravelTests: XCTestCase {
         _ = try scene(leg, pair)
         XCTAssertLessThanOrEqual(ChartTravel.tally.frames, 236)
         XCTAssertLessThanOrEqual(ChartTravel.tally.candidates, 195)
+        // Under Reduce Motion nothing moves: no order is searched for and no
+        // nudge worked out. The one frame is the picture's own.
+        let fading = try self.leg(pair, fades: true)
+        ChartTravel.tally = (0, 0)
+        _ = try scene(fading, pair)
+        XCTAssertEqual(ChartTravel.tally.candidates, 0)
+        XCTAssertLessThanOrEqual(ChartTravel.tally.frames, 1)
     }
 
     /// The leg's clock starts once its scene is built: however long that
@@ -507,20 +533,148 @@ final class ChartTravelTests: XCTestCase {
     }
 
     /// A new size or text size in mid-leg ends it: the scene is never built
-    /// again over other places.
+    /// again over other places. Labels settling into other places do not.
     func testANewSizeInMidLegEndsIt() throws {
         let pair = try navamsa()
         let leg = try leg(pair)
         let built = try scene(leg, pair)
-        let over = try XCTUnwrap(leg.cache.over)
-        XCTAssertTrue(leg.cache.fits(over))
-        XCTAssertFalse(leg.cache.fits(ChartFrames(size: CGSize(width: 300, height: 300), rects: over.rects)))
-        var larger = over
-        larger.rects = over.rects.mapValues { $0.insetBy(dx: -1, dy: -1) }
-        XCTAssertFalse(leg.cache.fits(larger))
+        let size = try XCTUnwrap(leg.cache.builtFor).size
+        XCTAssertTrue(leg.cache.fits(size: size, glyphSize: 15, numeralSize: 11))
+        XCTAssertFalse(leg.cache.fits(size: CGSize(width: 300, height: 300), glyphSize: 15, numeralSize: 11))
+        XCTAssertFalse(leg.cache.fits(size: size, glyphSize: 17, numeralSize: 11))
+        XCTAssertFalse(leg.cache.fits(size: size, glyphSize: 15, numeralSize: 12))
         _ = try image(KundliChartView(chart: pair.to, selected: .constant(nil), marks: pair.toMarks)
             .travelFrame(leg, at: 0.1, glyphSize: 15, numeralSize: 11).frame(width: 300, height: 300))
         XCTAssertEqual(leg.cache.scene?.rect, built.rect)
+    }
+
+    // MARK: - The real switch
+
+    /// A view in a window of the app's scene.
+    private final class Mounted {
+        let window: UIWindow
+        init<V: View>(_ view: V, width: CGFloat = 390) {
+            if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {
+                window = UIWindow(windowScene: scene)
+            } else {
+                window = UIWindow()
+            }
+            window.frame = CGRect(x: 0, y: 0, width: width, height: 844)
+            window.rootViewController = UIHostingController(rootView: view)
+            window.makeKeyAndVisible()
+        }
+
+        var picture: CGImage? {
+            UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }.cgImage
+        }
+
+        deinit { window.isHidden = true }
+    }
+
+    @Observable fileprivate final class Switch {
+        var selection: ChartID
+        var switches = 0
+        init(_ selection: ChartID) { self.selection = selection }
+
+        /// What the switch's button does: its own animation around the
+        /// section's binding, which counts the move and sets the chart.
+        func choose(_ id: ChartID) {
+            withAnimation(Theme.snap) {
+                switches += 1
+                selection = id
+            }
+        }
+    }
+
+    /// The Charts tab's chart section as `MainChartSection` lays it out: the
+    /// switch, and under it the chart panel with its travel host. The section
+    /// keeps its count of moves to itself, and a hosted view has no
+    /// accessibility tree to tap its buttons through, so the count is here.
+    fileprivate struct Section: View {
+        let set: ChartSet
+        let store: ChartSetStore
+        let model: Switch
+        var body: some View {
+            let options = MainChart.options(chart: set.chart, set: store.set(for: set.chart))
+            let current = MainChart.current(model.selection, options: options)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    BrutSegmented(options: options.map { ($0, ChartCatalogue.entry($0).title) },
+                                  selection: Binding(get: { current }, set: { id in
+                                      model.switches += 1
+                                      model.selection = id
+                                  }))
+                    ChartPanel(id: current, reading: MainChart.shown(current, chart: set.chart, set: store.set(for: set.chart)),
+                               state: store.state(for: set.chart), timeKnown: options.count > 1, script: .english,
+                               selectedHouse: .constant(nil), drawsItself: current == .birth, switches: model.switches)
+                }
+                .padding(16)
+            }
+            .background(Theme.bg)
+        }
+    }
+
+    /// The section on `selection`, after the birth chart has drawn itself
+    /// once, so the switch travels from it.
+    private func section(_ selection: ChartID) async throws -> (ChartSet, Section) {
+        let set = try fixture()
+        let played = MotionGate.storageKey(KundliReveal.key(for: set.chart))
+        let before = UserDefaults.standard.object(forKey: played)
+        MotionGate.recordPlayed(KundliReveal.key(for: set.chart), .onceEver)
+        addTeardownBlock { UserDefaults.standard.set(before, forKey: played) }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("travel-\(UUID().uuidString)")
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { set })
+        await store.load(for: set.chart)
+        return (set, Section(set: set, store: store, model: Switch(selection)))
+    }
+
+    private func pause(_ seconds: Double) async throws { try await Task.sleep(for: .seconds(seconds)) }
+
+    /// The travel the switch starts is still playing 0.3 s later, and ends on
+    /// its own with the Navamsa's own labels showing. The switch's own
+    /// animation (its underline, the label rows' removals and insertions)
+    /// never ends it.
+    func testTheRealSwitchPlaysItsTravelToTheEnd() async throws {
+        let (set, shown) = try await section(.birth)
+        let birth = try XCTUnwrap(MainChart.reading(.birth, chart: set.chart, set: set))
+        let nine = try XCTUnwrap(MainChart.reading(.varga("D9"), chart: set.chart, set: set))
+        let length = ChartLeg(from: ChartStop(reading: birth, drawsItself: true), to: ChartStop(reading: nine),
+                              script: .english, fades: false).length
+        let still = Mounted(try await section(.varga("D9")).1)
+        try await pause(1.5)
+        let rest = try pixels(XCTUnwrap(still.picture))
+        still.window.isHidden = true
+
+        let mounted = Mounted(shown)
+        try await pause(1.5)
+        shown.model.choose(.varga("D9"))
+        try await pause(0.3)
+        let playing = try pixels(XCTUnwrap(mounted.picture))
+        XCTAssertGreaterThan(differing(playing, rest), 200, "the travel is still playing 0.3 s after the switch")
+        try await pause(length)
+        let ended = try pixels(XCTUnwrap(mounted.picture))
+        XCTAssertEqual(differing(ended, rest), 0, "by its length + 0.3 s the travel is over and the Navamsa's labels show")
+    }
+
+    /// A new size in mid-leg ends the leg at once: the chart stands at rest.
+    func testTheRealSwitchStopsAtANewSize() async throws {
+        let (_, shown) = try await section(.birth)
+        let still = Mounted(try await section(.varga("D9")).1, width: 360)
+        try await pause(1.5)
+        let rest = try pixels(XCTUnwrap(still.picture))
+        still.window.isHidden = true
+
+        let mounted = Mounted(shown)
+        try await pause(1.5)
+        shown.model.choose(.varga("D9"))
+        try await pause(0.1)
+        mounted.window.frame.size.width = 360
+        // Past the switch's own fades, well short of the leg's end.
+        try await pause(0.25)
+        let stopped = try pixels(XCTUnwrap(mounted.picture))
+        XCTAssertEqual(differing(stopped, rest), 0, "the leg ended at the new size")
     }
 
     // MARK: - The start, and the ring of sign numbers
