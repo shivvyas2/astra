@@ -127,13 +127,18 @@ final class TransitQuestionTests: XCTestCase {
     }
 
     func testYesterdayStarterIsTranslated() {
-        for code in ["hi", "gu"] {
+        let expected = [
+            "hi": "कल का दिन मेरे लिए कैसा रहा?",
+            "gu": "ગઈકાલે મારા માટે શું રહ્યું?",
+        ]
+        for (code, text) in expected {
             let saved = AppLanguage.shared.code
             defer { AppLanguage.shared.apply(code: saved) }
             AppLanguage.shared.apply(code: code)
             let starters = SuggestionEngine.starters(for: .vedic)
             XCTAssertEqual(starters.count, 3)
             XCTAssertFalse(starters.contains("What did yesterday hold for me?"), "\(code) starter not translated")
+            XCTAssertTrue(starters.contains(text), "\(code) starter should read \(text), got \(starters)")
         }
     }
 }
