@@ -54,6 +54,7 @@ vi.mock("@/lib/memory/extract", () => ({ rememberTurn: async () => {} }));
 vi.mock("@/lib/timeline/load", () => ({ loadTimeline: async () => null }));
 vi.mock("@/lib/geo", async (orig) => ({ ...(await orig<object>()), geocodePlace: h.geocode }));
 vi.mock("@/lib/data/chat", () => ({
+  pinMemory: async (_id: string, fresh: string) => fresh,
   getOrCreateConversation: async () => "conv-1",
   getConversationPerson: async () => h.convPerson,
   setConversationPerson: async (a: { personId: string }) => void h.attached.push(a.personId),

@@ -12,6 +12,7 @@ import { houseFrom } from "@/lib/astrology/constants";
 import { detectConditions, type Condition } from "@/lib/astrology/doshas";
 import type { Chart } from "@/lib/astrology/types";
 import { isSlotDue, type Slot } from "./slots";
+import { livingAt, loadAllResidences } from "@/lib/profiles/residence";
 import { loadDeviceZones, resolveZone } from "./zones";
 import { languageRule, loadReadingLanguages, type ReadingLanguage } from "@/lib/astrology/language";
 import { ApnsClient } from "@/lib/push/apns";
@@ -21,6 +22,7 @@ import { isListening, loadActivity } from "./audience";
 import { loadPushContext, type PushContext } from "./context";
 import { PUSH_VOICE, TENDER_VOICE } from "./voice";
 import { writeCopy } from "./write";
+import { aheadSlot, batchesAvailable, collectBatches, queueAhead, queuedKeys, takeAhead, type AheadItem, type StoredRequest } from "./dailyBatch";
 import { AiUnavailable, GIVE_UP_AFTER } from "./unavailable";
 import { trackUsage } from "@/lib/usage/record";
 import { consentAllows, loadConsentedUserIds } from "@/lib/billing/consent";
@@ -45,6 +47,9 @@ export type PredictionSummary = {
   aiFailures: number;
   /** Why the last one failed, safe to log. */
   aiReason?: string;
+  /** Batch answers stored this run, and readings queued for the next hours. */
+  collected?: number;
+  queued?: number;
 };
 
 /**
@@ -75,14 +80,20 @@ export async function runDuePredictions(options: { limit?: number } = {}): Promi
     // A week without opening Astrya and it stops, until they come back.
     const activity = await loadActivity(admin);
 
-    for (const profile of (data ?? []) as ProfileRow[]) {
+    // Today is read where they live now (migration 0029), the chart stays at birth.
+    const homes = await loadAllResidences(admin);
+    const profiles = livingAt((data ?? []) as ProfileRow[], homes);
+    // Answers from batches that have ended, ready for the slots due now.
+    const useBatches = await batchesAvailable(admin);
+    if (useBatches) summary.collected = (await collectBatches(admin)).collected;
+    for (const profile of profiles) {
       summary.considered += 1;
       if (!consentAllows(consented, profile.user_id) || !isListening(activity, profile.user_id)) {
         summary.skipped += 1;
         continue;
       }
       try {
-        const result = await writeDueReading(profile, admin, apns, zones, languages);
+        const result = await writeDueReading(profile, admin, apns, zones, languages, useBatches);
         if (result === null) summary.skipped += 1;
         else {
           summary.written += 1;
@@ -100,6 +111,12 @@ export async function runDuePredictions(options: { limit?: number } = {}): Promi
         console.error("predictions: user failed", profile.user_id, err);
       }
     }
+    // The next couple of hours' readings, at the batch price. Skipped while
+    // the AI is failing: those would fail too, and the live path retries.
+    if (useBatches && summary.aiFailures === 0) {
+      const eligible = (userId: string) => consentAllows(consented, userId) && isListening(activity, userId);
+      summary.queued = await queueAhead(admin, await readingsAhead(profiles, admin, zones, languages, eligible));
+    }
   } finally {
     apns.close();
   }
@@ -114,6 +131,7 @@ async function writeDueReading(
   apns: ApnsClient,
   zones: Map<string, string>,
   languages: Map<string, ReadingLanguage> = new Map(),
+  useBatches = false,
 ): Promise<number | null> {
   const chart = profile.chart?.vedic;
   if (!chart) return null;
@@ -132,28 +150,18 @@ async function writeDueReading(
   const slot = isSlotDue(nowLocal.hour, ((existing ?? []) as { slot: Slot }[]).map((row) => row.slot));
   if (!slot) return null;
 
-  const transits = await transitChart({ lat: Number(profile.lat), lng: Number(profile.lng), tradition: "vedic" });
-  // The same afflictions the alert job tracks, so the reading and the alerts
-  // never contradict each other.
-  const conditions = detectConditions(chart, transits);
-
-  const copy = await composePrediction({
-    language: languages.get(profile.user_id),
-    firstName: profile.first_name,
-    chart,
-    numerology: computeNumerology(profile.birth_date),
-    // This job already surfaces detectTransitAfflictions itself, filtered by
-    // severity, in the "Active in their chart right now" block below — asking
-    // for them here too would say the same thing twice in one prompt.
-    transits: describeGochara(chart, transits, { includeAfflictions: false }),
-    today: nowLocal.toFormat("cccc, LLLL d, yyyy"),
-    age: ageOn(profile.birth_date, nowLocal),
-    slot,
-    conditions,
-    area: areaToday(chart, transits),
-    userId: profile.user_id,
-    context: await loadPushContext(admin, { userId: profile.user_id, chart, today: forDate }),
-  });
+  // Written ahead by the batch job when it is back in time; otherwise live.
+  const ahead = useBatches ? await takeAhead(admin, profile.user_id, forDate, slot) : null;
+  let copy: AlertCopy | null = null;
+  if (ahead) {
+    try {
+      copy = await composeStored(ahead.request, profile.user_id, ahead.text);
+    } catch (err) {
+      if (!(err instanceof AiUnavailable)) throw err;
+      copy = null;
+    }
+  }
+  copy ??= await composePrediction(await readingArgs(profile, chart, admin, nowLocal, forDate, slot, languages));
 
   const { data: row, error } = await admin
     .from("daily_readings")
@@ -185,6 +193,92 @@ async function writeDueReading(
   });
 }
 
+/** Everything one person's reading for a slot is written from, at a local time. */
+async function readingArgs(
+  profile: ProfileRow,
+  chart: Chart,
+  admin: SupabaseClient,
+  at: DateTime,
+  forDate: string,
+  slot: Slot,
+  languages: Map<string, ReadingLanguage>,
+): Promise<PredictionArgs> {
+  const transits = await transitChart({ lat: Number(profile.lat), lng: Number(profile.lng), tradition: "vedic" });
+  // The same afflictions the alert job tracks, so the reading and the alerts
+  // never contradict each other.
+  const conditions = detectConditions(chart, transits);
+  return {
+    language: languages.get(profile.user_id),
+    firstName: profile.first_name,
+    chart,
+    numerology: computeNumerology(profile.birth_date),
+    // This job already surfaces detectTransitAfflictions itself, filtered by
+    // severity, in the "Active in their chart right now" block below — asking
+    // for them here too would say the same thing twice in one prompt.
+    transits: describeGochara(chart, transits, { includeAfflictions: false }),
+    today: at.toFormat("cccc, LLLL d, yyyy"),
+    age: ageOn(profile.birth_date, at),
+    slot,
+    conditions,
+    area: areaToday(chart, transits),
+    userId: profile.user_id,
+    context: await loadPushContext(admin, { userId: profile.user_id, chart, today: forDate }),
+  };
+}
+
+/** A reading from the batch job's answer, checked like a live one; a retry is live. */
+async function composeStored(request: StoredRequest, userId: string, first: string): Promise<AlertCopy> {
+  return writeCopy({
+    label: "prediction",
+    task: request.task,
+    check: request.check,
+    first,
+    call: async (messages) => {
+      const response = await anthropic().messages.create({ ...request.base, messages });
+      trackUsage({ userId, kind: "daily", model: READING_MODEL, usage: response.usage });
+      return replyText(response);
+    },
+  });
+}
+
+/** The readings whose window opens in the next couple of hours, ready to batch. */
+async function readingsAhead(
+  profiles: ProfileRow[],
+  admin: SupabaseClient,
+  zones: Map<string, string>,
+  languages: Map<string, ReadingLanguage>,
+  eligible: (userId: string) => boolean,
+): Promise<AheadItem[]> {
+  const queued = await queuedKeys(admin);
+  const items: AheadItem[] = [];
+  for (const profile of profiles) {
+    const chart = profile.chart?.vedic;
+    if (!chart || !eligible(profile.user_id)) continue;
+    try {
+      const nowLocal = DateTime.now().setZone(resolveZone(zones.get(profile.user_id), profile.timezone));
+      const ahead = aheadSlot(nowLocal);
+      if (!ahead) continue;
+      const forDate = ahead.opens.toFormat("yyyy-LL-dd");
+      if (queued.has(`${profile.user_id}|${forDate}|${ahead.slot}`)) continue;
+      const { data: written } = await admin
+        .from("daily_readings")
+        .select("slot")
+        .eq("user_id", profile.user_id)
+        .eq("for_date", forDate)
+        .eq("slot", ahead.slot)
+        .limit(1);
+      if (written?.length) continue;
+      const request = predictionRequest(await readingArgs(profile, chart, admin, ahead.opens, forDate, ahead.slot, languages));
+      const { messages: _, ...base } = request.params([]);
+      items.push({ userId: profile.user_id, forDate, slot: ahead.slot, request: { task: request.task, check: request.check, base } });
+    } catch (err) {
+      // Not queued is not lost: the live path writes it when it is due.
+      console.error("predictions: queue ahead skipped", profile.user_id, err);
+    }
+  }
+  return items;
+}
+
 const SLOT_BRIEF: Record<Slot, string> = {
   morning:
     "It is morning where they are. Find the one moment, choice or person today turns on. Say what to do about it, and what they will be tempted to do instead. Look forward, not back.",
@@ -209,7 +303,7 @@ export function areaToday(chart: Chart, sky: Chart): string | null {
   return `TODAY'S OWN AREA: ${AREA[house]}. (The Moon is in ${moon!.sign}, house ${house}${chart.timeKnown === false ? " from their Moon" : ""}.) Lead from here unless their history below has more pull. The slow planets sit where they sat last week: use them as the reason, not as the subject again.`;
 }
 
-export async function composePrediction(args: {
+export type PredictionArgs = {
   firstName: string;
   chart: Chart;
   numerology: { mulank: number; bhagyank: number };
@@ -226,7 +320,22 @@ export async function composePrediction(args: {
   area?: string | null;
   /** Their history and what they were last told (lib/alerts/context.ts). */
   context?: PushContext;
-}): Promise<AlertCopy> {
+};
+
+/**
+ * Everything a daily reading sends to the model, built once so the live call
+ * and the batch job (dailyBatch.ts) send exactly the same request.
+ *
+ * No prompt cache: the morning and night readings are twelve hours apart, so
+ * a cached chart was written (at twice the input price, for the hour) and
+ * almost never read. Measured over a month, the writes cost more than the
+ * whole input they were meant to save.
+ */
+export function predictionRequest(args: PredictionArgs): {
+  task: string;
+  check: { recent?: string[]; tender?: boolean; secret?: string[] };
+  params: (messages: Anthropic.MessageParam[]) => Anthropic.MessageCreateParamsNonStreaming;
+} {
   const flagged = args.conditions
     .filter((c) => c.severity !== "info" && c.scope !== "natal")
     .slice(0, 4)
@@ -254,12 +363,10 @@ BODY: under 110 characters, for a lock screen
 DETAIL:
 the reading itself in markdown, following the format rules above, its first lines answering the hook with the placement behind it, ending with **In simple words**${languageRule(args.language ?? "english", { structured: true })}`;
 
-  return writeCopy({
-    label: "prediction",
+  return {
     task,
     check: { recent: args.context?.recent, tender: args.context?.tender, secret: args.context?.secret },
-    call: async (messages) => {
-    const response = await anthropic().messages.create({
+    params: (messages) => ({
       model: READING_MODEL,
       max_tokens: 1600,
       ...(supportsAdaptiveThinking(READING_MODEL)
@@ -267,19 +374,37 @@ the reading itself in markdown, following the format rules above, its first line
         : {}),
       ...LOW_EFFORT,
       system: [
-        // Identical for this user on every run, so it is a cache read whenever
-        // two of their readings land within the hour.
-        { type: "text", text: stable, cache_control: { type: "ephemeral", ttl: "1h" } },
+        { type: "text", text: stable },
         { type: "text", text: todayBlock },
       ],
       messages,
-    });
-    trackUsage({ userId: args.userId, kind: "daily", model: READING_MODEL, usage: response.usage });
+    }),
+  };
+}
 
-    return response.content
-      .filter((block): block is Anthropic.TextBlock => block.type === "text")
-      .map((block) => block.text)
-      .join("");
+/** The text of a model reply. */
+export function replyText(message: Anthropic.Message): string {
+  return message.content
+    .filter((block): block is Anthropic.TextBlock => block.type === "text")
+    .map((block) => block.text)
+    .join("");
+}
+
+/**
+ * Writes a daily reading. With `first` (the batch job's answer) the model is
+ * only called again if that answer fails the checks.
+ */
+export async function composePrediction(args: PredictionArgs, first?: string): Promise<AlertCopy> {
+  const request = predictionRequest(args);
+  return writeCopy({
+    label: "prediction",
+    task: request.task,
+    check: request.check,
+    first,
+    call: async (messages) => {
+      const response = await anthropic().messages.create(request.params(messages));
+      trackUsage({ userId: args.userId, kind: "daily", model: READING_MODEL, usage: response.usage });
+      return replyText(response);
     },
   });
 }

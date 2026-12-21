@@ -128,6 +128,20 @@ erring high), guidance included:
   costs the cache. At full Sonnet input price it is at most ~$0.0003 a turn,
   and it is empty for a question that names no topic.
 
+### One memory block per conversation
+
+The standing notes are kept on the conversation (`conversations.memory_snapshot`,
+migration 0030) the first time it is answered, and every later turn reads that
+copy (`pinMemory` in `lib/data/chat.ts`). Rebuilt each turn, the block changed
+whenever the memory pass after a reply saved a fact or a prediction, and since
+it sits ahead of the history, the whole history was written to the cache again
+(measured: ~3,000 cache-write tokens on turns under five minutes apart, when
+nothing else had changed). What the conversation learned is already in its own
+history, so the reading loses nothing; a new conversation starts from the
+latest notes. Each turn logs `prompt-shape` with short hashes of the three
+system blocks, never their text, to show which block moved when a turn writes
+the cache.
+
 ## Per turn, before and after
 
 Sonnet 5.5 reading, mid-conversation. The reading itself (~$0.008) is
@@ -191,6 +205,23 @@ rather than trusting an estimate here.
 This needs iOS 26 and Apple Intelligence. Everywhere else, every turn is a paid
 turn, exactly as documented above. See `docs/SIRI_AND_WIDGETS.md`, in particular
 the note on why nothing shown to the on-device model may name astrology.
+
+## Daily readings
+
+Two readings a day, twelve hours apart, so a prompt cache on them was written
+(1-hour cache, 2x input) and almost never read: over 30 days 2,040 tokens were
+written per reading for 466 read. The cache is gone from `predictionRequest`
+(`lib/alerts/predictions.ts`); the request is otherwise unchanged.
+
+They are also written ahead through the Message Batches API at half price
+(`lib/alerts/dailyBatch.ts`, table `daily_batch_items`, migration 0031). Each
+hourly run collects the batches that have ended, uses a stored answer for any
+slot now due, and queues one batch for the readings whose window opens in the
+next two hours. The same model, effort, prompt and checks are used; an answer
+that fails a check is retried live, and a slot with no answer back yet is
+written live, so no reading waits on a batch. Batch usage is recorded at half
+the listed price (`batch: true` in `trackUsage`). Batches are deleted at
+Anthropic once read.
 
 ## What is never done to save money
 

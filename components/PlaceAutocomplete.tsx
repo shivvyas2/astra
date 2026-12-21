@@ -3,7 +3,16 @@ import { useState } from "react";
 import type { GeoResult } from "@/lib/geo";
 import { useI18n } from "@/lib/i18n/client";
 
-export function PlaceAutocomplete({ onPick }: { onPick: (r: GeoResult) => void }) {
+/** City search. Labelled as the birthplace unless `label` and `placeholder` say otherwise. */
+export function PlaceAutocomplete({
+  onPick,
+  label,
+  placeholder,
+}: {
+  onPick: (r: GeoResult) => void;
+  label?: string;
+  placeholder?: string;
+}) {
   const { t, f } = useI18n();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<GeoResult[]>([]);
@@ -20,11 +29,11 @@ export function PlaceAutocomplete({ onPick }: { onPick: (r: GeoResult) => void }
   return (
     <div className="relative w-full">
       <label className="block">
-        <span className="eyebrow block">{t.intake.birthplace}</span>
+        <span className="eyebrow block">{label ?? t.intake.birthplace}</span>
         <input
           value={q}
           onChange={(e) => search(e.target.value)}
-          placeholder={t.intake.birthplacePlaceholder}
+          placeholder={placeholder ?? t.intake.birthplacePlaceholder}
           className="brut-field"
         />
       </label>

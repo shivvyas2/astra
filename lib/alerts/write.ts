@@ -15,11 +15,16 @@ export async function writeCopy(args: {
   task: string;
   call: (messages: Anthropic.MessageParam[]) => Promise<string>;
   check?: { recent?: string[]; tender?: boolean; sky?: boolean; secret?: string[] };
+  /**
+   * The first answer, already written (a daily reading from the batch job).
+   * It is checked exactly like a live one, and a retry is still a live call.
+   */
+  first?: string;
 }): Promise<AlertCopy> {
   let first: string;
   let copy: AlertCopy | null;
   try {
-    first = await args.call([{ role: "user", content: args.task }]);
+    first = args.first ?? (await args.call([{ role: "user", content: args.task }]));
     copy = parseAlertCopy(first);
   } catch (err) {
     console.error(`${args.label} compose error`, err);

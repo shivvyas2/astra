@@ -30,7 +30,7 @@ import {
 } from "@/lib/astrology/transits";
 import { factsFor } from "@/lib/astrology/derived";
 import type { Chart, Tradition, ChatMode } from "@/lib/astrology/types";
-import { getOrCreateConversation, getConversationPerson, setConversationPerson, appendMessage, getMessages } from "@/lib/data/chat";
+import { getOrCreateConversation, getConversationPerson, setConversationPerson, appendMessage, getMessages, pinMemory } from "@/lib/data/chat";
 import { createPerson, getPerson, listPeople, parsePersonInput } from "@/lib/profiles/store";
 import type { PersonRow } from "@/lib/profiles/types";
 import { FAILED_MARK } from "@/lib/compat/matchCard";
@@ -50,6 +50,8 @@ import { localeForLanguage } from "@/lib/i18n/config";
 import { dateOrder as dateOrderFor, regionFromHeaders } from "@/lib/i18n/region";
 import { messagesFor } from "@/lib/i18n/dictionaries";
 import { selectHistory, HISTORY_BUDGET_CHARS } from "@/lib/data/history";
+import { describeHome, loadResidences, placeForToday } from "@/lib/profiles/residence";
+import { createHash } from "node:crypto";
 import { loadTimeline } from "@/lib/timeline/load";
 import type { Timeline } from "@/lib/timeline/build";
 import { describeTimelineForPrompt, describeUpcomingPeriods } from "@/lib/timeline/describe";
@@ -211,11 +213,15 @@ export async function POST(request: Request) {
     const profile = await ensureCurrentChart(loaded as unknown as BirthProfileRow, supabase);
     // Started now, awaited once the chart work is done. None of them reject.
     const memoryLoad = Promise.all([loadFacts(supabase), loadMemories(supabase), loadPredictions(supabase)]);
+    // Where they live now: "today" is read there, the chart stays at birth.
+    const residences = await loadResidences(supabase);
+    const home = placeForToday(profile, residences);
+    const homeLine = describeHome(String(profile.place_name ?? ""), residences);
 
     // "Today"/"now" framed in the USER's timezone (e.g. IST), not the server's,
     // and only to the part of day — a clock time would change the prompt every
     // minute and defeat the cache for no gain in accuracy.
-    const userTz = String(profile.timezone || "UTC");
+    const userTz = home.timezone;
     const nowLocal = DateTime.now().setZone(userTz);
     const today = describeToday({
       weekdayLongDate: longDateFor(nowLocal, dateOrder),
@@ -255,7 +261,9 @@ export async function POST(request: Request) {
       // Western readings get no derived facts (no Vedic lordship, aspect,
       // dignity, or dosha technique). See lib/astrology/derived.ts.
       const derived = factsFor(chart);
-      const place = { lat: Number(profile.lat), lng: Number(profile.lng), tradition };
+      // Today's sky over where they live (houses and rising signs of the day
+      // depend on it); the birth chart is untouched.
+      const place = { lat: home.lat, lng: home.lng, tradition };
 
       // Live transits, computed once per day per neighbourhood and shared.
       let transits: string | undefined;
@@ -323,6 +331,7 @@ export async function POST(request: Request) {
           self: subjectOf({ ...profile, label: profile.first_name }, chart),
           other: null,
           skyPlace: place,
+          home,
           // Their own readings only, through their own client: the table lets
           // nobody else read them. An error is null, not an empty day.
           readings: async (date) => {
@@ -394,6 +403,7 @@ export async function POST(request: Request) {
     // cached chart above it.
     const language = isReadingLanguage(body.language) ? body.language : await loadReadingLanguage(supabase);
     replyLanguage = language;
+    if (homeLine) todaySystem += `\n\n${homeLine}`;
     todaySystem += chatLanguageRule(language);
     streamError = messagesFor(localeForLanguage(language)).chat.streamError;
 
@@ -419,6 +429,10 @@ export async function POST(request: Request) {
       },
       supabase,
     );
+
+    // The memory block this conversation started with, kept turn to turn so
+    // the history cached behind it stays valid (lib/data/chat.ts pinMemory).
+    memorySystem = await pinMemory(conversationId, memorySystem, supabase);
 
     if (attachPersonId) await setConversationPerson({ userId: user.id, conversationId, personId: attachPersonId }, supabase);
 
@@ -475,6 +489,20 @@ export async function POST(request: Request) {
         : body.message,
     });
     if (!retrying) await appendMessage(conversationId, "user", body.message, supabase);
+    // Which prompt blocks changed since the last turn, as short hashes only
+    // (never the text): a changed block ahead of the history is what makes a
+    // turn rewrite the cache instead of reading it.
+    console.info(
+      JSON.stringify({
+        event: "prompt-shape",
+        conversation: conversationId.slice(0, 8),
+        stable: shortHash(stableSystem),
+        memory: shortHash(memorySystem),
+        today: shortHash(todaySystem),
+        turns: history.length,
+        firstTurn: shortHash(history[0]?.content ?? ""),
+      }),
+    );
   } catch (err) {
     console.error("chat pre-stream error", err);
     claim.settle(null);
@@ -816,4 +844,9 @@ async function runMatchTool(
     console.error("chat match tool failed", call.name, err);
     return fail("That did not work just now. Say so plainly and answer what you can from their own chart.");
   }
+}
+
+/** Eight hex characters of a SHA-256: enough to tell two prompt blocks apart in a log. */
+function shortHash(text: string): string {
+  return createHash("sha256").update(text).digest("hex").slice(0, 8);
 }
