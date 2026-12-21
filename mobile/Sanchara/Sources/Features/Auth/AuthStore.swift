@@ -66,6 +66,9 @@ final class AuthStore {
 
     func start() async {
         state = (try? await Supa.client.auth.session) != nil ? .signedIn : .signedOut
+        // A session restored from the keychain (a reinstall wipes the
+        // defaults but not the keychain) means this person has an account.
+        if case .signedIn = state { Self.rememberSignedInBefore() }
         if case .signedOut = state, let held = PendingCode.restore() {
             pendingCode = held
             state = .awaitingCode(held.destination)
@@ -77,6 +80,7 @@ final class AuthStore {
             case .signedIn, .tokenRefreshed:
                 if change.session != nil {
                     pendingCode = nil
+                    Self.rememberSignedInBefore()
                     state = .signedIn
                 }
             case .signedOut:

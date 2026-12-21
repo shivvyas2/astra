@@ -6403,22 +6403,6 @@
         }
       }
     },
-    "One email, one password, and we'll build your real birth chart next.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "એક ઈમેલ, એક પાસવર્ડ, અને પછી અમે તમારી સાચી કુંડળી બનાવીશું."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "एक ईमेल, एक पासवर्ड, और फिर हम आपकी असली कुंडली बनाएँगे।"
-          }
-        }
-      }
-    },
     "One sky, two charts": {
       "localizations": {
         "gu": {
@@ -10592,22 +10576,6 @@
         }
       }
     },
-    "We'll text you a code. No password needed.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "અમે તમને એક કોડ મોકલીશું. પાસવર્ડની જરૂર નથી."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हम आपको एक कोड भेजेंगे। पासवर्ड की ज़रूरत नहीं।"
-          }
-        }
-      }
-    },
     "We'll use noon and avoid anything that depends on the exact hour: their ascendant, houses and the Moon's exact degree. You can add the time later.": {
       "localizations": {
         "gu": {
@@ -11543,22 +11511,6 @@
         }
       }
     },
-    "Working": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "થઈ રહ્યું છે"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हो रहा है"
-          }
-        }
-      }
-    },
     "Writing what this means for you…": {
       "localizations": {
         "gu": {
@@ -12103,22 +12055,6 @@
         }
       }
     },
-    "Your number, one code, and we'll build your real birth chart next.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "તમારો નંબર, એક કોડ, અને પછી અમે તમારી સાચી જન્મ કુંડળી બનાવીશું."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपका नंबर, एक कोड, और फिर हम आपकी असली जन्म कुंडली बनाएँगे।"
-          }
-        }
-      }
-    },
     "Your numbers, from your name and birth date": {
       "localizations": {
         "gu": {
@@ -12275,22 +12211,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "आपकी रीडिंग और हर स्क्रीन यही आकार इस्तेमाल करती है। अगर iOS में आकार बड़ा है, तो Astrya iOS का पालन करता है।"
-          }
-        }
-      }
-    },
-    "Your real birth chart, read by the stars.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "તમારી સાચી કુંડળી, તારાઓના મુખે."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपकी असली कुंडली, सितारों की ज़ुबानी।"
           }
         }
       }

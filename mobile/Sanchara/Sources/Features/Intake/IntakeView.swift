@@ -72,7 +72,7 @@ struct IntakeView: View {
                         Text("Use your full name for numerology.").font(.brutBody(15)).foregroundStyle(Theme.muted)
                         nameField("First name", text: $form.firstName, type: .givenName)
                         nameField("Last name", text: $form.lastName, type: .familyName)
-                        if !form.namesValid && (!form.firstName.isEmpty && !form.lastName.isEmpty) {
+                        if form.namesNeedAttention {
                             Text("Check both names. Use letters, not numbers, links or placeholders.")
                                 .font(.brutBody(14)).foregroundStyle(Theme.ember)
                         }
@@ -163,9 +163,13 @@ final class IntakeStore {
         [firstName, lastName, String(birthDate.timeIntervalSince1970), String(birthTime.timeIntervalSince1970),
          String(birthTimeKnown), approxTime?.rawValue ?? "", place?.name ?? ""]
     }
-    var namesValid: Bool {
-        (firstName == original?.firstName || Self.validName(firstName, first: true)) &&
-        (lastName == original?.lastName || Self.validName(lastName, first: false))
+    private var firstNameValid: Bool { firstName == original?.firstName || Self.validName(firstName, first: true) }
+    private var lastNameValid: Bool { lastName == original?.lastName || Self.validName(lastName, first: false) }
+    var namesValid: Bool { firstNameValid && lastNameValid }
+    /// A name that has been typed and is not acceptable: the reason to show.
+    /// An empty name is not a problem yet, only an incomplete form.
+    var namesNeedAttention: Bool {
+        (!firstName.isEmpty && !firstNameValid) || (!lastName.isEmpty && !lastNameValid)
     }
     var canSave: Bool { isComplete && namesValid && !isLoadingPhoto && (original != nil || confirmed) }
 
@@ -173,25 +177,56 @@ final class IntakeStore {
         name.precomposedStringWithCanonicalMapping.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 
+    /// The server's rule for a person's own name (`lib/profiles/name.ts`),
+    /// word for word, so the form never refuses a name the server accepts.
+    /// The one part left out is the check that a joiner sits between two
+    /// letters of a script that uses joiners: it needs a script table, so the
+    /// phone is looser there and the server has the last word.
     static func validName(_ raw: String, first: Bool) -> Bool {
-        let name = cleanName(raw).lowercased()
-        guard !name.isEmpty, name.count <= 40, name.utf16.count <= 240,
-              name.range(of: #"^[\p{L}\p{M} '.’\x{200C}\x{200D}-]+$"#, options: .regularExpression) != nil,
-              name.range(of: #"www\.|\p{L}{2}\.(com|net|org|info|biz|xyz|io|co|in|ly|app|dev|me|ru)\b|[\x{3164}\x{115F}\x{1160}\x{FFA0}]|\p{M}{7}"#, options: .regularExpression) == nil
+        let name = cleanName(raw)
+        guard !name.isEmpty, name.count <= 40,
+              matches(allowed, name),
+              !matches(filler, name), !matches(markRun, name)
         else { return false }
-        let letters = name.unicodeScalars.filter { CharacterSet.letters.contains($0) && !CharacterSet.nonBaseCharacters.contains($0) }
+        let letters = name.unicodeScalars.filter { Self.letterCategories.contains($0.properties.generalCategory) }
         guard !letters.isEmpty else { return false }
-        if first && letters.count == 1 && name.range(of: #"\p{Latin}"#, options: .regularExpression) != nil { return false }
-        if ["test", "testing", "asdf", "qwerty", "null", "undefined", "anonymous", "unknown", "firstname", "lastname"].contains(name) { return false }
-        if first && ["tester", "user", "admin", "name"].contains(name) { return false }
+        if first, letters.count < 2, letters.allSatisfy({ matches(latin, String($0)) }) { return false }
+        if repeatsFourTimes(name.lowercased()) { return false }
+        let lowered = name.lowercased()
+        if lowered.split(separator: " ").contains(where: { $0.hasPrefix("www.") || matches(addressEnding, String($0)) }) { return false }
+        if first, placeholders.contains(lowered) { return false }
+        return true
+    }
+
+    private static let allowed = #"^[\p{L}\p{M} '.\x{2019}\x{200C}\x{200D}-]+$"#
+    private static let filler = #"[\x{3164}\x{115F}\x{1160}\x{FFA0}]"#
+    private static let markRun = #"\p{M}{7}"#
+    private static let latin = #"\p{Script=Latin}"#
+    private static let addressEnding = #"\p{L}{2}\.(com|net|org|info|biz|xyz|io|co|in|ly|app|dev|me|ru)$"#
+    private static let placeholders: Set<String> = [
+        "test", "testing", "tester", "asdf", "qwerty", "user", "admin", "null", "undefined", "anonymous", "unknown", "name", "firstname",
+    ]
+    private static let letterCategories: Set<Unicode.GeneralCategory> = [
+        .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+    ]
+
+    /// Matches through `NSString`: `String.range(of:options:.regularExpression)`
+    /// drops some of the `\x{...}` escapes inside a character class (it never
+    /// matched U+2019 or U+115F), and `NSString` reads the same pattern right.
+    private static func matches(_ pattern: String, _ text: String) -> Bool {
+        (text as NSString).range(of: pattern, options: .regularExpression).location != NSNotFound
+    }
+
+    /// One visible character with a letter in it, four or more times in a row.
+    private static func repeatsFourTimes(_ name: String) -> Bool {
         var previous: Character?
         var run = 0
         for character in name {
             run = previous == character ? run + 1 : 1
-            if run >= 4 && character.isLetter { return false }
+            if run >= 4 && matches(#"\p{L}"#, String(character)) { return true }
             previous = character
         }
-        return true
+        return false
     }
 
     func choose(_ choice: SkyAvatar?) {

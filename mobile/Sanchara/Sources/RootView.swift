@@ -8,6 +8,12 @@ struct RootView: View {
     /// Read here so a change of language redraws the whole app at once.
     private let language = AppLanguage.shared
 
+    /// The first-run introduction: only on a new install, and never over an
+    /// error (a failed sign-in link goes straight to the form).
+    static func showsIntro(seen: Bool, signedInBefore: Bool, hasError: Bool) -> Bool {
+        !seen && !signedInBefore && !hasError
+    }
+
     var body: some View {
         Group {
             switch auth.state {
@@ -16,7 +22,7 @@ struct RootView: View {
             case .signedOut:
                 // Let session restoration and any pending sign-in code take
                 // priority. Existing accounts go straight to the form.
-                if !introSeen && !AuthStore.hasSignedInBefore && auth.errorMessage == nil {
+                if Self.showsIntro(seen: introSeen, signedInBefore: AuthStore.hasSignedInBefore, hasError: auth.errorMessage != nil) {
                     AstryaIntroView(identity: identity, autoContinue: true) {
                         withAnimation(Theme.ease) { introSeen = true }
                     }

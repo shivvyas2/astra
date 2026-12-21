@@ -67,6 +67,17 @@ final class SignUpFormTests: XCTestCase {
         XCTAssertEqual(IntakeStore.cleanName("Jose\u{0301}"), "Jos\u{00E9}")
     }
 
+    func testTheNameMessageShowsAsSoonAsAFilledNameIsInvalid() {
+        let form = IntakeStore()
+        XCTAssertFalse(form.namesNeedAttention, "nothing typed yet")
+        form.firstName = "Test"
+        XCTAssertTrue(form.namesNeedAttention, "an invalid first name, last name still empty")
+        form.firstName = "Asha"
+        XCTAssertFalse(form.namesNeedAttention, "a valid first name with the last name still empty is only incomplete")
+        form.lastName = "Rao9"
+        XCTAssertTrue(form.namesNeedAttention)
+    }
+
     func testNamesValidNeedsBothNamesOnANewProfile() {
         XCTAssertTrue(filledForm().namesValid)
         XCTAssertFalse(filledForm(first: "Test").namesValid)
@@ -88,33 +99,109 @@ final class SignUpFormTests: XCTestCase {
         XCTAssertFalse(form.namesValid)
     }
 
-    // MARK: where the phone and the server rule differ (characterisation only)
+    // MARK: the server's rule is the reference
 
-    func testPhoneRefusesLastNamesThatTheServerAccepts() {
-        // The server refuses placeholders as a first name only.
-        for name in ["Null", "Unknown", "Test", "lastname"] {
-            XCTAssertFalse(IntakeStore.validName(name, first: false), name)
+    private enum Part { case first, last }
+
+    /// Each row's answer comes from running the server's `checkName`
+    /// (lib/profiles/name.ts) on the same text. The phone must never refuse
+    /// what the server accepts.
+    private let serverTable: [(String, Part, Bool)] = [
+        ("Asha", .first, true),
+        ("Rao", .last, true),
+        ("Mary-Anne", .first, true),
+        ("O'Brien", .last, true),
+        ("D\u{2019}Souza", .last, true),
+        ("O\u{2019}Neil", .first, true),
+        ("Md. Rahim", .first, true),
+        ("Dr.Asha", .first, true),
+        ("S.P.Balu", .last, true),
+        ("R", .last, true),
+        ("R", .first, false),
+        ("\u{905}", .first, true),
+        ("Li", .first, true),
+        ("\u{906}\u{936}\u{93E}", .first, true),
+        ("\u{936}\u{930}\u{94D}\u{92E}\u{93E}", .last, true),
+        ("\u{930}\u{93E}\u{91C}\u{947}\u{936} \u{915}\u{941}\u{92E}\u{93E}\u{930}", .first, true),
+        ("\u{915}\u{94D}\u{937}\u{93F}\u{924}\u{93F}\u{91C}", .first, true),
+        ("\u{A86}\u{AB6}\u{ABE}", .first, true),
+        ("\u{AAA}\u{A9F}\u{AC7}\u{AB2}", .last, true),
+        ("\u{A9C}\u{AAF}\u{AB6}\u{ACD}\u{AB0}\u{AC0}", .first, true),
+        ("Null", .last, true),
+        ("Unknown", .last, true),
+        ("Test", .last, true),
+        ("test", .first, false),
+        ("Testing", .first, false),
+        ("Tester", .first, false),
+        ("Tester", .last, true),
+        ("user", .first, false),
+        ("User", .last, true),
+        ("admin", .first, false),
+        ("name", .first, false),
+        ("Name", .last, true),
+        ("Lastname", .first, true),
+        ("lastname", .last, true),
+        ("firstname", .first, false),
+        ("Asdf", .first, false),
+        ("qwerty", .first, false),
+        ("Asha2", .first, false),
+        ("123", .first, false),
+        ("asha.com", .first, false),
+        ("Asha.com.au", .first, true),
+        ("Asha.Co-op", .last, true),
+        ("www.asha", .first, false),
+        ("Awww.Rao", .last, true),
+        ("Asha Rao.in", .first, false),
+        ("x.co", .last, true),
+        ("mr.in-ho", .first, true),
+        ("Aaaaa", .first, false),
+        ("Aaa", .first, true),
+        ("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", .first, false),
+        ("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", .first, false),
+        ("AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb", .last, true),
+        ("AbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAbAb", .last, false),
+        ("As\u{3164}ha", .first, false),
+        ("As\u{115F}ha", .first, false),
+        ("As\u{1160}ha", .last, false),
+        ("As\u{FFA0}ha", .last, false),
+        ("Asha\u{301}\u{301}\u{301}\u{301}\u{301}\u{301}", .first, true),
+        ("Asha\u{301}\u{301}\u{301}\u{301}\u{301}\u{301}\u{301}", .first, true),
+        ("Asha\u{1F600}", .first, false),
+        ("Asha_Rao", .first, false),
+        ("Asha@", .first, false),
+        ("  Asha   Rao ", .first, true),
+        ("Asha\u{A0}Rao", .first, true),
+        ("Asha\u{FEFF}Rao", .first, false),
+        ("\u{915}\u{94D}\u{200D}\u{937}", .first, true),
+        ("Asha-", .first, true),
+        ("-", .first, false),
+        (".", .last, false),
+        ("'", .first, false),
+        ("\u{A86}\u{AB6}\u{ABE}2", .first, false),
+    ]
+
+    func testThePhoneAgreesWithTheServerOnEveryRow() {
+        XCTAssertGreaterThanOrEqual(serverTable.count, 30)
+        for (name, part, accepted) in serverTable {
+            XCTAssertEqual(IntakeStore.validName(name, first: part == .first), accepted, "\(name.unicodeScalars.map { String($0.value, radix: 16) }) as \(part)")
         }
-        XCTAssertFalse(IntakeStore.validName("Lastname", first: true), "the server does not list this word at all")
     }
 
-    func testPhoneAddressRuleIsLooserAndStricterThanTheServers() {
-        XCTAssertFalse(IntakeStore.validName("Asha.com.au", first: true), "the phone refuses; the server only looks at a word's end")
-        XCTAssertFalse(IntakeStore.validName("Awww.Rao", first: false), "the phone looks for www. anywhere; the server at a word's start")
+    func testTheCurlyApostropheOfSmartPunctuationIsAccepted() {
+        XCTAssertTrue(IntakeStore.validName("D\u{2019}Souza", first: false))
+        XCTAssertTrue(IntakeStore.validName("O\u{2019}Neil", first: true))
+        XCTAssertTrue(IntakeStore.validName("Md. Rahim", first: true))
     }
 
-    func testPhoneRefusesACurlyApostropheThatTheServerAccepts() {
-        // The pattern lists U+2019 and the server's does too, but on the phone
-        // the pattern never matches it (the straight apostrophe works). Smart
-        // punctuation on the keyboard types the curly one.
-        XCTAssertTrue(IntakeStore.validName("D'Souza", first: false))
-        XCTAssertFalse(IntakeStore.validName("D\u{2019}Souza", first: false))
-        XCTAssertFalse(IntakeStore.validName("O\u{2019}Neil", first: true))
-    }
-
-    func testPhoneDoesNotCheckWhereJoinersSit() {
-        // The server refuses a joiner inside Latin, Greek or Cyrillic text.
+    func testAJoinerInsideLatinTextIsTheOneThingThePhoneStillAllows() {
+        // The server refuses it; the phone has no script table to judge it
+        // with, so it is looser (the server then says no).
         XCTAssertTrue(IntakeStore.validName("Te\u{200D}st", first: true))
+    }
+
+    func testAnEmptyNameIsNeverValid() {
+        XCTAssertFalse(IntakeStore.validName("", first: false))
+        XCTAssertFalse(IntakeStore.validName("   ", first: true))
     }
 
     // MARK: canSave and the confirmation

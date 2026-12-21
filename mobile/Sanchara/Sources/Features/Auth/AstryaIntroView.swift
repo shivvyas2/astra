@@ -40,7 +40,7 @@ struct AstryaIntroView: View {
                         layout {
                             ZStack {
                                 if film.failed {
-                                    Image(systemName: "moon.stars").font(.system(size: side * 0.25))
+                                    Image("Logo").resizable().scaledToFit().frame(width: side * 0.4)
                                         .foregroundStyle(Theme.accent)
                                 } else {
                                     IntroScreen(player: film.player)
@@ -170,11 +170,13 @@ private struct IntroScreen: UIViewRepresentable {
 
 @MainActor @Observable
 private final class IntroPlayback {
-    let player = AVPlayer()
+    // Made when the film starts, not when SwiftUI builds the view's state.
+    @ObservationIgnored lazy var player = AVPlayer()
     private let cuts = [0.0, 6, 13, 19, 26]
     private let stills = [3.0, 11, 17.2, 22]
     private let cues = [7.5, 10.5, 14.6, 16.8, 21.4]
-    private let keyTap = UIImpactFeedbackGenerator(style: .soft)
+    @ObservationIgnored private lazy var keyTap = UIImpactFeedbackGenerator(style: .soft)
+    private var endObserver: Any?
     let opening = L10n.string("The sky at your birth")
     var typedCount: Int { letters(at: time) }
 
@@ -196,7 +198,12 @@ private final class IntroPlayback {
     var failed = false
     var playing = true
     var ended = false
-    var muted = true { didSet { player.isMuted = muted } }
+    var muted = true {
+        didSet {
+            player.isMuted = muted
+            IntroAudio.apply(muted: muted)
+        }
+    }
 
     func progress(_ i: Int) -> CGFloat {
         if i != chapter { return i < chapter ? 1 : 0 }
@@ -208,15 +215,32 @@ private final class IntroPlayback {
         guard observer == nil else { return }
         guard let url = Bundle.main.url(forResource: "AstryaIntro", withExtension: "mp4") else {
             failed = true
+            setManual(true)
             return
         }
         self.active = active
+        IntroAudio.apply(muted: true)
         player.isMuted = muted
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
         observer = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] moment in
             MainActor.assumeIsolated { self?.tick(moment.seconds) }
         }
+        endObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime, object: player.currentItem, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.finishFilm() }
+        }
         setManual(manual)
+    }
+
+    /// The film is over: by the last tick, or by the player's own end signal
+    /// when the final tick lands before the last frame.
+    private func finishFilm() {
+        guard !ended, !manual else { return }
+        ended = true
+        playing = false
+        chapter = 3
+        player.pause()
     }
 
     private func tick(_ now: Double) {
@@ -235,7 +259,7 @@ private final class IntroPlayback {
         }
         time = now
         chapter = min(3, cuts.lastIndex(where: { $0 <= now }) ?? 0)
-        if now >= 25.96 { ended = true; playing = false; player.pause() }
+        if now >= 25.96 { finishFilm() }
     }
 
     func setActive(_ value: Bool) {
@@ -280,6 +304,30 @@ private final class IntroPlayback {
         player.pause()
         if let observer { player.removeTimeObserver(observer) }
         observer = nil
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        endObserver = nil
         player.replaceCurrentItem(with: nil)
+        IntroAudio.release()
+    }
+}
+
+/// The introduction's sound. The film is muted by default and must not
+/// interrupt the person's music; turning sound on is a request to be heard,
+/// so it plays even with the ringer switch off. Errors are ignored: audio
+/// must never block the film. The session calls need a device to observe.
+enum IntroAudio {
+    static func category(muted: Bool) -> AVAudioSession.Category { muted ? .ambient : .playback }
+
+    static func apply(muted: Bool) {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(category(muted: muted))
+        try? session.setActive(true)
+    }
+
+    /// Back to mixing, and tell other apps they may resume.
+    static func release() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(category(muted: true))
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
     }
 }

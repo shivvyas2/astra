@@ -48,6 +48,9 @@ struct AuthView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    modePicker
+                        .padding(.top, 12)
+
                     ZStack {
                         OrbitDecoration(color: Theme.fg.opacity(0.19))
                             .frame(width: 204, height: 112)
@@ -306,6 +309,10 @@ struct AuthView: View {
         }
         .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
         .frame(minHeight: 44)
+    }
+
+    private var modePicker: some View {
+        BrutSegmented(options: Mode.allCases.map { ($0, $0.label) }, selection: $mode)
     }
 
     private func switchMode() {
