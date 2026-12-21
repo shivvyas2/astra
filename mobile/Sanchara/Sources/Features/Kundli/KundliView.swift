@@ -70,8 +70,10 @@ struct KundliView: View {
                             chartColumn
                             detailColumn
                         }
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 24)
+                        // As a tab, the title row sits where Today's does.
+                        .padding(.horizontal, embedded ? 16 : 20)
+                        .padding(.top, embedded ? 8 : 24)
+                        .padding(.bottom, 24)
                         .readableColumn(480)
                     }
                 }
@@ -93,15 +95,15 @@ struct KundliView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    if embedded {
-                        ProfileAvatarButton()
-                    } else {
+                    if !embedded {
                         Button("Done") { dismiss() }
                             .font(.scaled(size: 14, weight: .bold))
                             .foregroundStyle(Theme.fg)
                     }
                 }
             }
+            // As a tab the title row carries You, as on Today.
+            .toolbar(embedded ? .hidden : .automatic, for: .navigationBar)
             .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         }
         .presentationBackground(Theme.bg)
@@ -218,12 +220,9 @@ struct KundliView: View {
     private var hero: some View {
         VStack(alignment: .leading, spacing: 14) {
             if embedded {
-                TabTitle(
-                    L10n.string("Charts"),
-                    mark: .jupiter,
-                    info: L10n.string("Where every planet sat the moment you were born. Tap a house to see what it holds.")
-                ) {
+                TabTitle(L10n.string("Charts"), mark: .jupiter) {
                     namesMenu
+                    ProfileAvatarButton()
                 }
             } else {
                 HStack(spacing: 8) {

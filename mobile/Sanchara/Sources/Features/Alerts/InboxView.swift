@@ -137,11 +137,7 @@ struct InboxView: View {
     /// baseline, the weekday under it — then what the screen is for.
     private var todayHeader: some View {
         VStack(alignment: .leading, spacing: 14) {
-            TabTitle(
-                L10n.string("Today"),
-                mark: .sun,
-                info: L10n.string("A reading every morning and night, written from today's sky and your chart. Alerts come only when a dosha or hard transit starts or ends.")
-            ) {
+            TabTitle(L10n.string("Today"), mark: .sun) {
                 if embedded {
                     // This tab hides its bar, so You sits beside the title.
                     ProfileAvatarButton()

@@ -45,15 +45,20 @@ struct TimelineView: View {
                             .foregroundStyle(Theme.fg)
                     }
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 8) {
-                        BrutIconButton(systemImage: "calendar", label: L10n.string("Key dates")) { showKeyDates = true }
-                        BrutIconButton(systemImage: "plus", label: L10n.string("Pin a moment")) { showAdd = true }
-                            .disabled(store.state != .ready)
-                        if embedded { ProfileAvatarButton() }
+                if !titleRowShows {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        HStack(spacing: 8) {
+                            BrutIconButton(systemImage: "calendar", label: L10n.string("Key dates")) { showKeyDates = true }
+                            BrutIconButton(systemImage: "plus", label: L10n.string("Pin a moment")) { showAdd = true }
+                                .disabled(store.state != .ready)
+                            if embedded { ProfileAvatarButton() }
+                        }
                     }
                 }
             }
+            // As a tab the title row carries these buttons and You, as on
+            // Today. Until it shows (loading, an error), the bar keeps them.
+            .toolbar(titleRowShows ? .hidden : .automatic, for: .navigationBar)
             .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         }
         .tint(Theme.fg)
@@ -77,6 +82,9 @@ struct TimelineView: View {
             CandidatesView(store: store)
         }
     }
+
+    /// The title row is drawn only on the timeline itself, as a tab.
+    private var titleRowShows: Bool { embedded && store.state == .ready }
 
     @ViewBuilder
     private var content: some View {
@@ -108,11 +116,12 @@ struct TimelineView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                     if embedded {
-                        TabTitle(
-                            L10n.string("Life"),
-                            mark: .saturn,
-                            info: L10n.string("Vimshottari dasha periods from birth onward. Pin what really happened and the readings get sharper.")
-                        )
+                        TabTitle(L10n.string("Life"), mark: .saturn) {
+                            BrutIconButton(systemImage: "calendar", label: L10n.string("Key dates")) { showKeyDates = true }
+                            BrutIconButton(systemImage: "plus", label: L10n.string("Pin a moment")) { showAdd = true }
+                                .disabled(store.state != .ready)
+                            ProfileAvatarButton()
+                        }
                         .padding(.bottom, 20)
                     }
                     if store.canOfferScan { scanOffer }

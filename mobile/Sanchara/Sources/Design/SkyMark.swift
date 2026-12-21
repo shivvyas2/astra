@@ -131,22 +131,19 @@ struct SkyMark: View {
     }
 }
 
-/// A tab's one title: a sky mark and a bold word. What the screen is for sits
-/// behind the info button, there when wanted instead of on every visit.
+/// A tab's one title: a sky mark and a bold word, with the screen's own
+/// buttons and the picture that opens You on the right. Today, Charts and
+/// Life all place it the same way: 8pt below the top, 16pt in from the sides.
 struct TabTitle<Trailing: View>: View {
     let title: String
     let mark: SkyBody
-    var info: String?
     var size: CGFloat = 40
     @ViewBuilder var trailing: () -> Trailing
 
-    @State private var showsInfo = false
-
-    init(_ title: String, mark: SkyBody, info: String? = nil, size: CGFloat = 40,
+    init(_ title: String, mark: SkyBody, size: CGFloat = 40,
          @ViewBuilder trailing: @escaping () -> Trailing) {
         self.title = title
         self.mark = mark
-        self.info = info
         self.size = size
         self.trailing = trailing
     }
@@ -159,36 +156,15 @@ struct TabTitle<Trailing: View>: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .accessibilityAddTraits(.isHeader)
-            if let info {
-                Button { showsInfo = true } label: {
-                    Image(systemName: "info.circle")
-                        .font(.scaled(size: 17, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .accessibilityLabel(L10n.string("About \(title)"))
-                .popover(isPresented: $showsInfo) {
-                    Text(info)
-                        .font(.brutBody(15))
-                        .foregroundStyle(Theme.fg)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(width: 280, alignment: .leading)
-                        .padding(20)
-                        .presentationCompactAdaptation(.popover)
-                        .presentationBackground(Theme.surfaceRaised)
-                }
-            }
             Spacer(minLength: 8)
-            trailing()
+            HStack(spacing: 8) { trailing() }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 extension TabTitle where Trailing == EmptyView {
-    init(_ title: String, mark: SkyBody, info: String? = nil, size: CGFloat = 40) {
-        self.init(title, mark: mark, info: info, size: size) { EmptyView() }
+    init(_ title: String, mark: SkyBody, size: CGFloat = 40) {
+        self.init(title, mark: mark, size: size) { EmptyView() }
     }
 }

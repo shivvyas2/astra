@@ -1323,22 +1323,6 @@
     "ASTRYA": {
       "shouldTranslate": false
     },
-    "About %@": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ વિશે"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ के बारे में"
-          }
-        }
-      }
-    },
     "About my %@ reading: %@. %@ Tell me more.": {
       "localizations": {
         "gu": {
