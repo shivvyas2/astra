@@ -85,6 +85,10 @@ struct MainChartSection: View {
     /// Where the screen scrolls to bring the chart's first drawing into view.
     static let anchor = "rashi-chart"
 
+    /// How many times the person has moved the switch: a new chart with no
+    /// new switch is not theirs to watch travel.
+    @State private var switches = 0
+
     /// Only this chart's set: never the one before a birth time was corrected.
     private var set: ChartSet? { store.set(for: chart) }
     private var options: [ChartID] { MainChart.options(chart: chart, set: set) }
@@ -99,7 +103,10 @@ struct MainChartSection: View {
             if showsSwitch {
                 BrutSegmented(
                     options: options.map { ($0, ChartCatalogue.entry($0).title) },
-                    selection: Binding(get: { current }, set: { selection = $0 })
+                    selection: Binding(get: { current }, set: {
+                        switches += 1
+                        selection = $0
+                    })
                 )
             } else {
                 Text(timeKnown ? "Rashi chart" : "Chandra chart · houses from the Moon").eyebrow()
@@ -111,7 +118,8 @@ struct MainChartSection: View {
                 showsAbout: showsSwitch,
                 // The birth chart draws itself the first time it is seen, and
                 // so does the Moon chart when it is the only one.
-                drawsItself: current == .birth || !timeKnown
+                drawsItself: current == .birth || !timeKnown,
+                switches: switches
             )
 
             if switchable, let onAsk, reading != nil, let question = ChartQuestion.text(for: current) {
@@ -150,6 +158,10 @@ struct ChartPanel: View {
     /// chart screen, the birth chart, or the chart a step left. The Charts
     /// tab's switch needs none; its planets travel when the switch moves.
     var travelsFrom: ChartReading? = nil
+    /// How long that first travel waits: a push's length, or nothing after a step.
+    var travelDelay: Double = 0
+    /// The switch's count of the person's own moves.
+    var switches = 0
 
     /// The key's note that the Moon's sign is house 1 because the birth time
     /// is unknown: true only on the Moon chart, and only without a time.
@@ -224,16 +236,18 @@ struct ChartPanel: View {
             // chart: not a divisional chart's (they are birth degrees), and not
             // without a birth time (the Moon's is a noon guess).
             let degrees = timeKnown && reading.varga == nil
-            let stop = ChartStop(id: id, chart: reading.chart, marks: reading.marks)
             // One chart area for every chart, so its travel outlives a switch
-            // between the chart that draws itself and the rest.
-            ZoomableChart(title: title) { fullScreen in
+            // between the chart that draws itself and the rest. A new chart
+            // starts unzoomed.
+            ZoomableChart(title: title, resetsOn: id) { fullScreen in
                 if fullScreen {
                     FullScreenHouses(reading: reading, script: script, onAsk: onAsk, showsDegrees: degrees)
                 } else {
                     ChartTravelHost(
-                        target: stop,
-                        from: travelsFrom.map { ChartStop(id: $0.id, chart: $0.chart, marks: $0.marks) },
+                        target: ChartStop(reading: reading, drawsItself: drawsItself),
+                        from: travelsFrom.map { ChartStop(reading: $0, drawsItself: $0.id == .birth) },
+                        appearDelay: travelDelay,
+                        switches: switches,
                         // Not over a chart about to draw itself for the first time.
                         enabled: !(drawsItself && MotionGate.shouldPlay(KundliReveal.key(for: reading.chart), .onceEver)),
                         script: script

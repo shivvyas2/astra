@@ -628,16 +628,16 @@ private struct SudarshanWheel: View {
     /// A VoiceOver element per spoke.
     private var spokes: some View {
         ForEach(1...12, id: \.self) { house in
-                    SpokeRegion(house: house)
-                        .fill(Color.clear)
-                        .allowsHitTesting(false)
-                        .contentShape(.accessibility, SpokeRegion(house: house))
-                        .accessibilityElement()
-                        .accessibilityLabel(SudarshanWords.spoken(rings, house: house, script: script))
-                        .accessibilityHint(L10n.string("Opens this house's details"))
-                        .accessibilityAddTraits(selectedHouse == house ? [.isButton, .isSelected] : .isButton)
-                        .accessibilityAction { select(house) }
-                        .accessibilitySortPriority(Double(12 - house))
+            SpokeRegion(house: house)
+                .fill(Color.clear)
+                .allowsHitTesting(false)
+                .contentShape(.accessibility, SpokeRegion(house: house))
+                .accessibilityElement()
+                .accessibilityLabel(SudarshanWords.spoken(rings, house: house, script: script))
+                .accessibilityHint(L10n.string("Opens this house's details"))
+                .accessibilityAddTraits(selectedHouse == house ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { select(house) }
+                .accessibilitySortPriority(Double(12 - house))
         }
     }
 

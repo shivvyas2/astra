@@ -43,22 +43,50 @@ struct ZoomState: Equatable {
     }
 }
 
+/// A chart's zoom, as the chart inside it can see it: whether it is zoomed,
+/// and a way back to rest.
+@Observable @MainActor
+final class ZoomControl {
+    var state = ZoomState()
+
+    /// Back to scale 1 with the app's easing (at once under Reduce Motion).
+    /// Returns how long that takes: 0 when it was at rest already.
+    @discardableResult
+    func resetToRest() -> Double {
+        guard state.scale > 1 || state.offset != .zero else { return 0 }
+        guard let ease = Theme.ease else {
+            state.pinch(to: 1, side: 0)
+            return 0
+        }
+        withAnimation(ease) { state.pinch(to: 1, side: 0) }
+        return 0.6
+    }
+}
+
+extension EnvironmentValues {
+    /// The zoom of the chart this view is drawn in, if it is zoomable.
+    @Entry var chartZoom: ZoomControl? = nil
+}
+
 /// A chart that can be pinched, panned and double-tapped, with a button that
 /// opens it full screen. `content` is told whether it is the full-screen copy.
 struct ZoomableChart<Content: View>: View {
     let title: String
+    /// When this changes, the chart comes back to rest: a new chart starts unzoomed.
+    var resetsOn: AnyHashable? = nil
     let content: (_ fullScreen: Bool) -> Content
 
     @State private var showsFullScreen = false
 
-    init(title: String, @ViewBuilder content: @escaping (_ fullScreen: Bool) -> Content) {
+    init(title: String, resetsOn: AnyHashable? = nil, @ViewBuilder content: @escaping (_ fullScreen: Bool) -> Content) {
         self.title = title
+        self.resetsOn = resetsOn
         self.content = content
     }
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
-            ZoomArea(doubleTapZooms: false) { content(false) }
+            ZoomArea(doubleTapZooms: false, resetsOn: resetsOn) { content(false) }
                 .aspectRatio(1, contentMode: .fit)
             // Under the square, not over it: it never covers a house and does
             // not move or scale with the zoom.
@@ -85,9 +113,14 @@ struct ZoomableChart<Content: View>: View {
 /// Inline, houses stay instant and there is no double-tap.
 private struct ZoomArea<Content: View>: View {
     let doubleTapZooms: Bool
+    var resetsOn: AnyHashable? = nil
     @ViewBuilder let content: () -> Content
 
-    @State private var zoom = ZoomState()
+    @State private var control = ZoomControl()
+    private var zoom: ZoomState {
+        get { control.state }
+        nonmutating set { control.state = newValue }
+    }
     // Gesture state resets itself when a gesture is cancelled or switched off,
     // where onEnded would never run. nil means "no gesture seen yet".
     @GestureState private var pinchStart: CGFloat?
@@ -97,6 +130,7 @@ private struct ZoomArea<Content: View>: View {
         GeometryReader { proxy in
             let side = min(proxy.size.width, proxy.size.height)
             content()
+                .environment(\.chartZoom, control)
                 .frame(width: side, height: side)
                 .scaleEffect(zoom.scale)
                 .offset(zoom.offset)
@@ -114,6 +148,7 @@ private struct ZoomArea<Content: View>: View {
                     }
                 }
                 .onChange(of: side) { zoom.fit(side: side) }
+                .onChange(of: resetsOn) { control.resetToRest() }
         }
     }
 

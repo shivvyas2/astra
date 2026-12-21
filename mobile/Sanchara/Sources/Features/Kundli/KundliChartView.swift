@@ -248,8 +248,9 @@ struct KundliChartView: View {
     @ScaledMetric(relativeTo: .footnote) private var glyphSize: CGFloat = 15
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .caption2) private var numeralSize: CGFloat = 11
-    /// Planets travelling over the chart draw these labels themselves.
-    @Environment(\.chartPlanetsHidden) private var planetsHidden
+    /// Planets travelling over the chart draw these labels, and the sign
+    /// numbers, themselves.
+    @Environment(\.chartLabelsHidden) private var labelsHidden
     /// The second layer's planets glide to their new houses when the sky changes.
     @Namespace private var sky
 
@@ -372,6 +373,10 @@ struct KundliChartView: View {
             Text("\(house.rashi.number)")
                 .font(.scaled(size: numeral, weight: .medium))
                 .foregroundStyle(house.isLagna ? Theme.accent : Theme.muted)
+                // Where it stands, for a travel to leave from or land on.
+                .anchorPreference(key: ChartLabelAnchors.self, value: .bounds) { [.numeral(house.number): $0] }
+                .opacity(labelsHidden ? 0 : 1)
+                .animation(nil, value: labelsHidden)
 
             if !labels.rows.isEmpty || !labels.overlayRows.isEmpty {
                 VStack(spacing: 1) {
@@ -380,11 +385,11 @@ struct KundliChartView: View {
                             ForEach(row) { planet in
                                 // Hidden in place: the layout is the same either way.
                                 label(planet, labels: labels, numeral: numeral)
-                                    .opacity(planetsHidden ? 0 : 1)
+                                    .opacity(labelsHidden ? 0 : 1)
                                     // At once, even inside the switch's own animation:
                                     // a label fading under its travelling copy would
                                     // draw it twice.
-                                    .animation(nil, value: planetsHidden)
+                                    .animation(nil, value: labelsHidden)
                             }
                         }
                     }
@@ -431,6 +436,7 @@ struct KundliChartView: View {
             Text(labels.text(planet))
                 .font(.scaled(size: labels.size, weight: .semibold))
                 .foregroundStyle(Theme.fg)
+                .anchorPreference(key: ChartLabelAnchors.self, value: .bounds) { [.planet(planet.name): $0] }
                 .overlay(alignment: .bottom) {
                     if labels.underlined(planet) {
                         Rectangle()

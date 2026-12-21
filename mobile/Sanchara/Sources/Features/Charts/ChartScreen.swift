@@ -130,6 +130,13 @@ struct ChartScreen: View {
         AshtakavargaTable(current) == nil ? current : table.id
     }
 
+    /// How long the planets wait before they set off: the push's length when
+    /// the screen has just been opened from the birth chart, nothing after a
+    /// step, when the chart being left is the one on screen.
+    static func travelDelay(left: ChartID?) -> Double {
+        left == nil ? ChartTravel.appearDelay : 0
+    }
+
     /// The divisional charts either side of `code`, nil at an end.
     static func steps(from code: String) -> (previous: String?, next: String?) {
         let codes = DivisionalListScreen.codes()
@@ -257,7 +264,8 @@ struct ChartScreen: View {
             timeKnown: timeKnown,
             script: script, selectedHouse: $selectedHouse, onAsk: houseAsk,
             keyStartsOpen: keyStartsOpen,
-            travelsFrom: MainChart.reading(left ?? .birth, chart: chart, set: set)
+            travelsFrom: MainChart.reading(left ?? .birth, chart: chart, set: set),
+            travelDelay: Self.travelDelay(left: left)
         )
         if content == .needsConnection {
             SancharaSecondaryButton(title: L10n.string("Try again")) {

@@ -73,14 +73,22 @@ struct PointsChartView: View {
                     let anchor = KundliGeometry.labelAnchor(house: house)
                     let rashi = rashi(house: house)
                     let value = points.indices.contains(rashi.rawValue) ? points[rashi.rawValue] : 0
+                    let plain = Self.numberColour(house: house, value: value, strongest: [], weakest: [], marksHigh: marksHigh)
+                    let marked = Self.numberColour(house: house, value: value, strongest: strongest, weakest: weakest, marksHigh: marksHigh)
+                    let number = Text(verbatim: String(Self.shown(value, counted: counted)))
+                        .font(.scaled(size: min(16, side * 0.05), weight: .semibold))
                     VStack(spacing: 1) {
-                        Text("\(rashi.number)")
+                        Text(verbatim: "\(rashi.number)")
                             .font(.scaled(size: min(11, side * 0.034), weight: .medium))
                             .foregroundStyle(house == 1 ? Theme.accent : Theme.muted)
-                        Text(verbatim: String(Self.shown(value, counted: counted)))
-                            .font(.scaled(size: min(16, side * 0.05), weight: .semibold))
-                            .foregroundStyle(Self.numberColour(house: house, value: value, strongest: washed > 0 ? strongest : [],
-                                                               weakest: washed > 0 ? weakest : [], marksHigh: marksHigh))
+                        // The mark's colour comes in with its wash.
+                        number
+                            .foregroundStyle(washed >= 1 ? marked : plain)
+                            .overlay {
+                                if washed > 0, washed < 1, marked != plain {
+                                    number.foregroundStyle(marked).opacity(washed)
+                                }
+                            }
                     }
                     .fixedSize()
                     .position(x: anchor.x * side, y: anchor.y * side)
