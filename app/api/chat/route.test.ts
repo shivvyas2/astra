@@ -57,6 +57,7 @@ vi.mock("@/lib/data/birthProfile", () => ({ ensureCurrentChart: async (p: unknow
 // Consent is covered by lib/billing/consent.test.ts; these tests are about the reading.
 vi.mock("@/lib/billing/consent", () => ({ requireConsent: async () => null }));
 vi.mock("@/lib/data/chat", () => ({
+  pinMemory: async (_id: string, fresh: string) => fresh,
   getOrCreateConversation: async () => "conv-1",
   getConversationPerson: async () => null,
   appendMessage: async () => {},

@@ -28,7 +28,12 @@ export type UsageRecord = {
   model: string;
   usage?: UsageLike | null;
   conversationId?: string | null;
+  /** Billed through the Message Batches API, at half the listed price. */
+  batch?: boolean;
 };
+
+/** What the Message Batches API charges, as a share of the listed price. */
+export const BATCH_PRICE_SHARE = 0.5;
 
 type PgError = { code?: string; message?: string } | null | undefined;
 
@@ -70,7 +75,7 @@ export function usageRow(record: UsageRecord) {
     output_tokens: t.output,
     cache_read_tokens: t.cacheRead,
     cache_write_tokens: t.cacheWrite5m + t.cacheWrite1h,
-    cost_usd: costUsd(record.model, t),
+    cost_usd: costUsd(record.model, t) * (record.batch ? BATCH_PRICE_SHARE : 1),
     conversation_id: record.conversationId ?? null,
   };
 }

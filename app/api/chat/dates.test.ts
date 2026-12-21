@@ -33,6 +33,7 @@ vi.mock("@/lib/usage/record", async (orig) => ({ ...(await orig<object>()), reco
 vi.mock("@/lib/memory/extract", () => ({ rememberTurn: async () => {} }));
 vi.mock("@/lib/timeline/load", () => ({ loadTimeline: async () => null }));
 vi.mock("@/lib/data/chat", () => ({
+  pinMemory: async (_id: string, fresh: string) => fresh,
   getOrCreateConversation: async () => "conv-1",
   getConversationPerson: async () => null,
   setConversationPerson: async () => {},

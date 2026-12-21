@@ -12,6 +12,7 @@ import { AiUnavailable, GIVE_UP_AFTER } from "./unavailable";
 import { ApnsClient, isPushConfigured } from "@/lib/push/apns";
 import { pushToUserDevices } from "@/lib/push/devices";
 import { isWakingHour } from "./slots";
+import { livingAt, loadAllResidences } from "@/lib/profiles/residence";
 import { loadDeviceZones, resolveZone } from "./zones";
 import { loadReadingLanguages, type ReadingLanguage } from "@/lib/astrology/language";
 import { consentAllows, loadConsentedUserIds } from "@/lib/billing/consent";
@@ -139,7 +140,9 @@ export async function runDailyAlerts(options: { limit?: number } = {}): Promise<
     // After a week away nothing is diffed; what changed meanwhile is found when they are back.
     const activity = await loadActivity(admin);
 
-    for (const profile of (data ?? []) as ProfileRow[]) {
+    // Today is read where they live now (migration 0029), the chart stays at birth.
+    const homes = await loadAllResidences(admin);
+    for (const profile of livingAt((data ?? []) as ProfileRow[], homes)) {
       if (!consentAllows(consented, profile.user_id) || !isListening(activity, profile.user_id)) continue;
       try {
         const result = await runAlertsForUser(profile, admin, apns, zones, languages);
@@ -183,7 +186,7 @@ export async function runAlertsForUser(
   // at 8am their time, not pushed at 3am.
   if (!isWakingHour(nowLocal.hour)) return null;
 
-  // Today's sky at the user's birthplace, the same way the chat route does it.
+  // Today's sky where they live (else their birthplace), the same way the chat route does it.
   const transit = await computeChart(
     {
       birthDate: nowUtc.toFormat("yyyy-LL-dd"),

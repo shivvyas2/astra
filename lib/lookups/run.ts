@@ -30,7 +30,21 @@ export type LookupContext = {
   skyPlace: { lat: number; lng: number; tradition: Tradition };
   /** Their own readings sent on a date. Null when the read failed. */
   readings: (date: string) => Promise<StoredReading[] | null>;
+  /**
+   * Where they live now (lib/profiles/residence.ts placeForToday): local
+   * times like muhurat and panchang are for here. Absent, the birthplace.
+   */
+  home?: { name: string; lat: number; lng: number; timezone: string; isBirthplace: boolean };
 };
+
+/** The place local times are read for, and how to name it to them. */
+function homeOf(ctx: LookupContext): { place: { name: string; lat: number; lng: number; timezone: string }; called: string } {
+  if (ctx.home && !ctx.home.isBirthplace) {
+    const { name, lat, lng, timezone } = ctx.home;
+    return { place: { name, lat, lng, timezone }, called: `where they live (${name})` };
+  }
+  return { place: { ...ctx.self.place, timezone: ctx.self.timezone }, called: "their birthplace" };
+}
 
 export type LookupInput = { topics: LookupTopic[]; whose: "self" | "other" | "both"; draw: boolean; activity: Activity; from: string | null; to: string | null; place: string | null; /** For day: a from that was given but is not a real date, as given. */ badFrom: string | null };
 
@@ -198,12 +212,13 @@ async function muhurat(input: LookupInput, ctx: LookupContext): Promise<string> 
   const cap = start.plus({ days: MAX_DAYS - 1 }).toISODate()!;
   const asked = input.to && input.to >= from ? input.to : input.to ? from : start.plus({ days: DEFAULT_DAYS - 1 }).toISODate()!;
   const to = asked < cap ? asked : cap;
-  let place = { ...ctx.self.place, timezone: ctx.self.timezone };
-  let note = input.place ? "" : `They did not say where, so this is for their birthplace. Say so and offer another town.`;
+  const home = homeOf(ctx);
+  let place = home.place;
+  let note = input.place ? "" : `They did not say where, so this is for ${home.called}. Say so and offer another town.`;
   if (input.place) {
     const found = (await ctx.find(input.place).catch(() => []))[0];
     if (found) place = { name: found.name, lat: found.lat, lng: found.lng, timezone: found.timezone };
-    else note = `"${input.place}" could not be found, so this is for their birthplace. Say so and ask for a nearby larger town.`;
+    else note = `"${input.place}" could not be found, so this is for ${home.called}. Say so and ask for a nearby larger town.`;
   }
   const natals = [natalStars(ctx.self.name, ctx.self.chart)];
   if (ctx.other && (input.whose !== "self" || input.activity === "marriage")) natals.push(natalStars(ctx.other.name, ctx.other.chart));
@@ -275,10 +290,11 @@ async function skyOn(who: Subject, date: string, ctx: LookupContext): Promise<st
   }
 }
 
-/** At their birthplace, as muhurat is when no town is given. A failure only loses this line. */
+/** Where they live (else the birthplace), as muhurat is when no town is given. A failure only loses this line. */
 async function panchangLine(date: string, ctx: LookupContext): Promise<string | null> {
-  const p = await openSky().then((sky) => panchangDay(sky, date, { ...ctx.self.place, timezone: ctx.self.timezone })).catch(() => null);
+  const { place } = homeOf(ctx);
+  const p = await openSky().then((sky) => panchangDay(sky, date, place)).catch(() => null);
   if (!p) return null;
   const weekday = DateTime.fromISO(date, { zone: "utc" }).setLocale("en").toFormat("cccc");
-  return `Panchang that day at ${ctx.self.place.name}: ${weekday}, tithi ${p.tithi.name}, nakshatra ${p.nakshatra.name}.`;
+  return `Panchang that day at ${place.name}: ${weekday}, tithi ${p.tithi.name}, nakshatra ${p.nakshatra.name}.`;
 }

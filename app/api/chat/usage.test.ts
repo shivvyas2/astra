@@ -51,6 +51,7 @@ vi.mock("@/lib/supabase/route", () => ({
 vi.mock("@/lib/billing/consent", () => ({ requireConsent: async () => null }));
 vi.mock("@/lib/data/birthProfile", () => ({ ensureCurrentChart: async (p: unknown) => p }));
 vi.mock("@/lib/data/chat", () => ({
+  pinMemory: async (_id: string, fresh: string) => fresh,
   getOrCreateConversation: async () => "conv-1",
   getConversationPerson: async () => null,
   appendMessage: async (_c: string, role: string, content: string) => void h.appended.push({ role, content }),

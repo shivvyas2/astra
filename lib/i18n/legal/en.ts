@@ -25,6 +25,7 @@ export const legalEn = {
           "Astrya is kept free by a sponsor, BeanSocks, shown as one card marked Sponsored. We count how often it is seen and tapped, and what you tell us about it; never what you buy. There is no ad network, no analytics SDK and no third-party crash reporter. Your data is not sold.",
           "Data is stored and processed in the United States.",
           "If you turn on alerts, your device's push token is stored so Astrya can send them. Deleting your account removes it; a token Apple reports as no longer valid is removed automatically. Notifications are written from your chart and what you have shared in Astrya, never from other apps. One timestamp of when you last opened Astrya is kept, so they stop after a week away. A message that is not about astrology is noted as turned away, with the time and not its words; nothing is noted about anyone in distress.",
+          "If you add where you live now, only the city and its time zone are kept, with the year you moved there if you give it, and the cities before it until you remove them. They are used to work out today's sky and the time of your readings, never to change your birth chart.",
           "If you add someone else's birth details to compare charts, they are stored with your account and used only for your readings. Add them only with that person's permission.",
         ],
       },
