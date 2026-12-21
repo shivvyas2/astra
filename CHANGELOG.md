@@ -27,8 +27,8 @@ All notable changes to Sanchara are recorded here. The format follows
   on any date over the birth chart. Each chart has a short explanation in
   English, Hindi and Gujarati, shows degrees and dignity marks, can be zoomed
   and opened full screen, and works offline after one visit. The server
-  computes one chart set per person (`/api/charts`), so the phone and the
-  website cannot disagree. Arrives with 1.3.0.
+  computes one chart set per person (`/api/charts`) and the phone only draws
+  it, so the astrology rules live in one place. Arrives with 1.3.0.
 - **Planets travel between charts.** Switching chart moves each planet from
   its old house to its new one, and the sign numbers change as one ring. The
   first and last frames are the charts themselves, to the pixel. With Reduce
@@ -45,8 +45,8 @@ All notable changes to Sanchara are recorded here. The format follows
   chat's chart block and the Life tab show months as words, not "2027-03".
 - **A profile needs a picture.** Sign-up offers twelve built-in portrait
   avatars beside the photo control, and a new profile cannot be saved without
-  a photo or an avatar. An account that has none is asked once at launch to
-  choose one; "Continue for now" appears if the save fails, so nobody is
+  a photo or an avatar. An account that has none is asked at launch to
+  choose one, at most once per launch, until it has a picture; "Continue for now" appears if the save fails, so nobody is
   locked out. A chosen avatar is uploaded like a photo, so the server did not
   change. People who continue without one see that their profile is
   incomplete on Today, and on the website's home page.

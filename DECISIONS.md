@@ -8,12 +8,14 @@ changed, why, what else was possible, and what it costs.
 ### The server sends the whole chart set
 
 **What changed.** One endpoint, `/api/charts`, returns every chart for a person
-as structured data: the divisional charts, Bhava Chalit, Ashtakavarga, the
-Sudarshan Chakra and the degrees. The phone draws it and caches it.
+as structured data: the divisional charts, Bhava Chalit, Ashtakavarga and the
+degrees. The phone draws it and caches it. Three views need no new numbers, so
+the phone recounts them from the birth chart: the Moon chart, the Sun chart and
+the Sudarshan Chakra are the same placements counted from a different house.
 
 **Why.** The astrology rules already live on the server beside their tests. If
-the phone only draws, there is one source of truth, and the website and the
-phone cannot show different charts for the same person.
+the phone only draws, there is one source of truth: a rule is fixed once, on
+the server, and no released app has its own copy of the arithmetic to go stale.
 
 **Alternatives.** Port the rules to Swift and compute on the phone: instant and
 offline from the first launch, but every rule would exist twice and could drift
