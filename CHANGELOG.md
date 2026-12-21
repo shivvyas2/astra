@@ -8,6 +8,15 @@ All notable changes to Sanchara are recorded here. The format follows
 
 ### Added
 
+- **iPhone 1.3.0: a Charts tab.** Birth, Moon and Navamsa charts up front;
+  under Explore more, every divisional chart, Ashtakavarga, Sudarshan Chakra,
+  Bhava Chalit, the Sun chart, the sky on any date and a third dasha level in
+  Life, each with a short explanation. Also a new full-screen introduction, a
+  one-screen sign-in, twelve built-in avatars with a picture step for profiles
+  without one, and Where you live in Profile.
+- **A profile photo card on the web.** People without a photo see a card on
+  the home page; it returns after 14 days and stops after a second "Not now".
+
 - **Where you live now.** Profile takes the city you live in, the year you
   moved there if you like, and the places before it. Your chart stays cast
   for where you were born; today's sky, muhurat, panchang and the time of your
