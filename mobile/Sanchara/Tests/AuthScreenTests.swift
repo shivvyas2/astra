@@ -72,7 +72,8 @@ final class AuthScreenTests: XCTestCase {
     /// own safe area (the simulator's would be another device's). The
     /// keyboard's safe area still comes from the system.
     private func mount(_ phone: Phone, mode: AuthView.Mode, method: AuthView.Method, error: String?,
-                       email: String = "", frames: Frames = Frames(), systemSafeArea: Bool = false) -> UIWindow {
+                       email: String = "", frames: Frames = Frames(), systemSafeArea: Bool = false,
+                       typeSize: DynamicTypeSize = .large) -> UIWindow {
         UserDefaults.standard.set(method.rawValue, forKey: "auth.method")
         let store = AuthStore()
         store.errorMessage = error
@@ -80,7 +81,7 @@ final class AuthScreenTests: XCTestCase {
         let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
         let screen = Screen(mode: mode, store: store, email: email, frames: frames)
             .environment(\.locale, AppLanguage.shared.locale)
-            .environment(\.dynamicTypeSize, .large)
+            .environment(\.dynamicTypeSize, typeSize)
             .preferredColorScheme(.dark)
         let host: UIViewController
         if systemSafeArea {
@@ -128,6 +129,56 @@ final class AuthScreenTests: XCTestCase {
                         let window = mount(phone, mode: mode, method: method, error: error)
                         let spill = overflow(window)
                         XCTAssertLessThanOrEqual(spill, 0.5, "\(code) \(phone.name) \(mode) \(method) spills \(spill) pt")
+                        window.isHidden = true
+                    }
+                }
+            }
+        }
+    }
+
+    /// At large text sizes the screen may scroll, but only up and down: the
+    /// column is exactly the screen's content width and nothing in it is
+    /// laid out past either edge.
+    func testLargeTextScrollsDownButNeverSideways() throws {
+        restoreAfterwards()
+        for code in ["en", "hi", "gu"] {
+            AppLanguage.shared.apply(code: code)
+            for phone in [se, regular] {
+                for size in [DynamicTypeSize.xxxLarge, .accessibility3] {
+                    for mode in [AuthView.Mode.signUp, .signIn] {
+                        let name = "\(code) \(phone.name) \(size) \(mode)"
+                        let frames = Frames()
+                        let window = mount(phone, mode: mode, method: .email, error: existingMessage,
+                                           frames: frames, typeSize: size)
+                        let column = try XCTUnwrap(frames.all["column"], name)
+                        XCTAssertEqual(column.width, min(420, phone.size.width - 48), accuracy: 0.5, name)
+                        XCTAssertEqual(column.midX, phone.size.width / 2, accuracy: 0.5, name)
+                        for (part, frame) in frames.all where part != "column" {
+                            XCTAssertGreaterThanOrEqual(frame.minX, column.minX - 0.5, "\(name): \(part) at \(frame)")
+                            XCTAssertLessThanOrEqual(frame.maxX, column.maxX + 0.5, "\(name): \(part) at \(frame)")
+                        }
+                        // Two lines at most, both links still there to tap.
+                        let legal = try XCTUnwrap(frames.all["legal"], name)
+                        XCTAssertLessThanOrEqual(legal.height, 2 * 44 + 0.5, "\(name): the legal row is \(legal.height) pt tall")
+                        XCTAssertNotNil(frames.all["legal.terms"], name)
+                        XCTAssertNotNil(frames.all["legal.privacy"], name)
+                        window.layoutIfNeeded()
+                        for scroll in scrollViews(in: window) {
+                            XCTAssertLessThanOrEqual(scroll.contentSize.width, scroll.bounds.width + 0.5, "\(name): scrolls sideways")
+                        }
+                        if size == .accessibility3 {
+                            XCTAssertGreaterThan(overflow(window), 0, "\(name): should scroll down")
+                        }
+                        if phone.name == se.name, mode == .signUp, code != "hi" {
+                            let label = size == .xxxLarge ? "xxxlarge" : "ax3"
+                            try shoot(window, "signup-375x667-\(code)-\(label).png")
+                            if let scroll = scrollViews(in: window).first, overflow(window) > 0 {
+                                scroll.setContentOffset(CGPoint(x: 0, y: scroll.contentSize.height - scroll.bounds.height
+                                                                + scroll.adjustedContentInset.bottom), animated: false)
+                                RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+                                try shoot(window, "signup-375x667-\(code)-\(label)-end.png")
+                            }
+                        }
                         window.isHidden = true
                     }
                 }
@@ -235,6 +286,25 @@ final class AuthScreenTests: XCTestCase {
         }
     }
 
+    /// A notice is a group like the others, as far from the Apple button
+    /// below it as from the words of the title's link above it, and the
+    /// Apple button keeps the space it has without one.
+    func testANoticeIsSpacedLikeTheOtherGroups() throws {
+        restoreAfterwards()
+        AppLanguage.shared.apply(code: "en")
+        for phone in [se, mini, regular] {
+            let frames = Frames()
+            let window = mount(phone, mode: .signUp, method: .email, error: existingMessage, frames: frames)
+            let link = try XCTUnwrap(frames.all["title.link"], phone.name)
+            let notice = try XCTUnwrap(frames.all["notice"], phone.name)
+            let fields = try XCTUnwrap(frames.all["fields"], phone.name)
+            let above = notice.minY - link.maxY
+            let under = fields.minY - notice.maxY
+            XCTAssertEqual(under, above, accuracy: 2, "\(phone.name): \(above) pt above the notice, \(under) pt under it")
+            window.isHidden = true
+        }
+    }
+
     /// The orbit's planet rises a little above the orbit's own frame; on an
     /// SE it must still clear the status bar.
     func testTheLogoGroupClearsTheStatusBar() throws {
@@ -251,6 +321,52 @@ final class AuthScreenTests: XCTestCase {
     }
 
     // MARK: - The legal line
+
+    /// Every element VoiceOver would visit under `object`: its label and
+    /// the names of its custom actions.
+    private func spoken(_ object: NSObject) -> [(label: String, actions: [String])] {
+        if object.isAccessibilityElement {
+            return [(object.accessibilityLabel ?? "", (object.accessibilityCustomActions ?? []).map(\.name))]
+        }
+        var children: [NSObject] = []
+        if let elements = object.accessibilityElements as? [NSObject], !elements.isEmpty {
+            children = elements
+        } else if let view = object as? UIView {
+            children = view.subviews
+        }
+        return children.flatMap(spoken)
+    }
+
+    /// VoiceOver reads the legal line as one sentence and offers both
+    /// documents as actions; no piece of it, such as the full stop, is read
+    /// on its own.
+    func testTheLegalLineReadsAsOneSentence() throws {
+        restoreAfterwards()
+        // SwiftUI builds its accessibility elements only while assistive
+        // technology is on; this turns it on for the test process.
+        let library = try XCTUnwrap(dlopen("/usr/lib/libAccessibility.dylib", RTLD_NOW))
+        let setEnabled = unsafeBitCast(try XCTUnwrap(dlsym(library, "_AXSApplicationAccessibilitySetEnabled")),
+                                       to: (@convention(c) (Bool) -> Void).self)
+        setEnabled(true)
+        addTeardownBlock { setEnabled(false) }
+        for code in ["en", "hi", "gu"] {
+            AppLanguage.shared.apply(code: code)
+            let window = mount(regular, mode: .signUp, method: .email, error: nil)
+            let elements = spoken(window)
+            let sentence = AuthView.legalParts(AuthView.legalSentence).map(\.text).joined()
+            let line = try XCTUnwrap(elements.first { $0.label == sentence }, "\(code): \(elements.map { "\($0.label) \($0.actions)" })")
+            XCTAssertEqual(line.actions, [LegalPage.terms.title, LegalPage.privacy.title], code)
+            for element in elements {
+                let words = element.label.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
+                XCTAssertFalse(words.isEmpty && !element.label.isEmpty, "\(code): a lone \"\(element.label)\"")
+                XCTAssertFalse(element.label != sentence && sentence.contains(element.label) && element.label.count > 1
+                               && [LegalPage.terms.title, LegalPage.privacy.title].allSatisfy { $0 != element.label }
+                               && element.label.count < sentence.count && sentence.hasPrefix(element.label),
+                               "\(code): a piece of the sentence, \"\(element.label)\"")
+            }
+            window.isHidden = true
+        }
+    }
 
     /// Terms and Privacy are each a 44-point-tall target, in every language.
     func testTheLegalLinksAreFullSizeTargets() throws {
@@ -280,6 +396,32 @@ final class AuthScreenTests: XCTestCase {
         let hindi = AuthView.legalParts(
             "जारी रखकर, आप [गोपनीयता नीति](\(LegalPage.privacy.url.absoluteString)) और [उपयोग की शर्तें](\(LegalPage.terms.url.absoluteString)) से सहमत हैं।")
         XCTAssertEqual(hindi.compactMap(\.page), [.privacy, .terms])
+    }
+
+    // MARK: - Launch
+
+    /// The loading screen's logo sits exactly where the launch screen's
+    /// does: 132 points wide, centred on the whole screen rather than on the
+    /// safe area, so the two never show side by side.
+    func testTheLoadingLogoSitsOnTheLaunchLogo() throws {
+        for phone in [se, regular] {
+            let frames = Frames()
+            let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first))
+            window.frame = CGRect(origin: .zero, size: phone.size)
+            let host = UIHostingController(rootView: LoadingScreen()
+                .onPreferenceChange(LaidOutFrames.self) { frames.all = $0 }
+                .safeAreaPadding(phone.insets))
+            host.safeAreaRegions = .keyboard
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            let logo = try XCTUnwrap(frames.all["launch.logo"], phone.name)
+            XCTAssertEqual(logo.width, 132, accuracy: 0.5, phone.name)
+            XCTAssertEqual(logo.height, 132 * 291 / 396, accuracy: 0.5, phone.name)
+            XCTAssertEqual(logo.midX, phone.size.width / 2, accuracy: 0.5, phone.name)
+            XCTAssertEqual(logo.midY, phone.size.height / 2, accuracy: 0.5, phone.name)
+            window.isHidden = true
+        }
     }
 
     // MARK: - After an automatic sign-in

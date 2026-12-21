@@ -10,13 +10,31 @@ struct AuthView: View {
     /// Arriving from the introduction: the content rises in behind the logo
     /// as it travels into place.
     var entrance = false
+    /// Built under the introduction while its logo holds alone: laid out
+    /// at its final size, out of sight, with the logo left to the film. When
+    /// this turns off the logo travels into place and the content rises in.
+    var holding = false
 
     /// `startingMode` and `email` start the form part-way, for pictures of it.
-    init(identity: Namespace.ID, entrance: Bool = false, startingMode: Mode? = nil, email: String = "") {
+    init(identity: Namespace.ID, entrance: Bool = false, holding: Bool = false, startingMode: Mode? = nil, email: String = "") {
         self.identity = identity
         self.entrance = entrance
+        self.holding = holding
         _mode = State(initialValue: startingMode ?? (AuthStore.hasSignedInBefore ? .signIn : .signUp))
         _email = State(initialValue: email)
+        // Under the film, laid out at the window's height from the start.
+        // Only there: a window that is not the screen (a test's, Split View)
+        // would be seeded wrong and laid out twice where it shows.
+        _screenHeight = State(initialValue: holding ? Self.windowHeight : nil)
+    }
+
+    /// The key window's height inside its safe area, as the form will be
+    /// given it, so the first layout is already the final one.
+    private static var windowHeight: CGFloat? {
+        let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+        guard let window = windows.first(where: \.isKeyWindow) else { return nil }
+        let height = window.bounds.height - window.safeAreaInsets.top - window.safeAreaInsets.bottom
+        return height > 0 ? height : nil
     }
     enum Mode: String {
         case signUp
@@ -72,10 +90,12 @@ struct AuthView: View {
                 let height = screenHeight ?? space.size.height
                 let fit = AuthLayout(height: height)
                 ScrollView {
+                    // Exactly the content width: nothing in the column can
+                    // widen it past the screen's edges.
                     form(fit)
-                        .frame(maxWidth: 420)
+                        .frame(width: max(0, min(420, space.size.width - 48)))
+                        .reportFrame("column")
                         .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 24)
                         .frame(minHeight: height)
                 }
                 .scrollBounceBehavior(.basedOnSize)
@@ -85,9 +105,14 @@ struct AuthView: View {
             // Measured past the keyboard, so rotation and split view still
             // re-measure but the keyboard does not.
             .background {
-                Color.clear
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
-                    .ignoresSafeArea(.keyboard)
+                // Read on appearing too: the height seeded from the window
+                // is replaced by the one actually given, if they differ.
+                GeometryReader { measure in
+                    Color.clear
+                        .onAppear { screenHeight = measure.size.height }
+                        .onChange(of: measure.size.height) { _, height in screenHeight = height }
+                }
+                .ignoresSafeArea(.keyboard)
             }
             .legalSheet($legalPage)
             .opacity(replaying ? 0 : 1)
@@ -101,13 +126,18 @@ struct AuthView: View {
             }
         }
         .onAppear {
-            if entrance {
+            if holding {
+                // Rises in when the film lets go.
+            } else if entrance {
                 rise()
             } else {
                 var still = Transaction()
                 still.disablesAnimations = true
                 withTransaction(still) { risen = true }
             }
+        }
+        .onChange(of: holding) { _, stillHolding in
+            if !stillHolding { rise() }
         }
         .onChange(of: auth.shouldSwitchToSignIn) { _, shouldSwitch in
             // Sign-up found an existing account and the password did not
@@ -145,7 +175,7 @@ struct AuthView: View {
                     .frame(width: fit.orbit.width, height: fit.orbit.height)
                     .reportFrame("orbit")
                     .rising(0, risen, reduceMotion)
-                if replaying {
+                if replaying || holding {
                     // Held in place while the film has the logo.
                     Image("Logo").resizable().scaledToFit().frame(width: fit.logo).hidden()
                 } else {
@@ -155,6 +185,9 @@ struct AuthView: View {
                         .reportFrame("logo")
                         .foregroundStyle(Theme.accent)
                         .accessibilityLabel("Astrya")
+                        // Arrives at full strength: the film's logo fades as
+                        // this one takes over, so the pair never dims mid-way.
+                        .transition(.identity)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -172,6 +205,7 @@ struct AuthView: View {
                 Button(action: replay) {
                     Label("How Astrya works", systemImage: "play.circle")
                         .font(.brutBody(14)).foregroundStyle(Theme.accent)
+                        .reportFrame("title.link")
                         .frame(maxWidth: .infinity, minHeight: fit.compact ? 32 : 44)
                 }
                 .buttonStyle(.plain)
@@ -180,13 +214,20 @@ struct AuthView: View {
             .rising(0, risen, reduceMotion)
             .reportFrame("title")
 
+            // A message is a group like the others, as far from the title's
+            // words above it as from the form below. The link above reaches
+            // past its words; the message takes that space back.
             if let error = auth.errorMessage {
+                gap(fit)
                 BrutNotice(text: error)
-                    .padding(.top, fit.compact ? 4 : 10)
+                    .reportFrame("notice")
+                    .padding(.top, -fit.linkSlack)
             }
             if let notice = auth.notice {
+                gap(fit)
                 BrutNotice(text: notice, tone: .info)
-                    .padding(.top, fit.compact ? 4 : 10)
+                    .reportFrame("notice")
+                    .padding(.top, -fit.linkSlack)
             }
 
             gap(fit)
@@ -356,7 +397,10 @@ struct AuthView: View {
     /// Covers every way in, Sign in with Apple included: continuing means
     /// agreeing, and both documents are one tap away.
     /// One line in every language: the largest size that fits, down to 9
-    /// points. Each link is its own button, 44 points tall, inside the line.
+    /// points. Only when even that is too wide (the largest text sizes) does
+    /// it wrap, onto two balanced lines. Each link is its own button, 44
+    /// points tall. VoiceOver reads the sentence once, whole, and offers the
+    /// two documents as its actions.
     private var legalNote: some View {
         let parts = Self.legalParts(Self.legalSentence)
         return ViewThatFits(in: .horizontal) {
@@ -364,8 +408,28 @@ struct AuthView: View {
             legalLine(parts, size: 11)
             legalLine(parts, size: 10)
             legalLine(parts, size: 9)
+            legalLines(parts, size: 10)
         }
+        // Two lines hold the sentence up to this size; past it the row stops
+        // growing (the documents themselves follow the text size).
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: .infinity, minHeight: 44)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: parts.map(\.text).joined()))
+        // VoiceOver lists the outermost action first: Terms, then Privacy.
+        .accessibilityAction(named: Text(verbatim: LegalPage.privacy.title)) { legalPage = .privacy }
+        .accessibilityAction(named: Text(verbatim: LegalPage.terms.title)) { legalPage = .terms }
+    }
+
+    private func legalLink(_ text: String, _ page: LegalPage) -> some View {
+        Button { legalPage = page } label: {
+            Text(verbatim: text).underline()
+                .foregroundStyle(Theme.fg)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .reportFrame("legal.\(page.rawValue)")
     }
 
     private func legalLine(_ parts: [(text: String, page: LegalPage?)], size: CGFloat) -> some View {
@@ -375,15 +439,7 @@ struct AuthView: View {
                 // the words apart.
                 let text = Self.keepingEdgeSpaces(part.text)
                 if let page = part.page {
-                    Button { legalPage = page } label: {
-                        Text(verbatim: text).underline()
-                            .foregroundStyle(Theme.fg)
-                            .frame(minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(.isLink)
-                    .reportFrame("legal.\(page.rawValue)")
+                    legalLink(text, page)
                 } else {
                     Text(verbatim: text).foregroundStyle(Theme.muted)
                 }
@@ -394,9 +450,56 @@ struct AuthView: View {
         .fixedSize()
     }
 
+    /// The last resort: the sentence's words shared out over two lines.
+    private func legalLines(_ parts: [(text: String, page: LegalPage?)], size: CGFloat) -> some View {
+        WordFlow(spacing: 3, lineSpacing: 0) {
+            ForEach(Array(Self.legalWords(parts).enumerated()), id: \.offset) { _, word in
+                HStack(spacing: 0) {
+                    ForEach(Array(word.enumerated()), id: \.offset) { _, piece in
+                        if let page = piece.page {
+                            legalLink(piece.text, page)
+                        } else {
+                            // As tall as the links, so every word sits on
+                            // one line with them.
+                            Text(verbatim: piece.text).foregroundStyle(Theme.muted)
+                                .frame(minHeight: 44)
+                        }
+                    }
+                }
+                .fixedSize()
+            }
+        }
+        .font(.brutBody(size))
+    }
+
+    /// The sentence as the units it may break between: each word on its own,
+    /// each link whole, and anything written against a link (a full stop)
+    /// kept with it.
+    static func legalWords(_ parts: [(text: String, page: LegalPage?)]) -> [[(text: String, page: LegalPage?)]] {
+        var words: [[(text: String, page: LegalPage?)]] = []
+        var joinsLast = false
+        for part in parts {
+            if let page = part.page {
+                if joinsLast, !words.isEmpty { words[words.count - 1].append((part.text, page)) } else { words.append([(part.text, page)]) }
+                joinsLast = true
+                continue
+            }
+            let pieces = part.text.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+            for (index, piece) in pieces.enumerated() {
+                if index == 0, joinsLast, !part.text.hasPrefix(" "), !words.isEmpty {
+                    words[words.count - 1].append((piece, nil))
+                } else {
+                    words.append([(piece, nil)])
+                }
+            }
+            joinsLast = pieces.isEmpty ? joinsLast && part.text.isEmpty : !part.text.hasSuffix(" ")
+        }
+        return words
+    }
+
     /// One translatable sentence with the two documents as markdown links,
     /// so each language can put them where its grammar wants them.
-    private static var legalSentence: String {
+    static var legalSentence: String {
         func link(_ page: LegalPage) -> String { "[\(page.title)](\(page.url.absoluteString))" }
         return L10n.string("By continuing, you agree to the \(link(.terms)) and \(link(.privacy)).")
     }
@@ -436,7 +539,8 @@ struct AuthView: View {
                 Task { await auth.sendResetCode(email: email) }
             }
             .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
-            .fixedSize()
+            // Wraps rather than run past the edge at the largest text sizes.
+            .fixedSize(horizontal: false, vertical: true)
             .frame(minHeight: fit.row)
         }
         Button(codeLabel) {
@@ -444,7 +548,7 @@ struct AuthView: View {
             Task { await auth.sendEmailCode(email: email) }
         }
         .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
-        .fixedSize()
+        .fixedSize(horizontal: false, vertical: true)
         .frame(minHeight: fit.row)
     }
 
@@ -741,6 +845,8 @@ struct AuthLayout {
     var fields: CGFloat { compact ? 8 : 14 }
     /// Rows of text that are buttons: never under 36 points tall.
     var row: CGFloat { compact ? 36 : 44 }
+    /// How far the "How Astrya works" row reaches below its words.
+    var linkSlack: CGFloat { compact ? 7 : 13 }
     /// The most a gap between two groups grows to; spare height beyond it
     /// goes above and below the whole column.
     var maxGap: CGFloat { compact ? 24 : 36 }
@@ -768,13 +874,18 @@ struct LaidOutFrames: PreferenceKey {
 }
 
 extension View {
-    /// Reports this view's frame under `name` (see `LaidOutFrames`).
-    func reportFrame(_ name: String) -> some View {
+    /// Reports this view's frame under `name` (see `LaidOutFrames`), for
+    /// the tests. Release builds measure nothing.
+    @ViewBuilder func reportFrame(_ name: String) -> some View {
+        #if DEBUG
         background {
             GeometryReader { geo in
                 Color.clear.preference(key: LaidOutFrames.self, value: [name: geo.frame(in: .global)])
             }
         }
+        #else
+        self
+        #endif
     }
 }
 

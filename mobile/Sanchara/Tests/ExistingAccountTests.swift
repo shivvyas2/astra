@@ -62,6 +62,15 @@ final class ExistingAccountTests: XCTestCase {
         XCTAssertNotEqual(AuthStore.signInResult(URLError(.badServerResponse)), offline)
     }
 
+    /// Any other network failure gets the app's plain message, not the
+    /// system's wording for it.
+    func testOtherNetworkFailuresSayTheUsualThing() {
+        let usual = AuthStore.SignInResult.failed(L10n.string("Something went wrong. Please try again."))
+        for code: URLError.Code in [.badServerResponse, .badURL, .cannotParseResponse, .secureConnectionFailed] {
+            XCTAssertEqual(AuthStore.signInResult(URLError(code)), usual, "\(code)")
+        }
+    }
+
     /// Called off while checking the existing account: nothing to say, and
     /// the person stays where they are.
     func testACancelledSecondTryShowsNothing() {

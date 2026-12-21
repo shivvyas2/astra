@@ -139,15 +139,29 @@ final class IntroductionTests: XCTestCase {
 
     // MARK: - The hand-over
 
-    /// The sign-in screen's entrance, and its tap, happen once, when it
-    /// arrives from the introduction; not again after a later sign-out.
-    func testTheEntranceIsTakenOnce() {
+    /// The form is built under the film during the logo's beat alone, so
+    /// nothing is built or laid out while the logo travels. Without the
+    /// introduction, the form simply shows.
+    func testTheFormIsBuiltBeforeTheLogoTravels() {
         var handOver = IntroHandOver()
-        XCTAssertFalse(handOver.pending)
-        handOver.arm()
-        XCTAssertTrue(handOver.pending)
-        handOver.take()
-        XCTAssertFalse(handOver.pending)
+        XCTAssertFalse(handOver.showsForm(introShowing: true), "not during the film")
+        handOver.prepare()
+        XCTAssertTrue(handOver.showsForm(introShowing: true), "under the logo, before the travel")
+        XCTAssertTrue(IntroHandOver().showsForm(introShowing: false))
+    }
+
+    /// The logo is fully up and holds still for a beat before it travels.
+    /// At the film's own end it is already up; a tap while it is still
+    /// coming up, or Skip, brings it up quickly first.
+    func testTheLogoHoldsStillBeforeItTravels() {
+        XCTAssertEqual(IntroFilm.beat, 0.3, accuracy: 0.001)
+        XCTAssertEqual(IntroFilm.reveal(at: IntroFilm.length), 0)
+        XCTAssertEqual(IntroFilm.reveal(at: IntroFilm.logoIn.upperBound), 0)
+        for time in [0, 12, IntroFilm.sceneFade.upperBound, IntroFilm.logoIn.lowerBound + 0.2] {
+            let reveal = IntroFilm.reveal(at: time)
+            XCTAssertGreaterThan(reveal, 0.2, "\(time)")
+            XCTAssertLessThanOrEqual(reveal, 0.45, "\(time)")
+        }
     }
 
     // MARK: - Captions, balanced

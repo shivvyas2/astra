@@ -341,7 +341,9 @@ final class AuthStore {
                  .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
                 return .failed(L10n.string("No connection. Check it and try again."))
             default:
-                return .failed(request.localizedDescription)
+                // The system's wording ("NSURLErrorDomain error -1011")
+                // means nothing to anyone signing in.
+                return .failed(L10n.string("Something went wrong. Please try again."))
             }
         }
         let message = error.localizedDescription.lowercased()

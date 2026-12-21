@@ -100,6 +100,17 @@ enum IntroFilm {
     }
 
     /// Skip is there until the scene has faded out.
+    /// How long the logo holds still, fully up, before it travels.
+    static let beat = 0.3
+
+    /// How long it takes to bring the logo fully up when the film is left
+    /// at `time`: nothing once the film has brought it up, a quick fade
+    /// when a tap catches it still coming up, the scene's own fade on Skip.
+    static func reveal(at time: Double) -> Double {
+        if time >= logoIn.upperBound { return 0 }
+        return time < sceneFade.upperBound ? 0.45 : 0.3
+    }
+
     static func skipShown(at time: Double) -> Bool { time < sceneFade.upperBound }
 
     /// After that, a tap anywhere moves on.
@@ -157,13 +168,15 @@ struct IntroCueClock {
     mutating func stop() { stopped = true }
 }
 
-/// The sign-in screen's entrance (content rising in, a soft tap as the logo
-/// lands) belongs to the hand-over from the introduction: armed as the
-/// introduction ends, taken once the screen has appeared.
+/// The first run's hand-over to the sign-in screen. While the logo holds
+/// alone on black, the form is built under the film, so that nothing is
+/// built or laid out while the logo travels; then the film goes.
 struct IntroHandOver {
-    private(set) var pending = false
-    mutating func arm() { pending = true }
-    mutating func take() { pending = false }
+    private(set) var formReady = false
+    mutating func prepare() { formReady = true }
+    /// Whether the form is there: always without the introduction, and
+    /// under it once prepared.
+    func showsForm(introShowing: Bool) -> Bool { !introShowing || formReady }
 }
 
 /// The first-run introduction: one film, full screen, with Skip as its only
@@ -174,12 +187,20 @@ struct AstryaIntroView: View {
     /// For pictures of the screen: a frame of the film and the second it was
     /// taken at, in place of the player (which draws blank in a snapshot).
     var still: (frame: UIImage, time: Double)?
+    /// The logo is up and holding: the status bar is back and the screen
+    /// underneath can be built, before anything moves.
+    var onPrepare: () -> Void = {}
     let onFinish: () -> Void
 
     @State private var film = IntroPlayback()
     @State private var tilt = IntroTilt()
     @State private var leaving = false
     @State private var finished = false
+    /// Handing over: the logo is up, or coming up, and the travel is next.
+    @State private var handingOver = false
+    /// The status bar is back, during the logo's beat alone, so its
+    /// return never moves the screen underneath while the logo travels.
+    @State private var prepared = false
     /// The film layer stays clear until its first frame is ready, then fades in.
     @State private var showing = false
     /// When the scene began to fade, for the fallback end.
@@ -265,13 +286,13 @@ struct AstryaIntroView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .foregroundStyle(Theme.fg)
-        // Nothing on the film but Skip; the sign-in screen brings the status
-        // bar back.
-        .statusBarHidden(true)
+        // Nothing on the film but Skip. The status bar comes back while the
+        // logo holds alone, before the hand-over.
+        .statusBarHidden(!prepared)
         // Once Skip has gone with the scene, a tap anywhere moves on.
         .contentShape(Rectangle())
         .simultaneousGesture(TapGesture().onEnded {
-            if IntroFilm.tapFinishes(at: time) { finish() }
+            if IntroFilm.tapFinishes(at: time) { handOver() }
         })
         .onAppear(perform: start)
         .onChange(of: phase) { _, value in
@@ -289,10 +310,10 @@ struct AstryaIntroView: View {
             // Does not wait on the player: an interruption near the end that
             // stops it still ends the introduction.
             guard let began = fadeBegan else { return }
-            while !Task.isCancelled, !finished {
+            while !Task.isCancelled, !finished, !handingOver {
                 try? await Task.sleep(for: .milliseconds(200))
                 if IntroFilm.shouldFinish(time: time, sinceFade: Date().timeIntervalSince(began), playing: film.isPlaying) {
-                    finish()
+                    handOver()
                     return
                 }
             }
@@ -363,23 +384,34 @@ struct AstryaIntroView: View {
         }
     }
 
-    /// The film's own end: the logo is already on black; a beat, then on.
-    private func end() {
-        Task {
-            try? await Task.sleep(for: .milliseconds(300))
-            finish()
-        }
-    }
+    /// The film's own end: the logo is already up on black.
+    private func end() { handOver() }
 
-    /// Skip: the film fades from wherever it is, the logo appears, then the
-    /// same hand-over as the film's own end.
-    private func skip() {
-        guard !leaving, !finished else { return }
+    /// Skip: the film fades from wherever it is and the logo comes up, then
+    /// the same hand-over as the film's own end.
+    private func skip() { handOver() }
+
+    /// Every way out of the film ends the same way: the logo fully up, then
+    /// the status bar back and the screen underneath built while the logo
+    /// holds still for a beat, then the travel. Nothing appears or is laid
+    /// out while the logo moves.
+    private func handOver() {
+        guard !handingOver, !finished else { return }
+        handingOver = true
+        let reveal = reduceMotion ? min(IntroFilm.reveal(at: time), 0.25) : IntroFilm.reveal(at: time)
         film.stop()
         tilt.stop()
-        withAnimation(reduceMotion ? .easeOut(duration: 0.25) : .easeInOut(duration: 0.45)) { leaving = true }
+        if reveal > 0 {
+            withAnimation(.easeInOut(duration: reveal)) { leaving = true }
+        } else {
+            // Already up; this only keeps it up once the player lets go.
+            leaving = true
+        }
         Task {
-            try? await Task.sleep(for: .milliseconds(reduceMotion ? 250 : 500))
+            try? await Task.sleep(for: .seconds(reveal))
+            prepared = true
+            onPrepare()
+            try? await Task.sleep(for: .seconds(IntroFilm.beat))
             finish()
         }
     }

@@ -6,9 +6,7 @@ struct RootView: View {
     @Namespace private var identity
     @AppStorage("astrya.introSeen") private var introSeen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Armed as the introduction hands over, so the form rises in behind the
-    /// logo; taken once the form has appeared, so a later sign-out does not
-    /// replay the entrance.
+    /// Lets the form be built under the film while the logo holds alone.
     @State private var handOver = IntroHandOver()
     /// Read here so a change of language redraws the whole app at once.
     private let language = AppLanguage.shared
@@ -34,26 +32,40 @@ struct RootView: View {
             case .signedOut:
                 // Let session restoration and any pending sign-in code take
                 // priority. Existing accounts go straight to the form.
-                if Self.showsIntro(seen: introSeen, signedInBefore: AuthStore.hasSignedInBefore, hasError: auth.errorMessage != nil, reduceMotion: reduceMotion) {
-                    AstryaIntroView(identity: identity) {
-                        handOver.arm()
-                        // The logo travels to its place on the form; under
-                        // Reduce Motion the two screens cross-fade.
-                        withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : .spring(duration: 0.7, bounce: 0.12)) {
-                            introSeen = true
-                        }
+                let intro = Self.showsIntro(seen: introSeen, signedInBefore: AuthStore.hasSignedInBefore,
+                                            hasError: auth.errorMessage != nil, reduceMotion: reduceMotion)
+                ZStack {
+                    if handOver.showsForm(introShowing: intro) {
+                        // Under the film, the form is built while the logo
+                        // holds alone, and rises in once the film has gone.
+                        AuthView(identity: identity, holding: intro)
+                            .accessibilityHidden(intro)
+                            .allowsHitTesting(!intro)
+                            // A failed sign-in link also goes straight to the
+                            // form. Clearing that error must never reopen the
+                            // intro.
+                            .onAppear { if !intro { introSeen = true } }
                     }
-                    // Out of the launch screen without a cut.
-                    .transition(.opacity)
-                } else {
-                    AuthView(identity: identity, entrance: handOver.pending)
-                        // A failed sign-in link also goes straight to the form.
-                        // Clearing that error must never reopen the intro.
-                        .onAppear {
-                            introSeen = true
-                            // After the form has read it on appearing.
-                            DispatchQueue.main.async { handOver.take() }
+                    if intro {
+                        AstryaIntroView(identity: identity, onPrepare: {
+                            #if DEBUG
+                            FrameProbe.watchIfAsked(seconds: 0.28, label: "logo beat")
+                            #endif
+                            handOver.prepare()
+                        }) {
+                            #if DEBUG
+                            FrameProbe.watchIfAsked(seconds: 1.6, label: "hand-over")
+                            #endif
+                            // The logo travels to its place on the form; under
+                            // Reduce Motion the two screens cross-fade.
+                            withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : .spring(duration: 0.7, bounce: 0.12)) {
+                                introSeen = true
+                            }
                         }
+                        // Out of the launch screen without a cut.
+                        .transition(.opacity)
+                        .zIndex(1)
+                    }
                 }
             case .awaitingCode(let destination):
                 VerifyCodeView(destination: destination)
@@ -237,6 +249,49 @@ private struct WelcomeBackBanner: View {
     }
 }
 
+#if DEBUG
+/// Logs the intervals between display frames for a while, to measure
+/// hitches without a screen recorder. Only when launched with
+/// `FRAME_PROBE=1`.
+@MainActor final class FrameProbe: NSObject {
+    static let shared = FrameProbe()
+
+    static func watchIfAsked(seconds: Double, label: String) {
+        guard ProcessInfo.processInfo.environment["FRAME_PROBE"] == "1" else { return }
+        shared.watch(seconds: seconds, label: label)
+    }
+
+    private var link: CADisplayLink?
+    private var last: CFTimeInterval = 0
+    private var until: CFTimeInterval = 0
+    private var intervals: [Double] = []
+    private var label = ""
+
+    func watch(seconds: Double, label: String) {
+        link?.invalidate()
+        self.label = label
+        intervals = []
+        // From now, so a stall before the first frame counts too.
+        last = CACurrentMediaTime()
+        until = last + seconds
+        let link = CADisplayLink(target: self, selector: #selector(tick(_:)))
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    @objc private func tick(_ link: CADisplayLink) {
+        intervals.append(max(0, link.timestamp - last) * 1000)
+        last = link.timestamp
+        guard link.timestamp >= until else { return }
+        link.invalidate()
+        self.link = nil
+        let worst = intervals.max() ?? 0
+        let over = intervals.filter { $0 > 25 }.map { String(format: "%.0f", $0) }
+        print("FRAMEPROBE \(label) frames=\(intervals.count) worst=\(String(format: "%.1f", worst))ms over25=\(over) first10=\(intervals.prefix(10).map { String(format: "%.0f", $0) })")
+    }
+}
+#endif
+
 struct LoadingScreen: View {
     var body: some View {
         ZStack {
@@ -249,6 +304,7 @@ struct LoadingScreen: View {
                 .resizable()
                 .scaledToFit()
                 .frame(width: 132)
+                .reportFrame("launch.logo")
                 .foregroundStyle(Theme.accent)
                 .overlay(alignment: .bottom) {
                     ProgressView()
@@ -257,6 +313,10 @@ struct LoadingScreen: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Loading Astrya")
+                // The launch screen centres its image on the whole screen,
+                // not the safe area: so does this.
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea()
         }
     }
 }
