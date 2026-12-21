@@ -11191,22 +11191,6 @@
         }
       }
     },
-    "Will my work situation change in the next six months?": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "શું આવતા છ મહિનામાં મારા કામની સ્થિતિ બદલાશે?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "क्या अगले छह महीनों में मेरे काम की स्थिति बदलेगी?"
-          }
-        }
-      }
-    },
     "Window closes %@.": {
       "localizations": {
         "gu": {
@@ -15493,6 +15477,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "आज पर वापस जाएँ"
+          }
+        }
+      }
+    },
+    "Ask Astrya about this day": {
+      "comment": "Transits: row under the chart that opens Ask about the day shown.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ દિવસ વિશે Astrya ને પૂછો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस दिन के बारे में Astrya से पूछें"
+          }
+        }
+      }
+    },
+    "Ask Astrya about today": {
+      "comment": "Transits: the same row when the day shown is today.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આજ વિશે Astrya ને પૂછો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज के बारे में Astrya से पूछें"
+          }
+        }
+      }
+    },
+    "What does today's sky hold for me?": {
+      "comment": "Ask: the question the transit row sends for today.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આજનું આકાશ મારા માટે શું કહે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज का आसमान मेरे लिए क्या कहता है?"
+          }
+        }
+      }
+    },
+    "What does the sky on %@ hold for me?": {
+      "comment": "Ask: the question the transit row sends for a coming day. %@ is the date with the month in words.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ નું આકાશ મારા માટે શું કહે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ का आसमान मेरे लिए क्या कहता है?"
+          }
+        }
+      }
+    },
+    "What did the sky on %@ hold for me?": {
+      "comment": "Ask: the question the transit row sends for a past day. %@ is the date with the month in words.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ નું આકાશ મારા માટે શું લાવ્યું હતું?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ का आसमान मेरे लिए क्या लाया था?"
+          }
+        }
+      }
+    },
+    "What did yesterday hold for me?": {
+      "comment": "Ask: a written starter question about yesterday.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ગઈકાલે મારા માટે શું રહ્યું?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कल मेरे लिए क्या रहा?"
           }
         }
       }

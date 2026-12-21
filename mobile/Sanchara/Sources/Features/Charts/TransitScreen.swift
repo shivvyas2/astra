@@ -1,5 +1,70 @@
 import SwiftUI
 
+/// What "Ask Astrya about this day" carries to Ask, and the row that offers it.
+/// Days are told apart by calendar day in the chart's time zone, never by
+/// instant and never in the phone's zone.
+enum TransitQuestion {
+    /// The row's words and the question it sends.
+    struct Row: Equatable {
+        let title: String
+        let question: String
+    }
+
+    private enum Relation { case today, past, coming }
+
+    private static func relation(of day: Date, to today: Date, timeZone: TimeZone) -> Relation {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        switch calendar.compare(day, to: today, toGranularity: .day) {
+        case .orderedSame: return .today
+        case .orderedAscending: return .past
+        case .orderedDescending: return .coming
+        }
+    }
+
+    /// "March 5, 2027" or "5 March 2027" by the region, always the month as a
+    /// word: a numeric date means two different days in two regions.
+    private static func written(_ day: Date, timeZone: TimeZone, locale: Locale) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = timeZone
+        formatter.setLocalizedDateFormatFromTemplate("dMMMMy")
+        return formatter.string(from: day)
+    }
+
+    /// The question about `day`, in `locale`'s language, naming the date.
+    static func text(for day: Date, today: Date, timeZone: TimeZone, locale: Locale) -> String {
+        func say(_ resource: LocalizedStringResource) -> String {
+            var resource = resource
+            resource.locale = locale
+            return String(localized: resource)
+        }
+        let date = written(day, timeZone: timeZone, locale: locale)
+        switch relation(of: day, to: today, timeZone: timeZone) {
+        case .today: return say("What does today's sky hold for me?")
+        case .coming: return say("What does the sky on \(date) hold for me?")
+        case .past: return say("What did the sky on \(date) hold for me?")
+        }
+    }
+
+    /// Nil when there is no sky on screen to ask about, or no way to ask.
+    static func row(skyMoment: Date?, today: Date, timeZone: TimeZone, canAsk: Bool,
+                    locale: Locale = L10n.locale) -> Row? {
+        guard canAsk, let skyMoment else { return nil }
+        func say(_ resource: LocalizedStringResource) -> String {
+            var resource = resource
+            resource.locale = locale
+            return String(localized: resource)
+        }
+        let isToday = relation(of: skyMoment, to: today, timeZone: timeZone) == .today
+        return Row(
+            title: isToday ? say("Ask Astrya about today") : say("Ask Astrya about this day"),
+            question: text(for: skyMoment, today: today, timeZone: timeZone, locale: locale)
+        )
+    }
+}
+
 /// The sky on any day, drawn as a second layer over the birth chart: a row to
 /// move through the days, a switch between counting from the Lagna and from
 /// the Moon, the chart, its key, and the sky's planets in a list. It lives
@@ -9,6 +74,8 @@ struct TransitScreen: View {
     let script: NameScript
     /// The key starts open. Only pictures use it.
     var keyStartsOpen = false
+    /// Opens Ask with a question. Nil hides the "Ask Astrya about this day" row.
+    var onAsk: ((String) -> Void)?
 
     @State private var model: TransitModel
     @State private var selectedHouse: KundliHouse?
@@ -16,8 +83,10 @@ struct TransitScreen: View {
     @Environment(\.scenePhase) private var scenePhase
 
     /// `model` is for pictures and tests; the screen otherwise makes its own.
-    init(chart: NatalChart, script: NameScript, model: TransitModel? = nil, keyStartsOpen: Bool = false) {
+    init(chart: NatalChart, script: NameScript, model: TransitModel? = nil, keyStartsOpen: Bool = false,
+         onAsk: ((String) -> Void)? = nil) {
         self.chart = chart
+        self.onAsk = onAsk
         self.script = script
         self.keyStartsOpen = keyStartsOpen
         _model = State(initialValue: model ?? TransitModel(chart: chart))
@@ -56,6 +125,7 @@ struct TransitScreen: View {
                 .font(.brutBody(13))
                 .foregroundStyle(Theme.fg)
                 .fixedSize(horizontal: false, vertical: true)
+            askRow
             if model.sky != nil {
             ChartKey(
                 planets: chart.planets.map(\.name),
@@ -86,6 +156,18 @@ struct TransitScreen: View {
             guard phase == .active, model.day == nil else { return }
             let model = model
             Task { await model.load() }
+        }
+    }
+
+    /// Asks about the day on screen: the sky drawn, which is not always the
+    /// day in the date row while another one loads.
+    @ViewBuilder
+    private var askRow: some View {
+        if let onAsk,
+           let row = TransitQuestion.row(skyMoment: model.skyMoment, today: Date(),
+                                         timeZone: model.timeZone, canAsk: true) {
+            ViewMoreRow(title: row.title) { onAsk(row.question) }
+                .accessibilityHint(L10n.string("Opens Ask with this question ready to send"))
         }
     }
 

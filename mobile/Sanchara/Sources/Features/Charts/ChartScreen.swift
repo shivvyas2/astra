@@ -227,7 +227,8 @@ struct ChartScreen: View {
                 sudarshan(content)
             case .transit:
                 // Its own fetch, not the chart set's; a new chart starts afresh.
-                TransitScreen(chart: chart, script: script, model: transit, keyStartsOpen: keyStartsOpen)
+                TransitScreen(chart: chart, script: script, model: transit, keyStartsOpen: keyStartsOpen,
+                              onAsk: ask)
                     .id(KundliReveal.key(for: chart))
             case .dasha:
                 about

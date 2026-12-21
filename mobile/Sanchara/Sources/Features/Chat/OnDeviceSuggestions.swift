@@ -152,7 +152,7 @@ final class SuggestionEngine {
         case .vedic:
             [
                 L10n.string("When does my current dasha period end, and what changes then?"),
-                L10n.string("Will my work situation change in the next six months?"),
+                L10n.string("What did yesterday hold for me?"),
                 L10n.string("What is the one thing in my chart I should act on this year?"),
             ]
         case .western:
