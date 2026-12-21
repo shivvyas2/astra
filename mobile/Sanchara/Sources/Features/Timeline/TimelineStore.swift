@@ -22,6 +22,39 @@ struct DashaBand: Identifiable, Hashable {
         let lord: String
         let start: String
         let end: String
+        /// The third level. Nil from an older server and from payloads cached
+        /// before it existed; the row then has nothing to open.
+        let pratyantars: [Pratyantar]?
+
+        init(lord: String, start: String, end: String, pratyantars: [Pratyantar]?) {
+            self.lord = lord
+            self.start = start
+            self.end = end
+            self.pratyantars = pratyantars
+        }
+
+        private enum CodingKeys: String, CodingKey { case lord, start, end, pratyantars }
+
+        /// The sub-period's own fields are required as ever. The third level is
+        /// cosmetic, so a bad entry drops itself and a value of the wrong shape
+        /// becomes nil, rather than failing the whole timeline.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            lord = try c.decode(String.self, forKey: .lord)
+            start = try c.decode(String.self, forKey: .start)
+            end = try c.decode(String.self, forKey: .end)
+            let entries = (try? c.decodeIfPresent([Lossy<Pratyantar>].self, forKey: .pratyantars)) ?? nil
+            pratyantars = entries?.compactMap(\.value)
+        }
+
+        /// Stable across reloads, unlike an index.
+        var id: String { "\(lord)-\(start)" }
+        var hasThirdLevel: Bool { !(pratyantars ?? []).isEmpty }
+
+        /// "Mar 2027 to Sep 2027", or nil when a date does not parse.
+        var rangeLabel: String? {
+            TimelineDate.rangeLabel(start: start, end: end, formatter: TimelineDate.month)
+        }
     }
 
     init(
@@ -80,6 +113,28 @@ extension DashaBand: Decodable {
             stale: try c.decodeIfPresent(Bool.self, forKey: .stale) ?? false
         )
     }
+}
+
+/// One third-level period inside a sub-period.
+struct Pratyantar: Decodable, Hashable {
+    let lord: String
+    let start: String // ISO date
+    let end: String
+
+    /// "5 Mar 2027 to 21 Apr 2027": calendar days in the phone's region
+    /// order, joined by a catalog word so every language reads it naturally.
+    /// Nil when either date does not parse.
+    var rangeLabel: String? {
+        TimelineDate.rangeLabel(start: start, end: end, formatter: TimelineDate.day)
+    }
+
+    func contains(today: String) -> Bool { start <= today && today < end }
+}
+
+/// Decodes to nil instead of throwing, so one bad array element is skipped.
+private struct Lossy<T: Decodable>: Decodable {
+    let value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
 }
 
 /// The mahadasha–antardasha pair running today, with the server's summary of
@@ -265,6 +320,14 @@ enum TimelineDate {
         f.locale = L10n.locale
         f.setLocalizedDateFormatFromTemplate(format)
         return f
+    }
+
+    /// Two ISO dates as "<from> to <to>" with `formatter`; one date when they
+    /// read the same; nil when either does not parse.
+    static func rangeLabel(start: String, end: String, formatter: DateFormatter) -> String? {
+        guard let s = parse(start), let e = parse(end) else { return nil }
+        let from = formatter.string(from: s), to = formatter.string(from: e)
+        return from == to ? from : L10n.string("\(from) to \(to)")
     }
 
     static var day: DateFormatter { display("dMMMy") }

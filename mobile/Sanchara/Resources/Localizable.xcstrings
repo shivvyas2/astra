@@ -19,6 +19,22 @@
     "%@ / %@": {
       "shouldTranslate": false
     },
+    "%@ to %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ થી %@ સુધી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ से %@ तक"
+          }
+        }
+      }
+    },
     "%@ a month": {
       "localizations": {
         "gu": {
@@ -95,6 +111,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, %@ बजे"
+          }
+        }
+      }
+    },
+    "%@ house (%@)": {
+      "comment": "Ashtakavarga: one house with its sign. Arguments: the house (English gets an ordinal, 11th; Hindi and Gujarati get a plain number, 11, so write it as a house number), then the sign's name.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ભાવ %1$@ (%2$@)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाव %1$@ (%2$@)"
           }
         }
       }
@@ -1239,6 +1272,22 @@
         }
       }
     },
+    "AI interprets your chart. Check the placements behind a reading and track which predictions come true.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI તમારી કુંડળીનો અર્થ સમજાવે છે. ફળાદેશ કઈ ગ્રહસ્થિતિ પર આધારિત છે તે જુઓ અને કઈ ભવિષ્યવાણીઓ સાચી પડે છે તેની નોંધ રાખો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI आपकी कुंडली का अर्थ समझाता है। देखें कि फलादेश किन ग्रहों की स्थिति पर आधारित है और दर्ज करें कि कौन सी भविष्यवाणियाँ सच होती हैं।"
+          }
+        }
+      }
+    },
     "ALERT · %@": {
       "localizations": {
         "gu": {
@@ -2119,6 +2168,22 @@
         }
       }
     },
+    "Ask about your future": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારા ભવિષ્ય વિશે પૂછો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपने भविष्य के बारे में पूछें"
+          }
+        }
+      }
+    },
     "Ask anything. Every answer is read from your real birth chart.": {
       "localizations": {
         "gu": {
@@ -2243,6 +2308,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "इवेंट जोड़ने के लिए Astrya को अनुमति चाहिए। इसे सेटिंग्स, Astrya, कैलेंडर में चालू करें।"
+          }
+        }
+      }
+    },
+    "Astrya uses your birth date, time and place to calculate where the Sun, Moon and planets were.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારા જન્મની તારીખ, સમય અને સ્થળ પરથી Astrya એ સમયે સૂર્ય, ચંદ્ર અને ગ્રહો ક્યાં હતા તેની ગણતરી કરે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके जन्म की तारीख, समय और जगह से Astrya गणना करता है कि उस वक्त सूर्य, चंद्रमा और ग्रह कहाँ थे।"
           }
         }
       }
@@ -2404,13 +2485,13 @@
         "gu": {
           "stringUnit": {
             "state": "translated",
-            "value": "કુંડળી"
+            "value": "જન્મ કુંડળી"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "कुंडली"
+            "value": "जन्म कुंडली"
           }
         }
       }
@@ -2491,6 +2572,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "जन्म"
+          }
+        }
+      }
+    },
+    "Born on the 24th? In numerology, your birth number is 6. Astrya adds the digits of your day of birth.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારો જન્મ 24મીએ થયો છે? તો અંકશાસ્ત્ર મુજબ તમારો મૂળાંક 6 છે. Astrya તમે જે તારીખે જન્મ્યા તેના અંકોનો સરવાળો કરે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका जन्म 24 तारीख को हुआ था? अंक ज्योतिष के अनुसार आपका मूलांक 6 है। Astrya इसे निकालने के लिए उस तारीख के अंक जोड़ता है।"
           }
         }
       }
@@ -4352,6 +4449,22 @@
         }
       }
     },
+    "From %@ %@, part %lld of %lld": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ માંથી, %4$lld માંથી ભાગ %3$lld"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ से, %4$lld में से भाग %3$lld"
+          }
+        }
+      }
+    },
     "From things you've told me. Untick anything that isn't right. Nothing is saved until you tap add.": {
       "localizations": {
         "gu": {
@@ -4732,6 +4845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "भाव अपनी जगह पर तय रहते हैं। ऊपर वाला हीरा हमेशा पहला भाव है। हर भाव में लिखा अंक उसकी राशि है, मेष से गिना हुआ। किसी भाव पर टैप करके देखें उसमें क्या है।"
+          }
+        }
+      }
+    },
+    "How Astrya works": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Astrya કેવી રીતે કામ કરે છે"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Astrya कैसे काम करता है"
           }
         }
       }
@@ -5737,6 +5866,22 @@
         }
       }
     },
+    "Navamsa needs a connection the first time.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નવાંશને પહેલી વાર ઇન્ટરનેટ કનેક્શન જોઈએ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नवांश को पहली बार इंटरनेट कनेक्शन चाहिए।"
+          }
+        }
+      }
+    },
     "Needs iOS 26 or later": {
       "localizations": {
         "gu": {
@@ -6258,18 +6403,18 @@
         }
       }
     },
-    "One email, one password, and we'll build your real birth chart next.": {
+    "One sky, two charts": {
       "localizations": {
         "gu": {
           "stringUnit": {
             "state": "translated",
-            "value": "એક ઈમેલ, એક પાસવર્ડ, અને પછી અમે તમારી સાચી કુંડળી બનાવીશું."
+            "value": "એક આકાશ, બે કુંડળીઓ"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "एक ईमेल, एक पासवर्ड, और फिर हम आपकी असली कुंडली बनाएँगे।"
+            "value": "एक आसमान, दो कुंडलियाँ"
           }
         }
       }
@@ -6625,6 +6770,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "अन्य"
+          }
+        }
+      }
+    },
+    "Out of 337 across twelve houses; 28 is an average house.": {
+      "comment": "Ashtakavarga: the scale of the total table.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "બાર ભાવમાં કુલ 337 અંક; 28 એક સરેરાશ ભાવ છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बारह भावों में कुल 337 अंक; 28 एक औसत भाव है।"
+          }
+        }
+      }
+    },
+    "Out of 8 in each house; 4 or more counts as support.": {
+      "comment": "Ashtakavarga: the scale of one planet's table.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દરેક ભાવમાં 8 માંથી; 4 કે વધુ અંક ટેકો ગણાય."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर भाव में 8 में से; 4 या ज़्यादा अंक सहारा माने जाते हैं।"
           }
         }
       }
@@ -8514,6 +8693,93 @@
         }
       }
     },
+    "strongest": {
+      "comment": "Ashtakavarga, read aloud after a house's points when the chart marks it as the strongest.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી મજબૂત"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे मज़बूत"
+          }
+        }
+      }
+    },
+    "Strongest, tied: %@, %lld points.": {
+      "comment": "Ashtakavarga, several houses tied for strongest, so the adjective is plural where the language needs it. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Strongest, tied: %1$@, %2$lld point."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Strongest, tied: %1$@, %2$lld points."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી મજબૂત, બરાબરીમાં: %1$@, %2$lld અંક."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे मज़बूत, बराबरी पर: %1$@, %2$lld अंक।"
+          }
+        }
+      }
+    },
+    "Strongest: %@, %lld points.": {
+      "comment": "Ashtakavarga, one strongest house. Arguments: that house with its sign, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Strongest: %1$@, %2$lld point."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Strongest: %1$@, %2$lld points."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી મજબૂત: %1$@, %2$lld અંક."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे मज़बूत: %1$@, %2$lld अंक।"
+          }
+        }
+      }
+    },
     "Study": {
       "localizations": {
         "gu": {
@@ -8654,6 +8920,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "सूर्य राशि"
+          }
+        }
+      }
+    },
+    "That took too long. Try again.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આમાં ઘણો સમય લાગ્યો. ફરી પ્રયત્ન કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसमें बहुत देर लगी। फिर कोशिश करें।"
+          }
+        }
+      }
+    },
+    "Third level": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ત્રીજું સ્તર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तीसरा स्तर"
           }
         }
       }
@@ -9301,6 +9599,22 @@
     "The server has no APNs key, so it sends nothing. Set the APNS_* variables on Vercel.": {
       "shouldTranslate": false
     },
+    "The sky at your birth": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારા જન્મ સમયનું આકાશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके जन्म के समय का आसमान"
+          }
+        }
+      }
+    },
     "The stars are unreachable right now.": {
       "localizations": {
         "gu": {
@@ -9425,6 +9739,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "सोच रहे हैं कि क्या पूछें…"
+          }
+        }
+      }
+    },
+    "This chart's Lagna changes if your birth time is off by about %lld minutes.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This chart's Lagna changes if your birth time is off by about %lld minute."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "This chart's Lagna changes if your birth time is off by about %lld minutes."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "જો જન્મ સમય આશરે %lld મિનિટ પણ આગળ-પાછળ હોય, તો આ કુંડળીનું લગ્ન બદલાઈ જાય છે."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "જો જન્મ સમય આશરે %lld મિનિટ પણ આગળ-પાછળ હોય, તો આ કુંડળીનું લગ્ન બદલાઈ જાય છે."
+                }
+              }
+            }
+          }
+        },
+        "hi": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "अगर जन्म समय लगभग %lld मिनट भी आगे-पीछे हो, तो इस कुंडली का लग्न बदल जाता है।"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "अगर जन्म समय लगभग %lld मिनट भी आगे-पीछे हो, तो इस कुंडली का लग्न बदल जाता है।"
+                }
+              }
+            }
           }
         }
       }
@@ -9617,6 +9989,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "इस नंबर पर बहुत सारे कोड भेजे गए। एक मिनट रुककर फिर कोशिश करें।"
+          }
+        }
+      }
+    },
+    "Total": {
+      "comment": "Ashtakavarga: the chip for the total of all seven planets' points.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કુલ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुल"
           }
         }
       }
@@ -9899,6 +10288,22 @@
         }
       }
     },
+    "Vedic and Western": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વૈદિક અને પશ્ચિમી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वैदिक और पश्चिमी"
+          }
+        }
+      }
+    },
     "Vedic astrology divides a life into a fixed sequence of chapters, each ruled by one planet. The sequence is called Vimshottari dasha. Which chapter you were born into depends on where the Moon was at the moment of your birth, and everything after follows in order.": {
       "localizations": {
         "gu": {
@@ -9911,6 +10316,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "वैदिक ज्योतिष जीवन को अध्यायों के एक तय क्रम में बाँटता है, हर अध्याय का स्वामी एक ग्रह होता है। इस क्रम को विंशोत्तरी दशा कहते हैं। आप किस अध्याय में पैदा हुए, यह इस पर निर्भर है कि आपके जन्म के समय चंद्र कहाँ था, और उसके बाद सब कुछ क्रम से आता है।"
+          }
+        }
+      }
+    },
+    "Vedic astrology measures from the stars. Western astrology measures from the seasons.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વૈદિક જ્યોતિષમાં તારાઓના આધારે અને પશ્ચિમી જ્યોતિષમાં ઋતુઓના આધારે ગ્રહોની સ્થિતિ માપવામાં આવે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वैदिक ज्योतिष में तारों के आधार पर और पश्चिमी ज्योतिष में ऋतुओं के आधार पर ग्रहों की स्थिति मापी जाती है।"
           }
         }
       }
@@ -10075,22 +10496,6 @@
         }
       }
     },
-    "We'll text you a code. No password needed.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "અમે તમને એક કોડ મોકલીશું. પાસવર્ડની જરૂર નથી."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हम आपको एक कोड भेजेंगे। पासवर्ड की ज़रूरत नहीं।"
-          }
-        }
-      }
-    },
     "We'll use noon and avoid anything that depends on the exact hour: their ascendant, houses and the Moon's exact degree. You can add the time later.": {
       "localizations": {
         "gu": {
@@ -10119,6 +10524,93 @@
           "stringUnit": {
             "state": "translated",
             "value": "हम दोपहर 12 बजे का समय लेंगे और सही घंटे पर टिकी चीज़ें छोड़ देंगे: आपका लग्न, भाव और चंद्रमा का सही अंश। समय आप बाद में जोड़ सकते हैं।"
+          }
+        }
+      }
+    },
+    "weakest": {
+      "comment": "Ashtakavarga, read aloud after a house's points when the chart marks it as the weakest.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી નબળો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे कमज़ोर"
+          }
+        }
+      }
+    },
+    "Weakest, tied: %@, %lld points.": {
+      "comment": "Ashtakavarga, several houses tied for weakest, so the adjective is plural where the language needs it. Arguments: the house or houses with the sign in each, as \"11th house (Sagittarius)\" made from the \"%@ house (%@)\" entry, then the points.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weakest, tied: %1$@, %2$lld point."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weakest, tied: %1$@, %2$lld points."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી નબળા, બરાબરીમાં: %1$@, %2$lld અંક."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे कमज़ोर, बराबरी पर: %1$@, %2$lld अंक।"
+          }
+        }
+      }
+    },
+    "Weakest: %@, %lld points.": {
+      "comment": "Ashtakavarga, one weakest house. Arguments: that house with its sign, as \"9th house (Libra)\" made from the \"%@ house (%@)\" entry, then the points.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weakest: %1$@, %2$lld point."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Weakest: %1$@, %2$lld points."
+                }
+              }
+            }
+          }
+        },
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૌથી નબળો: %1$@, %2$lld અંક."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबसे कमज़ोर: %1$@, %2$lld अंक।"
           }
         }
       }
@@ -10247,6 +10739,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "मेरा %@ भाव (%@) %@ के बारे में क्या कहता है?"
+          }
+        }
+      }
+    },
+    "What does my %@ house in %@ (%@) say about %@?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારા %2$@માં %1$@ ભાવ (%3$@) %4$@ વિશે શું કહે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरे %2$@ में %1$@ भाव (%3$@) %4$@ के बारे में क्या कहता है?"
           }
         }
       }
@@ -10811,22 +11319,6 @@
         }
       }
     },
-    "Will my work situation change in the next six months?": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "શું આવતા છ મહિનામાં મારા કામની સ્થિતિ બદલાશે?"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "क्या अगले छह महीनों में मेरे काम की स्थिति बदलेगी?"
-          }
-        }
-      }
-    },
     "Window closes %@.": {
       "localizations": {
         "gu": {
@@ -10939,22 +11431,6 @@
         }
       }
     },
-    "Working": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "થઈ રહ્યું છે"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "हो रहा है"
-          }
-        }
-      }
-    },
     "Writing what this means for you…": {
       "localizations": {
         "gu": {
@@ -10967,6 +11443,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "आपके लिए इसका मतलब लिखा जा रहा है…"
+          }
+        }
+      }
+    },
+    "You already have an account with this email. Sign in with your password, or get a code by email.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ ઈમેલથી તમારું ખાતું પહેલેથી છે. તમારા પાસવર્ડથી સાઇન ઇન કરો, અથવા ઇમેઇલ પર કોડ મેળવો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस ईमेल से आपका खाता पहले से है। अपने पासवर्ड से साइन इन करें, या ईमेल पर कोड पाएं।"
+          }
+        }
+      }
+    },
+    "You already have an account, so we signed you in.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારું ખાતું પહેલેથી છે, તેથી અમે તમને સાઇન ઇન કરી દીધા."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका खाता पहले से है, इसलिए हमने आपको साइन इन कर दिया।"
           }
         }
       }
@@ -11095,22 +11603,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "आप और %@"
-          }
-        }
-      }
-    },
-    "You already have an account with this email. Sign in instead.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "આ ઈમેલથી તમારું ખાતું પહેલેથી છે. સાઇન ઇન કરો."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "इस ईमेल से आपका खाता पहले से है। साइन इन करें।"
           }
         }
       }
@@ -11259,22 +11751,6 @@
         }
       }
     },
-    "Your birth chart: where every planet sat when you were born.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "તમારી કુંડળી: તમારા જન્મ વખતે દરેક ગ્રહ ક્યાં હતો."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपकी कुंडली: आपके जन्म के समय हर ग्रह कहाँ था।"
-          }
-        }
-      }
-    },
     "Your birth date, time and place, and the chart worked out from them.": {
       "localizations": {
         "gu": {
@@ -11319,6 +11795,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "आपका जन्म विवरण, फ़ोटो और अकाउंट।"
+          }
+        }
+      }
+    },
+    "Your birth number": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારો મૂળાંક"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका मूलांक"
           }
         }
       }
@@ -11499,22 +11991,6 @@
         }
       }
     },
-    "Your number, one code, and we'll build your real birth chart next.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "તમારો નંબર, એક કોડ, અને પછી અમે તમારી સાચી જન્મ કુંડળી બનાવીશું."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपका नंबर, एक कोड, और फिर हम आपकी असली जन्म कुंडली बनाएँगे।"
-          }
-        }
-      }
-    },
     "Your numbers, from your name and birth date": {
       "localizations": {
         "gu": {
@@ -11611,6 +12087,22 @@
         }
       }
     },
+    "Your reading": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારું ફળાદેશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका फलादेश"
+          }
+        }
+      }
+    },
     "Your readings": {
       "localizations": {
         "gu": {
@@ -11655,22 +12147,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "आपकी रीडिंग और हर स्क्रीन यही आकार इस्तेमाल करती है। अगर iOS में आकार बड़ा है, तो Astrya iOS का पालन करता है।"
-          }
-        }
-      }
-    },
-    "Your real birth chart, read by the stars.": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "તમારી સાચી કુંડળી, તારાઓના મુખે."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आपकी असली कुंडली, सितारों की ज़ुबानी।"
           }
         }
       }
@@ -11870,6 +12346,22 @@
         }
       }
     },
+    "debilitated": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નીચ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नीच"
+          }
+        }
+      }
+    },
     "degrees": {
       "localizations": {
         "gu": {
@@ -11914,6 +12406,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@–%@ के दौरान"
+          }
+        }
+      }
+    },
+    "exalted": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ઉચ્ચ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उच्च"
           }
         }
       }
@@ -12164,6 +12672,22 @@
         }
       }
     },
+    "own sign": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સ્વરાશિ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्वराशि"
+          }
+        }
+      }
+    },
     "password": {
       "localizations": {
         "gu": {
@@ -12298,6 +12822,22 @@
         }
       }
     },
+    "same sign as the birth chart": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "જન્મ કુંડળી જેવી જ રાશિ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जन्म कुंडली वाली ही राशि"
+          }
+        }
+      }
+    },
     "save %lld%%": {
       "localizations": {
         "gu": {
@@ -12348,6 +12888,22 @@
     },
     "started %@": {
       "shouldTranslate": false
+    },
+    "too close to the Sun": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્યની બહુ નજીક"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य के बहुत पास"
+          }
+        }
+      }
     },
     "trine": {
       "localizations": {
@@ -13362,6 +13918,2387 @@
           "stringUnit": {
             "state": "translated",
             "value": "App Store पर Astrya को रेटिंग दें"
+          }
+        }
+      }
+    },
+    "Your profile is incomplete.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી પ્રોફાઇલ અધૂરી છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी प्रोफ़ाइल अधूरी है।"
+          }
+        }
+      }
+    },
+    "Add a photo so your chart feels like yours.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "એક ફોટો ઉમેરો જેથી તમારી કુંડળી તમારી પોતાની લાગે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक फ़ोटो जोड़ें ताकि आपकी कुंडली आपकी अपनी लगे।"
+          }
+        }
+      }
+    },
+    "Add photo": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ફોટો ઉમેરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ोटो जोड़ें"
+          }
+        }
+      }
+    },
+    "Profile incomplete: add a photo": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પ્રોફાઇલ અધૂરી છે: એક ફોટો ઉમેરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रोफ़ाइल अधूरी है: एक फ़ोटो जोड़ें"
+          }
+        }
+      }
+    },
+    "Profile incomplete": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પ્રોફાઇલ અધૂરી છે"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रोफ़ाइल अधूरी है"
+          }
+        }
+      }
+    },
+    "Charts": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કુંડળી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कुंडली"
+          }
+        }
+      }
+    },
+    "Your birth chart, and every chart read from it.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી કુંડળી, અને તેના પરથી વંચાતો દરેક ચાર્ટ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी कुंडली, और उससे पढ़ा गया हर चार्ट।"
+          }
+        }
+      }
+    },
+    "Akshavedamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "અક્ષવેદાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अक्षवेदांश"
+          }
+        }
+      }
+    },
+    "Bhava Chalit": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ભાવ ચલિત"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाव चलित"
+          }
+        }
+      }
+    },
+    "Career and standing.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કારકિર્દી અને પ્રતિષ્ઠા."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "करियर और प्रतिष्ठा।"
+          }
+        }
+      }
+    },
+    "Chaturthamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચતુર્થાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चतुर्थांश"
+          }
+        }
+      }
+    },
+    "Chaturvimsamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચતુર્વિંશાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चतुर्विंशांश"
+          }
+        }
+      }
+    },
+    "Children.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સંતાન."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "संतान।"
+          }
+        }
+      }
+    },
+    "Dasamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દશમાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दशमांश"
+          }
+        }
+      }
+    },
+    "Difficulties.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મુશ્કેલીઓ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कठिनाइयाँ।"
+          }
+        }
+      }
+    },
+    "Drekkana": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દ્રેષ્કાણ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "द्रेष्काण"
+          }
+        }
+      }
+    },
+    "Dwadasamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દ્વાદશાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "द्वादशांश"
+          }
+        }
+      }
+    },
+    "Each house read three ways at once: from the Lagna, the Moon and the Sun.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દરેક ભાવ ત્રણ રીતે એકસાથે: લગ્ન, ચંદ્ર અને સૂર્યથી."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर भाव तीन तरह से एक साथ: लग्न, चंद्र और सूर्य से।"
+          }
+        }
+      }
+    },
+    "Education.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "શિક્ષણ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शिक्षा।"
+          }
+        }
+      }
+    },
+    "Home and property.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ઘર અને મિલકત."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "घर और संपत्ति।"
+          }
+        }
+      }
+    },
+    "Hora": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "હોરા"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "होरा"
+          }
+        }
+      }
+    },
+    "Houses measured from the exact rising degree, so a planet near an edge can change house.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ભાવ ઉદયના ચોક્કસ અંશથી મપાય છે, એટલે કિનારે રહેલો ગ્રહ બીજા ભાવમાં જઈ શકે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाव उदय के ठीक अंश से नापे जाते हैं, इसलिए किनारे के पास का ग्रह दूसरे भाव में जा सकता है।"
+          }
+        }
+      }
+    },
+    "Khavedamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ખવેદાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खवेदांश"
+          }
+        }
+      }
+    },
+    "Lagna": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "લગ્ન"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लग्न"
+          }
+        }
+      }
+    },
+    "Marriage, the partner, and the inner strength of each planet.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "લગ્ન, જીવનસાથી, અને દરેક ગ્રહની આંતરિક શક્તિ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "विवाह, जीवनसाथी, और हर ग्रह की भीतरी शक्ति।"
+          }
+        }
+      }
+    },
+    "Moon": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્ર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्र"
+          }
+        }
+      }
+    },
+    "Moon chart": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્ર કુંડળી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्र कुंडली"
+          }
+        }
+      }
+    },
+    "Navamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નવાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नवांश"
+          }
+        }
+      }
+    },
+    "Parents.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "માતા-પિતા."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "माता-पिता।"
+          }
+        }
+      }
+    },
+    "Points each sign earns from all the planets. More points, more support.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દરેક રાશિને બધા ગ્રહો તરફથી મળેલા અંક. જેટલા વધુ અંક, તેટલો વધુ ટેકો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर राशि को सभी ग्रहों से मिले अंक। जितने ज़्यादा अंक, उतना ज़्यादा सहारा।"
+          }
+        }
+      }
+    },
+    "Saptamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સપ્તાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सप्तांश"
+          }
+        }
+      }
+    },
+    "Saptavimsamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સપ્તવિંશાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सप्तविंशांश"
+          }
+        }
+      }
+    },
+    "Shashtiamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ષષ્ટ્યંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "षष्ठ्यंश"
+          }
+        }
+      }
+    },
+    "Shodasamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ષોડશાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "षोडशांश"
+          }
+        }
+      }
+    },
+    "Siblings, and courage.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ભાઈ-બહેન, અને હિંમત."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाई-बहन, और साहस।"
+          }
+        }
+      }
+    },
+    "Spiritual practice.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સાધના."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "साधना।"
+          }
+        }
+      }
+    },
+    "Strengths and weaknesses.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "શક્તિ અને નબળાઈઓ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ताकत और कमज़ोरियाँ।"
+          }
+        }
+      }
+    },
+    "Sudarshan Chakra": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સુદર્શન ચક્ર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सुदर्शन चक्र"
+          }
+        }
+      }
+    },
+    "Undo selection": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પસંદગી રદ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चयन हटाएँ"
+          }
+        }
+      }
+    },
+    "Use your full name for numerology.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "અંકશાસ્ત્ર માટે તમારું પૂરું નામ લખો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अंक ज्योतिष के लिए अपना पूरा नाम लिखें।"
+          }
+        }
+      }
+    },
+    "Check both names. Use letters, not numbers, links or placeholders.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નામ અને અટક તપાસો. અક્ષરો જ લખો, આંકડા, લિંક કે નમૂનાના નામ નહીં."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नाम और उपनाम जाँचें। केवल अक्षर लिखें, अंक, लिंक या उदाहरण नहीं।"
+          }
+        }
+      }
+    },
+    "I checked my name, birth date, time and place.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મેં મારું નામ, જન્મતારીખ, સમય અને સ્થળ તપાસ્યાં છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मैंने अपना नाम, जन्म की तारीख, समय और जगह जाँच ली है।"
+          }
+        }
+      }
+    },
+    "Sun": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્ય"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य"
+          }
+        }
+      }
+    },
+    "Sun chart": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્ય કુંડળી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य कुंडली"
+          }
+        }
+      }
+    },
+    "The father's line.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પિતાનું કુળ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पिता का कुल।"
+          }
+        }
+      }
+    },
+    "The mother's line.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "માતાનું કુળ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "माँ का कुल।"
+          }
+        }
+      }
+    },
+    "The past behind the present.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વર્તમાન પાછળનો ભૂતકાળ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वर्तमान के पीछे का अतीत।"
+          }
+        }
+      }
+    },
+    "The points one planet gives each sign.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "એક ગ્રહ દરેક રાશિને જે અંક આપે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक ग्रह हर राशि को जो अंक देता है।"
+          }
+        }
+      }
+    },
+    "The same sky counted from your Moon: how life feels from the inside.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "એ જ આકાશ તમારા ચંદ્રથી ગણેલું: અંદરથી જીવન કેવું લાગે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वही आकाश आपके चंद्र से गिना हुआ: भीतर से जीवन कैसा लगता है।"
+          }
+        }
+      }
+    },
+    "The same sky counted from your Sun: your standing and vitality.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "એ જ આકાશ તમારા સૂર્યથી ગણેલું: તમારી પ્રતિષ્ઠા અને જોમ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वही आकाश आपके सूर्य से गिना हुआ: आपकी साख और ऊर्जा।"
+          }
+        }
+      }
+    },
+    "The sky at your birth, counted from the sign that was rising.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "જન્મ સમયનું આકાશ, ઉદય પામતી રાશિથી ગણેલું."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जन्म के समय का आकाश, उदय होती राशि से गिना हुआ।"
+          }
+        }
+      }
+    },
+    "Transits on any date": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કોઈ પણ તારીખના ગોચર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "किसी भी तारीख़ के गोचर"
+          }
+        }
+      }
+    },
+    "Trimsamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ત્રિંશાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "त्रिंशांश"
+          }
+        }
+      }
+    },
+    "Vehicles and comforts.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વાહન અને સુખ-સગવડ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वाहन और सुख-सुविधाएँ।"
+          }
+        }
+      }
+    },
+    "Vimsamsa": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વિંશાંશ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "विंशांश"
+          }
+        }
+      }
+    },
+    "Wealth, and how it comes.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ધન, અને તે કેવી રીતે આવે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "धन, और वह कैसे आता है।"
+          }
+        }
+      }
+    },
+    "Where the planets are on a chosen day, laid over your birth chart.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પસંદ કરેલા દિવસે ગ્રહો ક્યાં છે, તમારી જન્મ કુંડળી પર મૂકીને."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चुने हुए दिन ग्रह कहाँ हैं, आपकी जन्म कुंडली पर रखकर।"
+          }
+        }
+      }
+    },
+    "Your life in planetary periods.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ગ્રહોના કાળખંડમાં તમારું જીવન."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ग्रहों की अवधियों में आपका जीवन।"
+          }
+        }
+      }
+    },
+    "Retrograde": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વક્રી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वक्री"
+          }
+        }
+      }
+    },
+    "Exalted": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ઉચ્ચ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उच्च"
+          }
+        }
+      }
+    },
+    "Debilitated": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "નીચ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नीच"
+          }
+        }
+      }
+    },
+    "In its own sign": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પોતાની રાશિમાં"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपनी राशि में"
+          }
+        }
+      }
+    },
+    "Same sign as the birth chart": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "જન્મ કુંડળી જેવી જ રાશિ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जन्म कुंडली वाली ही राशि"
+          }
+        }
+      }
+    },
+    "Too close to the Sun": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્યની બહુ નજીક"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य के बहुत पास"
+          }
+        }
+      }
+    },
+    "Changes house": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ભાવ બદલે છે"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाव बदलता है"
+          }
+        }
+      }
+    },
+    "Marks:": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચિહ્નો:"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चिह्न:"
+          }
+        }
+      }
+    },
+    "Violet, lighter: where the planets are on the chosen day": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "જાંબલી, આછા અક્ષર: પસંદ કરેલા દિવસે ગ્રહો ક્યાં છે"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बैंगनी, हल्के अक्षर: चुने हुए दिन ग्रह कहाँ हैं"
+          }
+        }
+      }
+    },
+    "On the chosen day: %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પસંદ કરેલા દિવસે: %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चुने हुए दिन: %@"
+          }
+        }
+      }
+    },
+    "Open chart full screen": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચાર્ટ પૂર્ણ સ્ક્રીન પર ખોલો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चार्ट पूरी स्क्रीन पर खोलें"
+          }
+        }
+      }
+    },
+    "Explore more": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વધુ ચાર્ટ જુઓ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "और चार्ट देखें"
+          }
+        }
+      }
+    },
+    "Divisional charts": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વર્ગ ચાર્ટ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वर्ग चार्ट"
+          }
+        }
+      }
+    },
+    "D2 to D60": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D2 થી D60"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D2 से D60"
+          }
+        }
+      }
+    },
+    "Needs your birth time": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારા જન્મનો સમય જોઈએ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके जन्म का समय चाहिए"
+          }
+        }
+      }
+    },
+    "Needs a connection the first time": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પહેલી વાર ઇન્ટરનેટ કનેક્શન જોઈએ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पहली बार इंटरनेट कनेक्शन चाहिए"
+          }
+        }
+      }
+    },
+    "This chart needs a connection the first time.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ ચાર્ટને પહેલી વાર ઇન્ટરનેટ કનેક્શન જોઈએ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस चार्ट को पहली बार इंटरनेट कनेक्शन चाहिए।"
+          }
+        }
+      }
+    },
+    "Each one cuts every sign into parts and is read for one part of life.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દરેક ચાર્ટ દરેક રાશિને ભાગોમાં વહેંચે છે અને જીવનના એક પાસા માટે વંચાય છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर चार्ट हर राशि को भागों में बाँटता है और जीवन के एक हिस्से के लिए पढ़ा जाता है।"
+          }
+        }
+      }
+    },
+    "What stands out in my birth chart?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારી જન્મ કુંડળીમાં શું ખાસ છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरी जन्म कुंडली में क्या खास है?"
+          }
+        }
+      }
+    },
+    "What does my chart from the Moon show?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્રથી ગણેલી મારી કુંડળી શું બતાવે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्रमा से गिनी मेरी कुंडली क्या दिखाती है?"
+          }
+        }
+      }
+    },
+    "What does my %@ %@ chart show?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારો %1$@ %2$@ ચાર્ટ શું બતાવે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरा %1$@ %2$@ चार्ट क्या दिखाता है?"
+          }
+        }
+      }
+    },
+    "What does my Ashtakavarga show?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારો અષ્ટકવર્ગ શું બતાવે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरा अष्टकवर्ग क्या दिखाता है?"
+          }
+        }
+      }
+    },
+    "What is my dasha timeline telling me?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "મારી દશાની સમયરેખા મને શું કહે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरी दशा की समयरेखा मुझे क्या बता रही है?"
+          }
+        }
+      }
+    },
+    "%@ moves from the %@ to the %@.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ભાવ %2$@ માંથી ભાવ %3$@ માં જાય છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ भाव %2$@ से भाव %3$@ में जाता है।"
+          }
+        }
+      },
+      "comment": "Bhava Chalit. Arguments: the planet's name, then the house it leaves and the house it enters. English gets ordinals (4th, 5th); Hindi and Gujarati get plain numbers (4, 5), so write them as house numbers."
+    },
+    "No planet changes house.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કોઈ ગ્રહ ભાવ બદલતો નથી."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोई ग्रह भाव नहीं बदलता।"
+          }
+        }
+      }
+    },
+    "Ask Astrya about this chart": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ ચાર્ટ વિશે Astryaને પૂછો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस चार्ट के बारे में Astrya से पूछें"
+          }
+        }
+      }
+    },
+    "Previous chart, %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પાછલો ચાર્ટ, %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पिछला चार्ट, %@"
+          }
+        }
+      }
+    },
+    "Next chart, %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આગળનો ચાર્ટ, %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगला चार्ट, %@"
+          }
+        }
+      }
+    },
+    "Inner ring from the Lagna, middle from the Moon, outer from the Sun.": {
+      "comment": "Sudarshan Chakra: the line over the wheel that tells its three rings apart.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "અંદરનું વર્તુળ લગ્નથી, વચ્ચેનું ચંદ્રથી, બહારનું સૂર્યથી."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भीतरी चक्र लग्न से, बीच वाला चंद्र से, बाहरी सूर्य से।"
+          }
+        }
+      }
+    },
+    "From the Lagna": {
+      "comment": "Sudarshan Chakra: a house counted from the Lagna, the inner ring.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "લગ્નથી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लग्न से"
+          }
+        }
+      }
+    },
+    "From the Moon": {
+      "comment": "Sudarshan Chakra: a house counted from the Moon, the middle ring.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્રથી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्र से"
+          }
+        }
+      }
+    },
+    "From the Sun": {
+      "comment": "Sudarshan Chakra: a house counted from the Sun, the outer ring.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્યથી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य से"
+          }
+        }
+      }
+    },
+    "No planets": {
+      "comment": "Sudarshan Chakra: a house with no planets in it, in one ring.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કોઈ ગ્રહ નથી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोई ग्रह नहीं"
+          }
+        }
+      }
+    },
+    "House 1 is at the top, and the rest run anticlockwise. The inner ring counts from the Lagna, the middle from the Moon, the outer from the Sun.": {
+      "comment": "Sudarshan Chakra key: where house 1 is and what each ring counts from.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પહેલો ભાવ સૌથી ઉપર છે, બાકીના ઘડિયાળની ઊલટી દિશામાં ચાલે છે. અંદરનું વર્તુળ લગ્નથી ગણે છે, વચ્ચેનું ચંદ્રથી, બહારનું સૂર્યથી."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पहला भाव सबसे ऊपर है, बाकी घड़ी की उल्टी दिशा में चलते हैं। भीतरी चक्र लग्न से गिनता है, बीच वाला चंद्र से, बाहरी सूर्य से।"
+          }
+        }
+      }
+    },
+    "The small number at the outer edge of each segment is the sign.": {
+      "comment": "Sudarshan Chakra key: the sign number in each segment.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "દરેક ખંડની બહારની કિનારે લખેલો નાનો અંક રાશિ છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर खंड के बाहरी किनारे पर लिखा छोटा अंक राशि है।"
+          }
+        }
+      }
+    },
+    "House %lld.": {
+      "comment": "Sudarshan Chakra, VoiceOver: the first sentence for a spoke.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ભાવ %lld."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भाव %lld।"
+          }
+        }
+      }
+    },
+    "From the Lagna: %@, %@.": {
+      "comment": "Sudarshan Chakra, VoiceOver: a house counted from the Lagna, its sign and its planets.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "લગ્નથી: %@, %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लग्न से: %@, %@।"
+          }
+        }
+      }
+    },
+    "From the Moon: %@, %@.": {
+      "comment": "Sudarshan Chakra, VoiceOver: a house counted from the Moon, its sign and its planets.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્રથી: %@, %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्र से: %@, %@।"
+          }
+        }
+      }
+    },
+    "From the Sun: %@, %@.": {
+      "comment": "Sudarshan Chakra, VoiceOver: a house counted from the Sun, its sign and its planets.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સૂર્યથી: %@, %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सूर्य से: %@, %@।"
+          }
+        }
+      }
+    },
+    "Previous day": {
+      "comment": "Transits: the date row's button, for VoiceOver.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પાછલો દિવસ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पिछला दिन"
+          }
+        }
+      }
+    },
+    "Next day": {
+      "comment": "Transits: the date row's button, for VoiceOver.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આવતો દિવસ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगला दिन"
+          }
+        }
+      }
+    },
+    "Choose a date": {
+      "comment": "Transits: opens the calendar.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તારીખ પસંદ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तारीख चुनें"
+          }
+        }
+      }
+    },
+    "This is the sky for %@. The newer one could not be loaded.": {
+      "comment": "Transits: under the chart when the chosen day's sky failed to load and an older day's sky is still drawn. %@ is that older date.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ %@ નું આકાશ છે. નવું લોડ થઈ શક્યું નહીં."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह %@ का आसमान है। नया वाला लोड नहीं हो सका।"
+          }
+        }
+      }
+    },
+    "In the sky on %@": {
+      "comment": "Transits: heading over the list of planets on a day. %@ is the date.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ના દિવસે આકાશમાં"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ को आसमान में"
+          }
+        }
+      }
+    },
+    "%@ in house %lld": {
+      "comment": "Transits, VoiceOver: a planet on the chosen day and its house.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ભાવ %2$lld માં"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ भाव %2$lld में"
+          }
+        }
+      }
+    },
+    "The sky on %@, over your birth chart: %@.": {
+      "comment": "Transits, VoiceOver: the chart's summary. The first %@ is the date, the second a list like \"Sun in house 5; Moon in house 2\".",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ નું આકાશ, તમારી જન્મ કુંડળી પર: %2$@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ का आसमान, आपकी जन्म कुंडली पर: %2$@।"
+          }
+        }
+      }
+    },
+    "The sky on %@, counted from your Moon: %@.": {
+      "comment": "Transits, VoiceOver: the chart's summary, houses counted from the Moon. The first %@ is the date, the second a list like \"Sun in house 5; Moon in house 2\".",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ નું આકાશ, તમારા ચંદ્રથી ગણેલું: %2$@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ का आसमान, आपके चंद्र से गिना हुआ: %2$@।"
+          }
+        }
+      }
+    },
+    "The sky for this day needs a connection.": {
+      "comment": "Transits: shown in place of the chart when a day's sky has never loaded.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ દિવસના આકાશ માટે ઇન્ટરનેટ કનેક્શન જોઈએ."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस दिन के आसमान के लिए इंटरनेट कनेक्शन चाहिए।"
+          }
+        }
+      }
+    },
+    "Loading the sky for %@…": {
+      "comment": "Transits: under the chart while a newly chosen day's sky loads over an older one. %@ is the new date.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ નું આકાશ લોડ થઈ રહ્યું છે…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ का आसमान लोड हो रहा है…"
+          }
+        }
+      }
+    },
+    "Back to today": {
+      "comment": "Transits: under the date, returns the screen to today's sky.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આજ પર પાછા જાઓ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज पर वापस जाएँ"
+          }
+        }
+      }
+    },
+    "Ask Astrya about this day": {
+      "comment": "Transits: row under the chart that opens Ask about the day shown.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આ દિવસ વિશે Astrya ને પૂછો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस दिन के बारे में Astrya से पूछें"
+          }
+        }
+      }
+    },
+    "Ask Astrya about today": {
+      "comment": "Transits: the same row when the day shown is today.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આજ વિશે Astrya ને પૂછો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज के बारे में Astrya से पूछें"
+          }
+        }
+      }
+    },
+    "What does today's sky hold for me?": {
+      "comment": "Ask: the question the transit row sends for today.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આજનું આકાશ મારા માટે શું કહે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज का आसमान मेरे लिए क्या कहता है?"
+          }
+        }
+      }
+    },
+    "What does the sky on %@ hold for me?": {
+      "comment": "Ask: the question the transit row sends for a coming day. %@ is the date with the month in words.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ નું આકાશ મારા માટે શું કહે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ का आसमान मेरे लिए क्या कहता है?"
+          }
+        }
+      }
+    },
+    "What did the sky on %@ hold for me?": {
+      "comment": "Ask: the question the transit row sends for a past day. %@ is the date with the month in words.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ નું આકાશ મારા માટે શું લાવ્યું હતું?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ का आसमान मेरे लिए क्या लाया था?"
+          }
+        }
+      }
+    },
+    "What did yesterday hold for me?": {
+      "comment": "Ask: a written starter question about yesterday.",
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ગઈકાલે મારા માટે શું રહ્યું?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कल का दिन मेरे लिए कैसा रहा?"
+          }
+        }
+      }
+    },
+    "Orbit": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ઓર્બિટ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑर्बिट"
+          }
+        }
+      }
+    },
+    "Crescent": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્રકલા"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्रकला"
+          }
+        }
+      }
+    },
+    "Rings": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વલયો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "छल्ले"
+          }
+        }
+      }
+    },
+    "Wheel": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચક્ર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चक्र"
+          }
+        }
+      }
+    },
+    "Saturn": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "શનિ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शनि"
+          }
+        }
+      }
+    },
+    "Phases": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કળાઓ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कलाएँ"
+          }
+        }
+      }
+    },
+    "Comet": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ધૂમકેતુ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "धूमकेतु"
+          }
+        }
+      }
+    },
+    "Constellation": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તારામંડળ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तारामंडल"
+          }
+        }
+      }
+    },
+    "Eclipse": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ગ્રહણ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ग्रहण"
+          }
+        }
+      }
+    },
+    "Horizon": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ક્ષિતિજ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "क्षितिज"
+          }
+        }
+      }
+    },
+    "Choose a photo or avatar": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ફોટો કે અવતાર પસંદ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ोटो या अवतार चुनें"
+          }
+        }
+      }
+    },
+    "Choose a photo or an avatar to continue.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આગળ વધવા માટે ફોટો કે અવતાર પસંદ કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आगे बढ़ने के लिए फ़ोटो या अवतार चुनें।"
+          }
+        }
+      }
+    },
+    "Choose your picture": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી તસવીર પસંદ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपनी तस्वीर चुनें"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સાચવો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजें"
+          }
+        }
+      }
+    },
+    "Continue for now": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "હમણાં માટે આગળ વધો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी के लिए आगे बढ़ें"
+          }
+        }
+      }
+    },
+    "Could not save your picture. Check your connection and try again.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી તસવીર સાચવી શકાઈ નથી. તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी तस्वीर सहेजी नहीं जा सकी। अपना कनेक्शन जाँचें और फिर कोशिश करें।"
+          }
+        }
+      }
+    },
+    "avatar": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "અવતાર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अवतार"
+          }
+        }
+      }
+    },
+    "Pick a photo or an avatar for your profile.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી પ્રોફાઇલ માટે ફોટો કે અવતાર પસંદ કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपनी प्रोफ़ाइल के लिए फ़ोटो या अवतार चुनें।"
+          }
+        }
+      }
+    },
+    "What do my Ashtakavarga points for %@ show?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ માટે મારા અષ્ટકવર્ગના ગુણ શું બતાવે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ के लिए मेरे अष्टकवर्ग के अंक क्या दिखाते हैं?"
+          }
+        }
+      }
+    },
+    "Where you live": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "રહેવાની જગ્યા"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रहने की जगह"
+          }
+        }
+      }
+    },
+    "Where you live now": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમે હાલ ક્યાં રહો છો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी आप कहाँ रहते हैं"
+          }
+        }
+      }
+    },
+    "Today's sky and reading times follow your city. Your chart stays at birth.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આજનું આકાશ અને રીડિંગનો સમય તમારા શહેર પ્રમાણે ચાલે છે. કુંડળી જન્મની જ રહે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज का आकाश और रीडिंग का समय आपके शहर से चलता है। कुंडली जन्म की ही रहती है।"
+          }
+        }
+      }
+    },
+    "Your chart stays where you were born. Today's sky, muhurat and the time of your daily readings are worked out for where you live. Only the city is kept.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી કુંડળી જન્મસ્થળની જ રહે છે. આજનું આકાશ, મુહૂર્ત અને રોજના રીડિંગનો સમય તમે જ્યાં રહો છો ત્યાંથી ગણાય છે. ફક્ત શહેર રાખવામાં આવે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी कुंडली जन्मस्थान की ही रहती है। आज का आकाश, मुहूर्त और रोज़ की रीडिंग का समय आपके रहने की जगह से निकलता है। सिर्फ़ शहर रखा जाता है।"
+          }
+        }
+      }
+    },
+    "Not set. Today is read at your birthplace.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સેટ નથી. આજનું રીડિંગ જન્મસ્થળથી થાય છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सेट नहीं है। आज का हाल जन्मस्थान से पढ़ा जाता है।"
+          }
+        }
+      }
+    },
+    "Now: %@, since %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "હાલ: %1$@, %2$@ થી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी: %1$@, %2$@ से"
+          }
+        }
+      }
+    },
+    "Now: %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "હાલ: %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी: %@"
+          }
+        }
+      }
+    },
+    "Search your city": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારું શહેર શોધો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपना शहर खोजें"
+          }
+        }
+      }
+    },
+    "City": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "શહેર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शहर"
+          }
+        }
+      }
+    },
+    "Year (optional)": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વર્ષ (જરૂરી નથી)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "साल (ज़रूरी नहीं)"
+          }
+        }
+      }
+    },
+    "Living there since": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ક્યારથી રહો છો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कब से रह रहे हैं"
+          }
+        }
+      }
+    },
+    "Before that": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "એ પહેલાં"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उससे पहले"
+          }
+        }
+      }
+    },
+    "Could not save where you live. Please try again.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "રહેવાની જગ્યા સેવ ન થઈ. ફરી પ્રયત્ન કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रहने की जगह सेव नहीं हो पाई। फिर से कोशिश करें।"
+          }
+        }
+      }
+    },
+    "Profile": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પ્રોફાઇલ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रोफ़ाइल"
           }
         }
       }

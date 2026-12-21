@@ -22,6 +22,23 @@ struct InboxView: View {
     var embedded = false
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accountDetails) private var accountDetails
+    @Environment(\.navigator) private var navigator
+    /// Set the moment "Not now" is tapped, so the card leaves at once rather
+    /// than waiting for the next time this screen is built.
+    @State private var promptDismissed = false
+
+    /// Whether to ask for a profile photo now. Read from the details as they
+    /// are, so the card goes as soon as a photo arrives.
+    private var showsProfilePrompt: Bool {
+        guard !promptDismissed else { return false }
+        let defaults = UserDefaults.standard
+        return ProfilePrompt.showsOnToday(
+            ProfileCompleteness(details: accountDetails),
+            dismissals: defaults.integer(forKey: ProfilePrompt.dismissalsKey),
+            lastDismissed: defaults.object(forKey: ProfilePrompt.lastDismissedKey) as? Date,
+            now: .now)
+    }
 
     var body: some View {
         NavigationStack {
@@ -34,6 +51,15 @@ struct InboxView: View {
                             todayHeader
                                 .padding(.top, 8)
                                 .padding(.bottom, 24)
+                            if showsProfilePrompt {
+                                ProfilePromptCard(
+                                    onAdd: { navigator.addPhoto() },
+                                    onNotNow: {
+                                        ProfilePrompt.recordDismissal(now: .now)
+                                        withAnimation(Theme.snap) { promptDismissed = true }
+                                    })
+                                    .padding(.bottom, 24)
+                            }
                             MoodCheckinCard()
                                 .padding(.bottom, 24)
                         }
@@ -341,7 +367,7 @@ struct InboxView: View {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     BrutTag(text: severityLabel(alert.severity), fill: severityColor(alert.severity), textColor: Theme.ink)
-                    Text(alert.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(L10n.locale)))
+                    Text(alert.createdAt.formatted(L10n.dateStyle(date: .abbreviated, time: .shortened)))
                         .font(.brutMono(11, weight: .regular))
                         .foregroundStyle(Theme.muted)
                 }

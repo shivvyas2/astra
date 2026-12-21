@@ -11,11 +11,19 @@ struct SancharaPhotoField: View {
     @Binding var selection: PhotosPickerItem?
     /// The newly picked image, if any.
     let preview: UIImage?
+    /// The preview is a chosen portrait, not the person's own photo.
+    var previewIsAvatar = false
     /// The photo already on the profile, shown until a new one is picked.
     let existingURL: URL?
     var isLoading: Bool = false
 
-    private var hasPhoto: Bool { preview != nil || existingURL != nil }
+    private var hasPhoto: Bool { Self.hasPhoto(preview: preview, previewIsAvatar: previewIsAvatar, existingURL: existingURL) }
+
+    /// A portrait is not a photo: the caption says "Change photo" only for
+    /// the person's own photo, new or already stored.
+    static func hasPhoto(preview: UIImage?, previewIsAvatar: Bool, existingURL: URL?) -> Bool {
+        (preview != nil && !previewIsAvatar) || existingURL != nil
+    }
 
     var body: some View {
         PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
@@ -100,4 +108,38 @@ extension UIImage {
         }
         return resized.jpegData(compressionQuality: quality)
     }
+}
+
+/// The twelve portraits offered at sign-up: six men and six women, each with
+/// something from the sky behind them. The art is in the asset catalog as
+/// `Avatar-<Name>` (512 by 512, square: the app clips it to a circle), and the
+/// editable sources are in `docs/design/avatars`. Choosing one sends it up as
+/// the profile photo, exactly as a photo from the library is sent.
+enum ProfileAvatar: CaseIterable {
+    case orbit, crescent, kundli, rings, wheel, saturn, sun, phases, comet, constellation, eclipse, horizon
+
+    var assetName: String {
+        let name = String(describing: self)
+        return "Avatar-" + name.prefix(1).uppercased() + name.dropFirst()
+    }
+
+    /// What VoiceOver reads, with "avatar" after it.
+    var label: String {
+        switch self {
+        case .orbit: L10n.string("Orbit")
+        case .crescent: L10n.string("Crescent")
+        case .kundli: L10n.string("Kundli")
+        case .rings: L10n.string("Rings")
+        case .wheel: L10n.string("Wheel")
+        case .saturn: L10n.string("Saturn")
+        case .sun: L10n.string("Sun")
+        case .phases: L10n.string("Phases")
+        case .comet: L10n.string("Comet")
+        case .constellation: L10n.string("Constellation")
+        case .eclipse: L10n.string("Eclipse")
+        case .horizon: L10n.string("Horizon")
+        }
+    }
+
+    var image: UIImage { UIImage(named: assetName) ?? UIImage() }
 }

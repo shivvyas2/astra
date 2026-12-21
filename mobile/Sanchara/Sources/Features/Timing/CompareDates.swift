@@ -110,12 +110,15 @@ struct CompareDatesSection: View {
         )
     }
 
-    private static func long(_ iso: String) -> String {
+    /// "Fri, 18 December 2026" on a phone set to India, "Fri, December 18,
+    /// 2026" on one set to the United States. The day is a calendar day, so
+    /// it is read and written in UTC.
+    static func long(_ iso: String) -> String {
         guard let d = KeyDates.isoDay.date(from: iso) else { return iso }
         let f = DateFormatter()
         f.timeZone = TimeZone(identifier: "UTC")
         f.locale = L10n.locale
-        f.dateFormat = "EEE d MMMM yyyy"
+        f.setLocalizedDateFormatFromTemplate("EEEdMMMMyyyy")
         return f.string(from: d)
     }
 

@@ -16,6 +16,12 @@ struct ChartBlock: Equatable, Sendable {
         let lord: String
         let start: String
         let end: String
+
+        /// "Mar 2027 to Sep 2027" in the phone's region and the app's language;
+        /// nil when a date does not parse.
+        var rangeLabel: String? {
+            TimelineDate.rangeLabel(start: start, end: end, formatter: TimelineDate.month)
+        }
     }
 
     enum Content: Equatable, Sendable {

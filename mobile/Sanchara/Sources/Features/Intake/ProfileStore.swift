@@ -22,7 +22,20 @@ final class ProfileStore {
         case failed(String)
     }
 
+    /// Whether `details.birthTimeKnown` can be trusted. The details query does
+    /// not select the column (production may lack it), so the flag comes from
+    /// the chart, which loads after the app is already `.ready`.
+    enum TimeFlag: Equatable {
+        /// The chart has not answered yet.
+        case pending
+        /// Copied from the freshly loaded chart.
+        case merged
+        /// The chart did not load: the flag is a guess.
+        case unavailable
+    }
+
     var state: State = .loading
+    var timeFlag: TimeFlag = .pending
     var details: BirthProfileDetails?
     /// The vedic chart, once loaded. Nil until the first successful fetch, or
     /// on a device that has never been online since signing in.
@@ -55,13 +68,18 @@ final class ProfileStore {
                 .limit(1)
                 .execute()
                 .value
-            details = rows.first
+            // Keep the flag the last load merged until this load's chart says
+            // otherwise: a reload must not briefly read an unknown time as known.
+            var fresh = rows.first
+            fresh?.birthTimeKnown = details?.birthTimeKnown
+            details = fresh
             state = rows.isEmpty ? .needsIntake : .ready
             if let details { ChartCache.shared.save(details: details) }
             if !rows.isEmpty { await loadChart() }
         } catch {
             // An offline launch with a cached chart is still a usable app, so
             // only a device that has never loaded one gets the failure screen.
+            timeFlag = .unavailable
             if chart != nil, details != nil {
                 state = .ready
             } else {
@@ -82,12 +100,17 @@ final class ProfileStore {
                 .limit(1)
                 .execute()
                 .value
-            guard let fetched = rows.first?.chart.vedic else { return }
+            guard let fetched = rows.first?.chart.vedic else {
+                timeFlag = .unavailable
+                return
+            }
             chart = fetched
             ChartCache.shared.save(chart: fetched)
             mergeTimeKnown()
+            timeFlag = .merged
         } catch {
             // Keep whatever the cache gave us.
+            timeFlag = .unavailable
         }
     }
 

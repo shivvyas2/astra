@@ -77,6 +77,11 @@ final class BrutSnapshotTests: XCTestCase {
     }
 
     @MainActor
+    func testRendersTheProfilePromptCard() throws {
+        try render(ProfilePromptCard(onAdd: {}, onNotNow: {}).padding(16), name: "profile-prompt-card")
+    }
+
+    @MainActor
     func testRendersTheComponents() throws {
         try render(components, name: "brut-components")
     }

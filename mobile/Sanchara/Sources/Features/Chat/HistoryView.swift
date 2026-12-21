@@ -83,7 +83,7 @@ struct HistoryView: View {
                     .foregroundStyle(Theme.fg)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
-                Text(conversation.createdAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(L10n.locale)))
+                Text(conversation.createdAt.formatted(L10n.dateStyle(date: .abbreviated, time: .shortened)))
                     .font(.brutMono(11, weight: .regular))
                     .foregroundStyle(Theme.muted)
             }

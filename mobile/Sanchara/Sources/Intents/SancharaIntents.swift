@@ -130,7 +130,7 @@ struct CurrentPeriodIntent: AppIntent {
         let pretty = DateFormatter()
         pretty.locale = L10n.locale
         pretty.timeZone = TimeZone(secondsFromGMT: 0)
-        pretty.dateFormat = "MMMM yyyy"
+        pretty.setLocalizedDateFormatFromTemplate("MMMMy")
         return pretty.string(from: date)
     }
 }

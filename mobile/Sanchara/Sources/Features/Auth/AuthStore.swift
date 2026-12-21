@@ -63,9 +63,15 @@ final class AuthStore {
     var shouldSwitchToSignIn = false
     /// A reset code has signed them in; the next screen asks for the new password.
     var mustChooseNewPassword = false
+    /// Said once on the first signed-in screen, after sign-up found an
+    /// existing account and signed them in to it.
+    var welcomeBack: String?
 
     func start() async {
         state = (try? await Supa.client.auth.session) != nil ? .signedIn : .signedOut
+        // A session restored from the keychain (a reinstall wipes the
+        // defaults but not the keychain) means this person has an account.
+        if case .signedIn = state { Self.rememberSignedInBefore() }
         if case .signedOut = state, let held = PendingCode.restore() {
             pendingCode = held
             state = .awaitingCode(held.destination)
@@ -77,6 +83,7 @@ final class AuthStore {
             case .signedIn, .tokenRefreshed:
                 if change.session != nil {
                     pendingCode = nil
+                    Self.rememberSignedInBefore()
                     state = .signedIn
                 }
             case .signedOut:
@@ -167,16 +174,18 @@ final class AuthStore {
             Self.rememberSignedInBefore()
             state = .signedIn
         } catch {
-            let message = error.localizedDescription.lowercased()
-            if message.contains("not confirmed") {
+            switch Self.signInResult(error) {
+            case .unconfirmed:
                 // Signed up before and never confirmed: their old code is long
                 // gone, so a fresh one is sent before the code screen asks for it.
                 awaitCode(.email(email, .confirmSignUp), sent: false)
                 await resendCode()
-            } else if message.contains("invalid login") || message.contains("credentials") {
+            case .wrongPassword:
                 errorMessage = L10n.string("Incorrect email or password. Try again, or get a code by email.")
-            } else {
-                errorMessage = error.localizedDescription
+            case .failed(let message):
+                errorMessage = message
+            case .signedIn, .cancelled:
+                break
             }
         }
     }
@@ -193,6 +202,7 @@ final class AuthStore {
         isWorking = true
         defer { isWorking = false }
 
+        let created: SignUpResult
         do {
             let response = try await Supa.client.auth.signUp(
                 email: email,
@@ -203,31 +213,144 @@ final class AuthStore {
             // a made-up user and sends nothing, so nobody can probe for
             // accounts. Waiting for a code here would be waiting for ever.
             if response.session == nil, Self.isExistingAccount(identities: response.user.identities?.count) {
-                errorMessage = L10n.string("You already have an account with this email. Sign in instead.")
-                shouldSwitchToSignIn = true
-                return
-            }
-            Self.rememberSignedInBefore()
-            if response.session != nil {
-                state = .signedIn // email confirmation is switched off
+                created = .existingAccount
             } else {
-                awaitCode(.email(email, .confirmSignUp), sent: true)
+                created = response.session != nil ? .created : .createdAwaitingCode
             }
         } catch {
             let message = error.localizedDescription.lowercased()
-            if message.contains("already registered") || message.contains("already exists")
+            created = message.contains("already registered") || message.contains("already exists")
                 || message.contains("already been registered")
-            {
-                errorMessage = L10n.string("You already have an account with this email. Sign in instead.")
-                shouldSwitchToSignIn = true
-            } else {
-                errorMessage = error.localizedDescription
+                ? .existingAccount : .failed(error.localizedDescription)
+        }
+
+        // The account is already there: one attempt to sign in with the same
+        // details. The password goes no further than these two calls.
+        var retried: SignInResult?
+        if created == .existingAccount {
+            do {
+                try await Supa.client.auth.signIn(email: email, password: password)
+                retried = .signedIn
+            } catch {
+                retried = Self.signInResult(error)
             }
+        }
+
+        switch Self.afterSignUp(created, signIn: retried) {
+        case .signedIn:
+            Self.rememberSignedInBefore()
+            state = .signedIn
+        case .confirmEmail:
+            Self.rememberSignedInBefore()
+            awaitCode(.email(email, .confirmSignUp), sent: true)
+        case .signedInExisting:
+            Self.rememberSignedInBefore()
+            welcomeBack = L10n.string("You already have an account, so we signed you in.")
+            state = .signedIn
+        case .askForPassword:
+            errorMessage = Self.existingAccountMessage
+            shouldSwitchToSignIn = true
+        case .confirmExisting:
+            awaitCode(.email(email, .confirmSignUp), sent: false)
+            await resendCode()
+        case .error(let message):
+            errorMessage = message
+        case .stay:
+            break
         }
     }
 
     /// The made-up user has no identities; a new one has its email identity.
     nonisolated static func isExistingAccount(identities: Int?) -> Bool { identities == 0 }
+
+    // MARK: - An existing account that tries to sign up
+
+    /// What creating the account came to.
+    enum SignUpResult: Equatable {
+        /// Created and signed in (email confirmation is off).
+        case created
+        /// Created; a code to confirm the address is on its way.
+        case createdAwaitingCode
+        /// The address already has an account.
+        case existingAccount
+        case failed(String)
+    }
+
+    /// What signing in with the same email and password came to.
+    enum SignInResult: Equatable {
+        case signedIn
+        case wrongPassword
+        /// The account was made earlier and its address never confirmed.
+        case unconfirmed
+        /// The request was called off: nothing to tell the person.
+        case cancelled
+        case failed(String)
+    }
+
+    /// Where the person ends up.
+    enum SignUpStep: Equatable {
+        case signedIn
+        case confirmEmail
+        /// Signed in to the account they already had, and told so.
+        case signedInExisting
+        /// On Sign in, email kept, asked for the password of the account.
+        case askForPassword
+        /// The old account's address still needs confirming: a fresh code.
+        case confirmExisting
+        /// Shown as it is, still on Create account.
+        case error(String)
+        /// Nothing to say: still on Create account, as it was.
+        case stay
+    }
+
+    /// Said to someone who tried to create an account for an address that
+    /// has one. True whether that account has a password or was made with
+    /// Apple or a code.
+    nonisolated static var existingAccountMessage: String {
+        L10n.string("You already have an account with this email. Sign in with your password, or get a code by email.")
+    }
+
+    /// Someone who already has an account and tries to create one is signed
+    /// in when the password matches, and asked for it when it does not.
+    nonisolated static func afterSignUp(_ signUp: SignUpResult, signIn: SignInResult?) -> SignUpStep {
+        switch signUp {
+        case .created: return .signedIn
+        case .createdAwaitingCode: return .confirmEmail
+        case .failed(let message): return .error(message)
+        case .existingAccount:
+            switch signIn {
+            case .signedIn: return .signedInExisting
+            case .wrongPassword, nil: return .askForPassword
+            case .unconfirmed: return .confirmExisting
+            case .failed(let message): return .error(message)
+            case .cancelled: return .stay
+            }
+        }
+    }
+
+    /// Sorts a sign-in failure by what it means for the person.
+    nonisolated static func signInResult(_ error: Error) -> SignInResult {
+        if error is CancellationError { return .cancelled }
+        if let request = error as? URLError {
+            switch request.code {
+            case .cancelled:
+                return .cancelled
+            case .timedOut:
+                return .failed(L10n.string("That took too long. Try again."))
+            case .notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost,
+                 .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
+                return .failed(L10n.string("No connection. Check it and try again."))
+            default:
+                // The system's wording ("NSURLErrorDomain error -1011")
+                // means nothing to anyone signing in.
+                return .failed(L10n.string("Something went wrong. Please try again."))
+            }
+        }
+        let message = error.localizedDescription.lowercased()
+        if message.contains("not confirmed") { return .unconfirmed }
+        if message.contains("invalid login") || message.contains("credentials") { return .wrongPassword }
+        return .failed(error.localizedDescription)
+    }
 
     // MARK: - Sign in with Apple
 
@@ -486,8 +609,10 @@ final class AuthStore {
         // otherwise — they are on disk in the app group, and the widget would go
         // on showing them to whoever signs in next.
         ChartCache.shared.clear()
+        ChartSetCache.shared.clear()
         pendingCode = nil
         mustChooseNewPassword = false
+        welcomeBack = nil
         clearMessages()
         state = .signedOut
     }

@@ -397,6 +397,7 @@ export const gu: Messages = {
     eyebrow: "હોમ",
     hello: "નમસ્તે,",
     blurb: "તમારી કુંડળી તૈયાર છે. કહો ક્યાં જઈએ.",
+    profilePrompt: { title: "તમારી પ્રોફાઇલ અધૂરી છે.", body: "એક ફોટો ઉમેરો જેથી તમારી કુંડળી તમારી પોતાની લાગે.", add: "ફોટો ઉમેરો", notNow: "હમણાં નહીં" },
     features: {
       chat: {
         tag: "રીડિંગ",

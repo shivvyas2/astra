@@ -192,6 +192,8 @@ struct KundliChartMoment: View {
     let chart: NatalChart
     @Binding var selected: KundliHouse?
     var script: NameScript = .english
+    /// Passed to the chart at rest. nil: the chart as it ships.
+    var marks: [String: [ChartMark]]? = nil
 
     private enum Phase: Equatable { case waiting, playing(Date), resting }
 
@@ -202,17 +204,18 @@ struct KundliChartMoment: View {
     @ScaledMetric(relativeTo: .footnote) private var glyphSize: CGFloat = 15
     @ScaledMetric(relativeTo: .caption2) private var numeralSize: CGFloat = 11
 
-    init(chart: NatalChart, selected: Binding<KundliHouse?>, script: NameScript = .english) {
+    init(chart: NatalChart, selected: Binding<KundliHouse?>, script: NameScript = .english, marks: [String: [ChartMark]]? = nil) {
         self.chart = chart
         _selected = selected
         self.script = script
+        self.marks = marks
         let waits = MotionGate.shouldPlay(KundliReveal.key(for: chart), .onceEver)
         _phase = State(initialValue: waits ? .waiting : .resting)
         _rest = State(initialValue: waits ? 0 : 1)
     }
 
     var body: some View {
-        KundliChartView(chart: chart, selected: $selected, script: script, rest: rest)
+        KundliChartView(chart: chart, selected: $selected, script: script, rest: rest, marks: marks)
             .overlay {
                 if case .playing(let start) = phase {
                     InkCanvas(start: start) { context, size, t in

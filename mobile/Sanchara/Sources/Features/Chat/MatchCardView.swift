@@ -113,10 +113,21 @@ struct MatchCardView: View {
     }
 
     private var timeText: String {
-        guard card.timeKnown, let raw = card.birthTime, let time = Self.clock.date(from: raw) else {
+        guard card.timeKnown, let raw = card.birthTime, let text = Self.clockText(raw) else {
             return L10n.string("Time unknown")
         }
-        return Self.time.string(from: time)
+        return text
+    }
+
+    /// A stored "15:30" as the phone's region writes a time: "3:30 PM" in
+    /// the United States, "15:30" in Britain. Nil when it is not a time.
+    static func clockText(_ raw: String) -> String? {
+        guard let time = clock.date(from: raw) else { return nil }
+        let f = DateFormatter()
+        f.locale = L10n.locale
+        f.timeZone = TimeZone(identifier: "UTC")
+        f.setLocalizedDateFormatFromTemplate("jmm")
+        return f.string(from: time)
     }
 
     private func confirm() async {
@@ -164,5 +175,4 @@ struct MatchCardView: View {
     }
     private static let day = fixed("yyyy-MM-dd")
     private static let clock = fixed("HH:mm")
-    private static let time = fixed("h:mm a")
 }

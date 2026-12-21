@@ -57,7 +57,7 @@ final class AppStoreScreenshots: XCTestCase {
             shoot("03b-ask-top")
         }
 
-        tab("Kundli").tap()
+        tab("Charts").tap()
         sleep(4)
         // Bring the chart drawing up from behind the tab bar.
         app.swipeUp(velocity: .slow)

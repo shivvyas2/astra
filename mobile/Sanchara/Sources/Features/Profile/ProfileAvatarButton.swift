@@ -11,10 +11,21 @@ struct ProfileAvatarButton: View {
     var body: some View {
         Button { navigator.open(.you) } label: {
             AvatarBadge(details: details, size: size)
+                .overlay(alignment: .topTrailing) {
+                    if !ProfileCompleteness(details: details).isComplete {
+                        // A dot, ringed in the page colour so it reads on a photo.
+                        Circle()
+                            .fill(Theme.ember)
+                            .frame(width: 10, height: 10)
+                            .overlay(Circle().strokeBorder(Theme.bg, lineWidth: 2))
+                            .offset(x: 2, y: -2)
+                    }
+                }
                 .contentShape(Circle())
         }
         .buttonStyle(DipButtonStyle())
         .accessibilityLabel("You")
+        .accessibilityValue(ProfileCompleteness(details: details).isComplete ? "" : L10n.string("Profile incomplete"))
         .accessibilityHint("Birth details, photo, and your account")
     }
 }

@@ -24,6 +24,20 @@ enum AppRating {
         defaults.set(defaults.integer(forKey: launchesKey) + 1, forKey: launchesKey)
     }
 
+    /// After the picture step (people updating from a version without
+    /// pictures choose one at launch): the first main screen after it asks
+    /// at once instead of waiting for the 10th launch. Still once ever.
+    static func shouldAskAfterPicture(alreadyAsked: Bool) -> Bool {
+        !alreadyAsked
+    }
+
+    /// True once, for the main screen that follows the picture step.
+    static func takeTurnAfterPicture(in defaults: UserDefaults = .standard) -> Bool {
+        let due = shouldAskAfterPicture(alreadyAsked: defaults.bool(forKey: askedKey))
+        if due { defaults.set(true, forKey: askedKey) }
+        return due
+    }
+
     /// True once: the caller shows the rating sheet now. A launch that never
     /// reaches the main screen (signed out, intake) leaves it for the next one.
     static func takeTurnToAsk(in defaults: UserDefaults = .standard) -> Bool {

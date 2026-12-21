@@ -397,6 +397,7 @@ export const hi: Messages = {
     eyebrow: "होम",
     hello: "नमस्ते,",
     blurb: "आपकी कुंडली तैयार है। बताइए कहां चलें।",
+    profilePrompt: { title: "आपकी प्रोफ़ाइल अधूरी है।", body: "एक फ़ोटो जोड़ें ताकि आपकी कुंडली आपकी अपनी लगे।", add: "फ़ोटो जोड़ें", notNow: "अभी नहीं" },
     features: {
       chat: {
         tag: "रीडिंग",

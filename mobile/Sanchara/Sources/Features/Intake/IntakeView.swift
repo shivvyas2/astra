@@ -23,14 +23,14 @@ struct IntakeView: View {
 
     var body: some View {
         ZStack {
-            Atmosphere(mood: .dusk)
+            Theme.bg.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Birth details").eyebrow()
                         Text(addingBirthTime ? L10n.string("Add your birth time.") : isEditing ? L10n.string("Update your details.") : L10n.string("Let's build your chart."))
-                            .brutHeading(40)
+                            .font(.system(.largeTitle, design: .serif))
                             .fixedSize(horizontal: false, vertical: true)
                         Text(
                             isEditing
@@ -43,22 +43,35 @@ struct IntakeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    SancharaPhotoField(
-                        selection: $form.photoItem,
-                        preview: form.photoPreview,
-                        existingURL: form.existingAvatarURL,
-                        isLoading: form.isLoadingPhoto
-                    )
+                    PictureSection(picture: form.picture, title: L10n.string("Choose a photo or avatar"), isSaving: form.isSaving)
 
-                    HStack(alignment: .top, spacing: 16) {
-                        SancharaField(placeholder: L10n.string("First"), text: $form.firstName, label: L10n.string("First name"))
-                        SancharaField(placeholder: L10n.string("Last"), text: $form.lastName, label: L10n.string("Last name"))
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text("Use your full name for numerology.").font(.brutBody(15)).foregroundStyle(Theme.muted)
+                        nameField("First name", text: $form.firstName, type: .givenName)
+                        nameField("Last name", text: $form.lastName, type: .familyName)
+                        if form.namesNeedAttention {
+                            Text("Check both names. Use letters, not numbers, links or placeholders.")
+                                .font(.brutBody(14)).foregroundStyle(Theme.ember)
+                        }
                     }
 
                     BirthDetailsFields(form: form)
 
+                    if !isEditing {
+                        Toggle(isOn: $form.confirmed) {
+                            Text("I checked my name, birth date, time and place.").font(.brutBody(15))
+                        }
+                        .tint(Theme.accent)
+                        .disabled(!form.isComplete)
+                    }
+
                     if let error = form.errorMessage {
                         BrutNotice(text: error)
+                    }
+
+                    if form.needsPicture {
+                        Text("Choose a photo or an avatar to continue.")
+                            .font(.brutBody(14)).foregroundStyle(Theme.ember)
                     }
 
                     VStack(spacing: 8) {
@@ -70,8 +83,8 @@ struct IntakeView: View {
                                 if await form.save() { await onSaved() }
                             }
                         }
-                        .disabled(!form.isComplete || form.isSaving)
-                        .opacity(form.isComplete ? 1 : 0.4)
+                        .disabled(!form.canSave || form.isSaving)
+                        .opacity(form.canSave ? 1 : 0.4)
 
                         if let onCancel {
                             Button("Cancel", action: onCancel)
@@ -91,6 +104,7 @@ struct IntakeView: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
+        .onChange(of: form.reviewFields) { _, _ in form.confirmed = false }
         .task {
             guard !didPrefill else { return }
             didPrefill = true
@@ -103,23 +117,150 @@ struct IntakeView: View {
             }
         }
     }
+    private func nameField(_ label: LocalizedStringKey, text: Binding<String>, type: UITextContentType) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label).eyebrow()
+            TextField(label, text: text)
+                .font(.brutBody(18)).foregroundStyle(Theme.fg)
+                .textContentType(type).textInputAutocapitalization(.words)
+                .autocorrectionDisabled().frame(minHeight: 44)
+            BrutDivider(color: Theme.line)
+        }
+    }
 }
 
 /// Form state for intake, including the debounced birthplace lookup.
 @Observable
 @MainActor
 final class IntakeStore {
-    /// 1 January 1900. The fallback is the same instant as a Unix timestamp,
-    /// for the calendar that somehow cannot produce it.
-    static let earliestBirthDate = Calendar.current.date(from: DateComponents(year: 1900, month: 1, day: 1))
-        ?? Date(timeIntervalSince1970: -2_208_988_800)
+    /// The birthday picker's bounds: 1 January 1900 to the latest birthday
+    /// allowed (thirteen years ago for oneself, today for someone else).
+    ///
+    /// Always built in the Gregorian calendar, whatever calendar the phone is
+    /// set to. "Year 1900" of the Japanese, Islamic, Persian, Coptic and
+    /// other calendars is a date centuries from now, and a closed range whose
+    /// lower bound is past its upper bound traps. `deviceCalendar` is taken so
+    /// a test can show that it makes no difference; it is not used. The
+    /// result is a valid range for any two dates.
+    static func birthDateRange(deviceCalendar: Calendar = .current, now: Date = Date(), someoneElse: Bool) -> ClosedRange<Date> {
+        let gregorian = Calendar(identifier: .gregorian)
+        let earliest = gregorian.date(from: DateComponents(year: 1900, month: 1, day: 1))
+            ?? Date(timeIntervalSince1970: -2_208_988_800)
+        let latest = someoneElse ? now : (gregorian.date(byAdding: .year, value: -13, to: now) ?? now)
+        return min(earliest, latest)...latest
+    }
+
+    /// Where a new form's birthday starts: twenty-five years ago.
+    static func defaultBirthDate(deviceCalendar: Calendar = .current, now: Date = Date()) -> Date {
+        Calendar(identifier: .gregorian).date(byAdding: .year, value: -25, to: now) ?? now
+    }
+
+    var confirmed = false
+    private var original: BirthProfileDetails?
+    var reviewFields: [String] {
+        [firstName, lastName, String(birthDate.timeIntervalSince1970), String(birthTime.timeIntervalSince1970),
+         String(birthTimeKnown), approxTime?.rawValue ?? "", place?.name ?? ""]
+    }
+    private var firstNameValid: Bool { firstName == original?.firstName || Self.validName(firstName, first: true) }
+    private var lastNameValid: Bool { lastName == original?.lastName || Self.validName(lastName, first: false) }
+    var namesValid: Bool { firstNameValid && lastNameValid }
+    /// A name that has been typed and is not acceptable: the reason to show.
+    /// An empty name is not a problem yet, only an incomplete form.
+    var namesNeedAttention: Bool {
+        (!firstName.isEmpty && !firstNameValid) || (!lastName.isEmpty && !lastNameValid)
+    }
+    /// A photo or an avatar, new or already on the profile.
+    var hasPicture: Bool { picture.hasPicture }
+    /// Only a new profile has to choose a picture. Someone editing a profile
+    /// that has none is asked by the full-screen step, not held up here.
+    var canSave: Bool {
+        isComplete && namesValid && !isLoadingPhoto && (original != nil || (confirmed && hasPicture))
+    }
+    /// The one thing still missing, once the rest of a new profile is done.
+    var needsPicture: Bool {
+        original == nil && isComplete && namesValid && confirmed && !isLoadingPhoto && !hasPicture
+    }
+
+    static func cleanName(_ name: String) -> String {
+        name.precomposedStringWithCanonicalMapping.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    /// The server's rule for a person's own name (`lib/profiles/name.ts`),
+    /// word for word, so the form never refuses a name the server accepts.
+    /// The one part left out is the check that a joiner sits between two
+    /// letters of a script that uses joiners: it needs a script table, so the
+    /// phone is looser there and the server has the last word.
+    static func validName(_ raw: String, first: Bool) -> Bool {
+        let name = cleanName(raw)
+        guard !name.isEmpty, name.count <= 40,
+              matches(allowed, name),
+              !matches(filler, name), !matches(markRun, name)
+        else { return false }
+        let letters = name.unicodeScalars.filter { Self.letterCategories.contains($0.properties.generalCategory) }
+        guard !letters.isEmpty else { return false }
+        if first, letters.count < 2, letters.allSatisfy({ matches(latin, String($0)) }) { return false }
+        if repeatsFourTimes(name.lowercased()) { return false }
+        let lowered = name.lowercased()
+        if lowered.split(separator: " ").contains(where: { $0.hasPrefix("www.") || matches(addressEnding, String($0)) }) { return false }
+        if first, placeholders.contains(lowered) { return false }
+        return true
+    }
+
+    private static let allowed = #"^[\p{L}\p{M} '.\x{2019}\x{200C}\x{200D}-]+$"#
+    private static let filler = #"[\x{3164}\x{115F}\x{1160}\x{FFA0}]"#
+    private static let markRun = #"\p{M}{7}"#
+    private static let latin = #"\p{Script=Latin}"#
+    private static let addressEnding = #"\p{L}{2}\.(com|net|org|info|biz|xyz|io|co|in|ly|app|dev|me|ru)$"#
+    private static let placeholders: Set<String> = [
+        "test", "testing", "tester", "asdf", "qwerty", "user", "admin", "null", "undefined", "anonymous", "unknown", "name", "firstname",
+    ]
+    private static let letterCategories: Set<Unicode.GeneralCategory> = [
+        .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
+    ]
+
+    /// Matches through `NSString`: `String.range(of:options:.regularExpression)`
+    /// drops some of the `\x{...}` escapes inside a character class (it never
+    /// matched U+2019 or U+115F), and `NSString` reads the same pattern right.
+    private static func matches(_ pattern: String, _ text: String) -> Bool {
+        (text as NSString).range(of: pattern, options: .regularExpression).location != NSNotFound
+    }
+
+    /// One visible character with a letter in it, four or more times in a row.
+    private static func repeatsFourTimes(_ name: String) -> Bool {
+        var previous: Character?
+        var run = 0
+        for character in name {
+            run = previous == character ? run + 1 : 1
+            if run >= 4 && matches(#"\p{L}"#, String(character)) { return true }
+            previous = character
+        }
+        return false
+    }
+
+    /// The photo or avatar: its own object, so the full-screen step can use it
+    /// without a form of birth fields.
+    let picture = PictureChoice()
+    var avatar: ProfileAvatar? { picture.avatar }
+    var photoPreview: UIImage? { picture.photoPreview }
+    var photoJPEG: Data? { picture.photoJPEG }
+    var isLoadingPhoto: Bool {
+        get { picture.isLoadingPhoto }
+        set { picture.isLoadingPhoto = newValue }
+    }
+    var existingAvatarURL: URL? {
+        get { picture.existingAvatarURL }
+        set { picture.existingAvatarURL = newValue }
+    }
+    var photoItem: PhotosPickerItem? {
+        get { picture.photoItem }
+        set { picture.photoItem = newValue }
+    }
+    func choose(_ choice: ProfileAvatar?) { picture.choose(choice) }
 
     var firstName = ""
     var lastName = ""
-    /// The age in the Terms, and `MIN_AGE` on the server. Saved people may be younger.
-    static var latestOwnBirthDate: Date { Calendar.current.date(byAdding: .year, value: -13, to: Date()) ?? Date() }
-
-    var birthDate = Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()
+    /// Thirteen is the age in the Terms, and `MIN_AGE` on the server. Saved people may be younger.
+    var birthDate = IntakeStore.defaultBirthDate()
     var birthTime = Calendar.current.date(from: DateComponents(hour: 12, minute: 0)) ?? Date()
     /// Off when they do not know their birth time: the picker gives way to
     /// an explanation and an optional rough part of day.
@@ -132,20 +273,10 @@ final class IntakeStore {
     var place: GeoResult?
     var isSearching = false
     var isSaving = false
-    var errorMessage: String?
-
-    /// Photo picking. `photoJPEG` stays nil unless a new image is chosen, which
-    /// is what lets an edit keep the photo already on the profile.
-    var photoItem: PhotosPickerItem? {
-        didSet {
-            guard photoItem != nil, photoItem != oldValue else { return }
-            Task { await loadPickedPhoto() }
-        }
+    var errorMessage: String? {
+        get { picture.errorMessage }
+        set { picture.errorMessage = newValue }
     }
-    var photoPreview: UIImage?
-    var photoJPEG: Data?
-    var isLoadingPhoto = false
-    var existingAvatarURL: URL?
 
     private var searchTask: Task<Void, Never>?
 
@@ -162,6 +293,7 @@ final class IntakeStore {
     /// off. The stored coordinates and timezone stand in for a fresh lookup —
     /// the birthplace has not moved.
     func prefill(from details: BirthProfileDetails) {
+        original = details
         firstName = details.firstName
         lastName = details.lastName
         if let date = Self.dateFormatter.date(from: details.birthDate) { birthDate = date }
@@ -188,23 +320,6 @@ final class IntakeStore {
         if let raw = card.birthTime, let time = Self.timeFormatter.date(from: raw) { birthTime = time }
         birthTimeKnown = card.timeKnown
         place = card.placeAmbiguous ? nil : card.places.first
-    }
-
-    private func loadPickedPhoto() async {
-        guard let photoItem else { return }
-        isLoadingPhoto = true
-        defer { isLoadingPhoto = false }
-
-        guard
-            let data = try? await photoItem.loadTransferable(type: Data.self),
-            let image = UIImage(data: data),
-            let jpeg = image.avatarJPEG()
-        else {
-            errorMessage = L10n.string("That image could not be read. Try another.")
-            return
-        }
-        photoPreview = UIImage(data: jpeg) ?? image
-        photoJPEG = jpeg
     }
 
     func pick(_ result: GeoResult) {
@@ -240,7 +355,7 @@ final class IntakeStore {
     }
 
     func save() async -> Bool {
-        guard let place else { return false }
+        guard canSave, !isSaving, let place else { return false }
         errorMessage = nil
         isSaving = true
         defer { isSaving = false }
@@ -262,8 +377,8 @@ final class IntakeStore {
     /// relationship.
     func birthInput(for place: GeoResult) -> BirthProfileInput {
         BirthProfileInput(
-            firstName: firstName.trimmingCharacters(in: .whitespaces),
-            lastName: lastName.trimmingCharacters(in: .whitespaces),
+            firstName: Self.cleanName(firstName),
+            lastName: Self.cleanName(lastName),
             birthDate: Self.dateFormatter.string(from: birthDate),
             birthTime: birthTimeKnown ? Self.timeFormatter.string(from: birthTime) : (approxTime?.clock ?? "12:00"),
             placeName: place.name,

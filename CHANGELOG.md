@@ -8,6 +8,15 @@ All notable changes to Sanchara are recorded here. The format follows
 
 ### Added
 
+- **iPhone 1.3.0: a Charts tab.** Birth, Moon and Navamsa charts up front;
+  under Explore more, every divisional chart, Ashtakavarga, Sudarshan Chakra,
+  Bhava Chalit, the Sun chart, the sky on any date and a third dasha level in
+  Life, each with a short explanation. Also a new full-screen introduction, a
+  one-screen sign-in, twelve built-in avatars with a picture step for profiles
+  without one, and Where you live in Profile.
+- **A profile photo card on the web.** People without a photo see a card on
+  the home page; it returns after 14 days and stops after a second "Not now".
+
 - **Where you live now.** Profile takes the city you live in, the year you
   moved there if you like, and the places before it. Your chart stays cast
   for where you were born; today's sky, muhurat, panchang and the time of your
@@ -36,6 +45,55 @@ All notable changes to Sanchara are recorded here. The format follows
 
 ### Added
 
+- **A Charts tab, with every divisional chart.** The Kundli tab is now Charts,
+  and the tab bar reads Ask, Today, Charts, Life. Birth, Moon and Navamsa sit
+  at the top. Explore more holds the other divisional charts, Bhava Chalit,
+  Ashtakavarga (the total and each planet), the Sudarshan Chakra and the sky
+  on any date over the birth chart. Each chart has a short explanation in
+  English, Hindi and Gujarati, shows degrees and dignity marks, can be zoomed
+  and opened full screen, and works offline after one visit. The server
+  computes one chart set per person (`/api/charts`) and the phone only draws
+  it, so the astrology rules live in one place. Arrives with 1.3.0.
+- **Planets travel between charts.** Switching chart moves each planet from
+  its old house to its new one, and the sign numbers change as one ring. The
+  first and last frames are the charts themselves, to the pixel. With Reduce
+  Motion on, the charts cross-fade.
+- **Ask about a day.** The transit screen has "Ask Astrya about this day",
+  which opens Ask with a question that names the day on screen, and Ask offers
+  "What did yesterday hold for me?" as a starter.
+- **A third dasha level on the Life tab.** A sub-period opens in place to show
+  its pratyantardashas with their dates. One malformed entry from the server
+  is dropped; it no longer takes the timeline down.
+- **Dates follow the region set on the phone.** A phone set to the United
+  States reads "Mar 5, 2027", one set to India "5 Mar 2027", in English,
+  Hindi and Gujarati, always in the Gregorian calendar with Latin digits. The
+  chat's chart block and the Life tab show months as words, not "2027-03".
+- **A profile needs a picture.** Sign-up offers twelve built-in portrait
+  avatars beside the photo control, and a new profile cannot be saved without
+  a photo or an avatar. An account that has none is asked at launch to
+  choose one, at most once per launch, until it has a picture; "Continue for now" appears if the save fails, so nobody is
+  locked out. A chosen avatar is uploaded like a photo, so the server did not
+  change. People who continue without one see that their profile is
+  incomplete on Today, and on the website's home page.
+- **A first-run introduction.** A full-screen film with sound and captions
+  explains what Astrya does to people who have never signed in on the phone.
+  The only control is Skip. Haptics follow the film, the stars answer a touch
+  and the tilt of the phone, and it never interrupts music that is already
+  playing. When it ends, the logo travels to its place on the sign-in screen.
+  With Reduce Motion the film is skipped at first launch. "How Astrya works"
+  on the sign-in screen replays it.
+- **Sign-in fits one screen.** The create-account and sign-in screen fits an
+  iPhone SE without scrolling in English, Hindi and Gujarati, the legal line
+  stays on one line, and the layout holds still when the keyboard opens. The
+  switch at the top is gone; the link under the button changes mode.
+- **Signing up with an email that already has an account signs you in.** If
+  the password matches, the person is signed in and told so. If it does not,
+  they are moved to Sign in with their email kept and offered a code by
+  email.
+- **Sign-up checks names the way the server does.** The form applies the
+  server's name rule before saving, so a refusal is explained on the spot,
+  and a name typed with a curly apostrophe (D’Souza) is accepted. A person
+  confirms their name, birth date, time and place before the first save.
 - **A quieter sponsor card, and numbers per ad.** The card is now the brand,
   the product and price, one offer line and the button; "Hide for a week" and
   "Why am I seeing this?" wait behind a menu. /admin/sponsor shows views,

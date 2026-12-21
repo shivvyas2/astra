@@ -52,7 +52,14 @@ final class DailyReadingTests: XCTestCase {
 
         XCTAssertEqual(DailyReadingDay(date: today, readings: []).label, "Today")
         XCTAssertEqual(DailyReadingDay(date: yesterday, readings: []).label, "Yesterday")
+
+        // The order is the phone's region's, not the simulator's.
+        let device = AppLanguage.shared.device
+        defer { AppLanguage.shared.device = device }
+        AppLanguage.shared.device = Locale(identifier: "en_US")
         XCTAssertEqual(DailyReadingDay(date: "2026-01-09", readings: []).label, "January 9, 2026")
+        AppLanguage.shared.device = Locale(identifier: "en_IN")
+        XCTAssertEqual(DailyReadingDay(date: "2026-01-09", readings: []).label, "9 January 2026")
     }
 
     func testSlotLabelling() {

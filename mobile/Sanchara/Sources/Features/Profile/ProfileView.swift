@@ -10,11 +10,15 @@ struct ProfileView: View {
     /// inline title, the "Hello," hero as the screen's header, and no "View
     /// your kundli" button because the Kundli tab is one tap away.
     var embedded = false
+    /// Opens with the photo picker already showing, from the Today card.
+    var startWithPhotoPicker = false
 
     @Environment(AuthStore.self) private var auth
     @Environment(\.dismiss) private var dismiss
     @State private var isEditing = false
     @State private var showKundli = false
+    /// The kundli as a sheet shows only the birth chart, which needs no set.
+    @State private var chartSets = ChartSetStore()
     @State private var kundli: SharePayload?
     @State private var isPreparingKundli = false
     @State private var confirmDelete = false
@@ -25,6 +29,8 @@ struct ProfileView: View {
     @AppStorage(NameScript.storageKey) private var chosenNames: NameScript?
     @State private var languageError: String?
     @State private var photoItem: PhotosPickerItem?
+    @State private var showPhotoPicker = false
+    @State private var photoPickerOnOpen = PhotoPickerOnOpen()
     @State private var isUploadingPhoto = false
     @State private var isDeleting = false
     @State private var errorMessage: String?
@@ -35,6 +41,10 @@ struct ProfileView: View {
                 Atmosphere(mood: .dusk)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 32) {
+                        if !ProfileCompleteness(details: profile.details).isComplete {
+                            BrutNotice(text: L10n.string("Profile incomplete: add a photo"))
+                        }
+
                         if embedded || profile.details != nil {
                             hero(profile.details)
                         }
@@ -78,6 +88,7 @@ struct ProfileView: View {
                         languageBlock
 
                         chartNamesBlock
+                        homeBlock
                         accessibilityBlock
                         memoryBlock
                         if PlusStore.isEnabled { PlanRow() }
@@ -121,8 +132,17 @@ struct ProfileView: View {
         }
         .sheet(isPresented: $showKundli) {
             if let details = profile.details, let chart = profile.chart {
-                KundliView(details: details, chart: chart)
+                KundliView(details: details, chart: chart, store: chartSets, selection: .constant(.birth))
             }
+        }
+        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images, photoLibrary: .shared())
+        .task {
+            // Wait for the sheet to finish presenting: a picker asked for
+            // during the transition is silently dropped. The sleep throws if
+            // the sheet closes first, so nothing opens over nothing.
+            guard startWithPhotoPicker else { return }
+            do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            if photoPickerOnOpen.shouldOpen(requested: startWithPhotoPicker) { showPhotoPicker = true }
         }
         .onChange(of: photoItem) { _, item in
             guard item != nil else { return }
@@ -290,6 +310,40 @@ struct ProfileView: View {
         chosenLanguage = option
         AppLanguage.shared.apply(code: option.uiCode)
         WidgetRefresh.reloadAll()
+    }
+
+    /// Where they live now: today's sky is read there, the chart stays at birth.
+    private var homeBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Where you live").eyebrow()
+                .padding(.bottom, 4)
+            BrutDivider()
+            NavigationLink {
+                HomePlaceView()
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Where you live now")
+                            .font(.scaled(size: 16, weight: .semibold))
+                            .foregroundStyle(Theme.fg)
+                        Text("Today's sky and reading times follow your city. Your chart stays at birth.")
+                            .font(.brutBody(13))
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.scaled(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            BrutDivider()
+        }
     }
 
     /// Text size, motion, contrast and shape cues, on top of iOS's own.
@@ -484,11 +538,7 @@ struct ProfileView: View {
         guard let date = parser.date(from: details.birthDate) else {
             return L10n.string("\(details.birthDate) at \(details.birthTimeShort)")
         }
-        let pretty = DateFormatter()
-        pretty.locale = L10n.locale
-        pretty.dateStyle = .long
-        pretty.timeStyle = .none
-        return L10n.string("\(pretty.string(from: date)) at \(details.birthTimeShort)")
+        return L10n.string("\(L10n.longDate(date)) at \(details.birthTimeShort)")
     }
 
     /// Sends the new photo with the birth details already on file, because the
@@ -514,17 +564,7 @@ struct ProfileView: View {
 
         do {
             try await SancharaAPI.saveProfile(
-                BirthProfileInput(
-                    firstName: details.firstName,
-                    lastName: details.lastName,
-                    birthDate: details.birthDate,
-                    birthTime: details.birthTimeShort,
-                    placeName: details.placeName,
-                    lat: details.lat,
-                    lng: details.lng,
-                    timezone: details.timezone,
-                    photoJPEG: jpeg
-                )
+                BirthProfileInput(keeping: details, photoJPEG: jpeg)
             )
             await profile.load()
         } catch {

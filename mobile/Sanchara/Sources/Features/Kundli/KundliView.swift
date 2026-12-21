@@ -20,14 +20,24 @@ struct KundliView: View {
     /// True when this view is a tab rather than a sheet: no Done button, no
     /// inline title, and a `ScreenHeader` opening the scroll content instead.
     var embedded = false
+    /// The chart set behind the Moon and Navamsa charts and the table under them.
+    let store: ChartSetStore
+    /// Which of the main charts is shown. Owned by the tab so it survives
+    /// leaving the tab and coming back.
+    @Binding var selection: ChartID
 
     @Environment(\.dismiss) private var dismiss
+    /// The house picked on the chart or in the table; it opens the house sheet.
     @State private var selectedHouse: KundliHouse?
     @State private var share: SharePayload?
     @State private var isPreparingPDF = false
     @State private var errorMessage: String?
     @State private var showPeriods = false
     @State private var showAddTime = false
+    /// What Explore more has pushed. Kept here rather than in the section,
+    /// which moves column when the iPad's layout changes; clearing it pops
+    /// back to the tab.
+    @State private var explored: ChartCatalogue.ExploreRow?
     @Environment(\.navigator) private var navigator
     /// Sanskrit, Hindi, Gujarati or English names for grahas and rashis.
     @AppStorage(NameScript.storageKey) private var chosenNames: NameScript?
@@ -66,6 +76,16 @@ struct KundliView: View {
                     }
                 }
                 .task(id: pageIsShowing) { await bringInTheReveal(proxy) }
+                .navigationDestination(item: $explored) { row in
+                    switch row {
+                    case .divisional:
+                        DivisionalListScreen(chart: chart, store: store, script: script,
+                                             onAddBirthTime: { showAddTime = true }, onClose: { explored = nil })
+                    case .chart(let id):
+                        ChartScreen(id: id, chart: chart, store: store, script: script,
+                                    onAddBirthTime: { showAddTime = true }, onClose: { explored = nil })
+                    }
+                }
                 }
             }
             .clearsTabBar(active: embedded)
@@ -85,8 +105,17 @@ struct KundliView: View {
             .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         }
         .presentationBackground(Theme.bg)
-        .sheet(item: $selectedHouse) { house in
-            HouseDetailSheet(house: house, onAsk: askFromHouse, fromMoon: !chart.isTimeKnown)
+        // The chart is captured when a house is picked, so the sheet keeps its
+        // meaning even if the switch's chart set arrives while it is open.
+        .houseSheet(selected: $selectedHouse, reading: shown, onAsk: askFromHouse)
+        // Every tab stays mounted, so the tab's first load runs once at launch.
+        // Try again when the page is shown, or a chart that needs the set is
+        // picked, while this chart's set is missing.
+        .onChange(of: pageIsShowing) { _, showing in
+            if showing { retryChartSet() }
+        }
+        .onChange(of: selection) { _, picked in
+            if case .varga = picked { retryChartSet() }
         }
         .sheet(isPresented: $showPeriods) {
             PeriodExplainerView()
@@ -103,18 +132,24 @@ struct KundliView: View {
         }
     }
 
-    private static let chartAnchor = "rashi-chart"
     @Environment(\.pageIsShowing) private var pageIsShowing
+
+    private func retryChartSet() {
+        guard embedded, MainChart.needsSet(chart: chart), store.set(for: chart) == nil else { return }
+        Task { await store.load(for: chart) }
+    }
 
     /// The first time a chart is seen it draws itself, and on a phone it
     /// starts below the fold: bring it up, once. Never after that.
     private func bringInTheReveal(_ proxy: ScrollViewProxy) async {
+        // Only the chart that draws itself is worth scrolling to.
+        guard shown?.id == .birth || !chart.isTimeKnown else { return }
         let key = KundliReveal.key(for: drawnChart)
         guard pageIsShowing, !wide, MotionGate.shouldPlay(key, .onceEver) else { return }
         try? await Task.sleep(for: .seconds(0.9))
         guard !Task.isCancelled, MotionGate.shouldPlay(key, .onceEver) else { return }
         withAnimation(Theme.motion(.easeInOut(duration: 0.8))) {
-            proxy.scrollTo(Self.chartAnchor, anchor: .center)
+            proxy.scrollTo(MainChartSection.anchor, anchor: .center)
         }
     }
 
@@ -129,11 +164,29 @@ struct KundliView: View {
         hero
         if !chart.isTimeKnown { timeUnknownNotice }
         signRows
-        chartBlock
+        MainChartSection(
+            chart: chart, store: store, selection: $selection, selectedHouse: $selectedHouse,
+            script: script, switchable: embedded, onAsk: askFromHouse
+        )
+        // Last in this column on iPhone, one scroll from the chart.
+        if embedded && !wide { exploreMore }
+    }
+
+    /// Every other chart. Only as a tab: its rows open inside this stack, and
+    /// its dasha row and Ask buttons need the other tabs behind it.
+    private var exploreMore: some View {
+        ExploreMoreSection(chart: chart, store: store, script: script,
+                           onAddBirthTime: { showAddTime = true }, onOpen: { explored = $0 })
     }
 
     @ViewBuilder
     private var detailColumn: some View {
+        // First in this column on the wide layout, so the chart keeps its column.
+        if embedded && wide { exploreMore }
+        // Nothing while the chart on the switch is loading or out of reach.
+        if let shown {
+            ChartPlanetTable(reading: shown, script: script, onSelect: { selectedHouse = $0 })
+        }
         dashaBlock
         // Only as a tab: a match opens inside this stack, and its Ask
         // button needs the Ask tab behind it.
@@ -141,7 +194,6 @@ struct KundliView: View {
             MatchSection(firstName: details.firstName)
                 .padding(.top, wide ? 0 : 20)
         }
-        planetTable
         footer
         // Where someone new goes first to see their chart.
         if embedded {
@@ -264,10 +316,16 @@ struct KundliView: View {
             : L10n.string("\(formattedBirthDate), time unknown")
     }
 
-    /// The chart the diagram and the table are drawn from: the birth chart,
-    /// or — with no birth time — the same positions turned to the Moon.
+    /// The chart that draws itself the first time it is seen: the birth
+    /// chart, or (with no birth time) the same positions turned to the Moon.
     private var drawnChart: NatalChart {
         chart.isTimeKnown ? chart : chart.chandraLagna()
+    }
+
+    /// The chart the switch is on, as the table and the house sheet describe
+    /// it. Nil while it needs the chart set and there is none.
+    private var shown: ChartReading? {
+        MainChart.shown(selection, chart: chart, set: store.set(for: chart))
     }
 
     // MARK: - Unknown time
@@ -311,11 +369,7 @@ struct KundliView: View {
         parser.locale = Locale(identifier: "en_US_POSIX")
         parser.dateFormat = "yyyy-MM-dd"
         guard let day = parser.date(from: details.birthDate) else { return details.birthDate }
-        let pretty = DateFormatter()
-        pretty.locale = L10n.locale
-        pretty.dateStyle = .long
-        pretty.timeStyle = .none
-        return pretty.string(from: day)
+        return L10n.longDate(day)
     }
 
     /// A dasha lord, which the API names in English, in the chosen script.
@@ -366,32 +420,6 @@ struct KundliView: View {
         .accessibilityHint("Choose Sanskrit, Hindi, Gujarati or English")
     }
 
-    // MARK: - The chart
-
-    private var chartBlock: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(chart.isTimeKnown ? "Rashi chart" : "Chandra chart · houses from the Moon").eyebrow()
-
-            KundliChartMoment(chart: drawnChart, selected: $selectedHouse, script: script)
-                .padding(14)
-                .brutCard()
-                .id(Self.chartAnchor)
-
-            // `charting-data.md › Designing effective charts`: "If you need to
-            // create a chart that presents data in a novel way, help people
-            // learn how to interpret the chart." Most people meeting a North
-            // Indian kundli for the first time assume the numbers are houses.
-            Text(chart.isTimeKnown
-                 ? "Houses sit in fixed places. The top diamond is always the first. The numeral in each is its rashi, counted from Mesha. Tap a house to see what it holds."
-                 : "The Moon's sign sits in the top diamond, and each house after it is counted from the Moon. The numeral in each is its rashi, counted from Mesha.")
-                .font(.brutBody(13))
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-
-            ChartKey(planets: drawnChart.planets.map(\.name), hasRetrograde: drawnChart.planets.contains(where: \.retrograde), script: script)
-        }
-    }
-
     // MARK: - Dasha
 
     @ViewBuilder
@@ -421,73 +449,13 @@ struct KundliView: View {
         }
     }
 
-    private func shortDate(_ iso: String) -> String {
-        ChartFacts.calendarDay(iso, format: "MMM yyyy")
-    }
+    private func shortDate(_ iso: String) -> String { Self.dashaMonth(iso) }
 
-    // MARK: - The table
-
-    /// Everything the diagram encodes, in rows. This is the accessible path
-    /// through the chart and the one that survives the largest text sizes.
-    private var planetTable: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TableBand(leading: L10n.string("Graha"), trailing: L10n.string("Sign · House"))
-
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(drawnChart.planets.enumerated()), id: \.element.id) { index, planet in
-                    if index > 0 {
-                        BrutDivider()
-                    }
-                    Button {
-                        selectedHouse = drawnChart.house(planet.house)
-                    } label: {
-                        HStack(spacing: 12) {
-                            GlyphCircle(glyph: planet.glyph)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                    Text(planet.name(in: script) + (planet.retrograde ? " ℞" : ""))
-                                        .font(.scaled(size: 15, weight: .semibold))
-                                        .foregroundStyle(Theme.fg)
-                                    if script != .english {
-                                        Text(planet.name)
-                                            .font(.scaled(size: 12, weight: .medium))
-                                            .foregroundStyle(Theme.muted)
-                                    }
-                                }
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                if let nakshatra = planet.nakshatra {
-                                    Text(nakshatra)
-                                        .font(.brutMono(11, weight: .medium))
-                                        .foregroundStyle(Theme.muted)
-                                }
-                            }
-                            Spacer(minLength: 8)
-                            VStack(alignment: .trailing, spacing: 2) {
-                                Text(planet.name == "Moon" && !chart.isTimeKnown ? rashiName(planet.sign) : "\(rashiName(planet.sign)) \(planet.degreeText)")
-                                    .font(.brutMono(12))
-                                    .foregroundStyle(Theme.fg)
-                                Text(chart.isTimeKnown ? "House \(planet.house)" : "\(planet.house) from Moon")
-                                    .font(.brutMono(11, weight: .medium))
-                                    .foregroundStyle(Theme.muted)
-                            }
-                            Image(systemName: "chevron.right")
-                                .font(.scaled(size: 12, weight: .semibold))
-                                .foregroundStyle(Theme.muted)
-                                .accessibilityHidden(true)
-                        }
-                        .padding(.vertical, 10)
-                        .frame(minHeight: 54)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(planet.spokenDescription)
-                    .accessibilityHint(L10n.string("Opens house \(planet.house)"))
-                }
-            }
-            .padding(.horizontal, 4)
-            .overlay(alignment: .bottom) { BrutDivider() }
-        }
+    /// "Apr 2032" in the app's language. The end is a calendar day, read and
+    /// written in UTC so it never slides into the month before.
+    static func dashaMonth(_ iso: String) -> String {
+        guard let date = TimelineDate.parse(String(iso.prefix(10))) else { return iso }
+        return TimelineDate.month.string(from: date)
     }
 
     // MARK: - Footer
@@ -544,19 +512,46 @@ struct HouseDetailSheet: View {
     /// Carries a question about this house to Ask. Nil hides the button —
     /// when the kundli is itself a sheet there is no Ask tab to go to.
     var onAsk: ((String) -> Void)? = nil
-    /// True when the birth time is unknown and houses are counted from the Moon.
+    /// True when houses are counted from the Moon: the Moon chart, which is
+    /// the only chart without a birth time.
     var fromMoon = false
+    /// The divisional chart the house is in, named in the question. Nil for
+    /// the birth and Moon charts.
+    var chartName: String? = nil
+    /// The chart the house was picked on. When given it decides `fromMoon` and
+    /// `chartName`, and each planet carries its marks in words, and for a
+    /// divisional chart where it comes from rather than a birth degree.
+    var reading: ChartReading? = nil
+    /// False inside the full-screen chart, whose own closing takes this sheet
+    /// down with it: one dismissal before Ask, not two.
+    var closesItselfOnAsk = true
+
+    private var countsFromMoon: Bool { reading?.fromMoon ?? fromMoon }
+    private var namedChart: String? { reading?.chartName ?? chartName }
 
     @Environment(\.dismiss) private var dismiss
     @AppStorage(NameScript.storageKey) private var chosenNames: NameScript?
     private var script: NameScript { chosenNames ?? .followingLanguage }
 
-    /// "1st", "2nd", "7th", "11th".
-    private var ordinal: String {
+    /// What the Ask button carries to Ask about this house.
+    static func question(ordinal: String, rashi: String, domain: String, chartName: String?, fromMoon: Bool) -> String {
+        let domain = domain.lowercased(with: L10n.locale)
+        if let chartName {
+            return L10n.string("What does my \(ordinal) house in \(chartName) (\(rashi)) say about \(domain)?")
+        }
+        return fromMoon
+            ? L10n.string("Counting from my Moon, what does the \(ordinal) house (\(rashi)) say about \(domain)?")
+            : L10n.string("What does my \(ordinal) house (\(rashi)) say about \(domain)?")
+    }
+
+    private var ordinal: String { Self.ordinal(house.number) }
+
+    /// "1st", "2nd", "7th", "11th", in the app's language.
+    static func ordinal(_ number: Int) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .ordinal
         formatter.locale = L10n.locale
-        return formatter.string(from: NSNumber(value: house.number)) ?? "\(house.number)"
+        return formatter.string(from: NSNumber(value: number)) ?? "\(number)"
     }
 
     var body: some View {
@@ -564,75 +559,7 @@ struct HouseDetailSheet: View {
             ZStack {
                 Atmosphere(mood: .dusk)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 22) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(fromMoon
-                                 ? (house.isLagna ? "House 1 · the Moon's sign" : "House \(house.number) from the Moon")
-                                 : (house.isLagna ? "House 1 · Lagna" : "House \(house.number)"))
-                                .eyebrow()
-                            Text(house.rashi.name(in: script))
-                                .font(.brutDisplay(44))
-                                .tracking(-44 * 0.035)
-                                .foregroundStyle(Theme.accent)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.6)
-                            Text("\(house.rashi.english) · rashi \(house.rashi.number)")
-                                .font(.brutMono(12))
-                                .foregroundStyle(Theme.muted)
-                        }
-
-                        Text(house.domain)
-                            .font(.brutBody(15))
-                            .foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-
-                        if house.planets.isEmpty {
-                            Text("No graha sits here. An empty house is read through its lord and the aspects reaching it. Ask for a reading if you want that traced.")
-                                .font(.brutBody(13))
-                                .foregroundStyle(Theme.muted)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .padding(14)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .brutBordered()
-                        } else {
-                            VStack(alignment: .leading, spacing: 0) {
-                                ForEach(Array(house.planets.enumerated()), id: \.element.id) { index, planet in
-                                    if index > 0 {
-                                        BrutDivider()
-                                    }
-                                    HStack(spacing: 14) {
-                                        GlyphCircle(glyph: planet.glyph)
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(planet.name(in: script) + (script == .english ? "" : " · \(planet.name)") + (planet.retrograde ? " ℞ " + L10n.string("retrograde") : ""))
-                                                .font(.scaled(size: 15, weight: .semibold))
-                                                .foregroundStyle(Theme.fg)
-                                            Text(planet.nakshatra.map { "\(planet.degreeText) · \($0)" } ?? planet.degreeText)
-                                                .font(.brutMono(12))
-                                                .foregroundStyle(Theme.muted)
-                                        }
-                                        Spacer(minLength: 0)
-                                    }
-                                    .padding(.vertical, 12)
-                                    .accessibilityElement(children: .combine)
-                                    .accessibilityLabel(planet.spokenDescription)
-                                }
-                            }
-                            .overlay(alignment: .top) { BrutDivider() }
-                            .overlay(alignment: .bottom) { BrutDivider() }
-                        }
-
-                        if let onAsk {
-                            SancharaPrimaryButton(title: fromMoon ? L10n.string("Ask about the \(ordinal) from my Moon") : L10n.string("Ask Astrya about my \(ordinal) house"), kind: .accent) {
-                                dismiss()
-                                onAsk(fromMoon
-                                      ? L10n.string("Counting from my Moon, what does the \(ordinal) house (\(house.rashi.name(in: script))) say about \(house.domain.lowercased(with: L10n.locale))?")
-                                      : L10n.string("What does my \(ordinal) house (\(house.rashi.name(in: script))) say about \(house.domain.lowercased(with: L10n.locale))?"))
-                            }
-                            .accessibilityHint("Opens Ask with this question ready to send")
-                        }
-                    }
-                    .padding(24)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    details
                 }
             }
             .toolbar {
@@ -648,13 +575,102 @@ struct HouseDetailSheet: View {
         .presentationDragIndicator(.visible)
         .presentationBackground(Theme.bg)
     }
+
+    /// Everything under the sheet's toolbar.
+    var details: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(countsFromMoon
+                     ? (house.isLagna ? "House 1 · the Moon's sign" : "House \(house.number) from the Moon")
+                     : (house.isLagna ? "House 1 · Lagna" : "House \(house.number)"))
+                    .eyebrow()
+                Text(house.rashi.name(in: script))
+                    .font(.brutDisplay(44))
+                    .tracking(-44 * 0.035)
+                    .foregroundStyle(Theme.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text("\(house.rashi.english) · rashi \(house.rashi.number)")
+                    .font(.brutMono(12))
+                    .foregroundStyle(Theme.muted)
+            }
+
+            Text(house.domain)
+                .font(.brutBody(15))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if house.planets.isEmpty {
+                Text("No graha sits here. An empty house is read through its lord and the aspects reaching it. Ask for a reading if you want that traced.")
+                    .font(.brutBody(13))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .brutBordered()
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(house.planets.enumerated()), id: \.element.id) { index, planet in
+                        if index > 0 {
+                            BrutDivider()
+                        }
+                        HStack(spacing: 14) {
+                            GlyphCircle(glyph: planet.glyph)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(planet.name(in: script) + (script == .english ? "" : " · \(planet.name)") + (planet.retrograde ? " ℞ " + L10n.string("retrograde") : ""))
+                                    .font(.scaled(size: 15, weight: .semibold))
+                                    .foregroundStyle(Theme.fg)
+                                if let reading, reading.varga != nil {
+                                    // Never a birth degree as if it were a place in this chart.
+                                    if let from = reading.detail(planet, script: script) {
+                                        Text(from)
+                                            .font(.brutMono(12))
+                                            .foregroundStyle(Theme.muted)
+                                    }
+                                } else {
+                                    Text(planet.nakshatra.map { "\(planet.degreeText) · \($0)" } ?? planet.degreeText)
+                                        .font(.brutMono(12))
+                                        .foregroundStyle(Theme.muted)
+                                }
+                                if let words = reading?.words(planet.name), !words.isEmpty {
+                                    Text(words.joined(separator: ", "))
+                                        .font(.brutMono(12))
+                                        .foregroundStyle(Theme.muted)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 12)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(reading?.spoken(planet, script: script) ?? planet.spokenDescription)
+                    }
+                }
+                .overlay(alignment: .top) { BrutDivider() }
+                .overlay(alignment: .bottom) { BrutDivider() }
+            }
+
+            if let onAsk {
+                SancharaPrimaryButton(title: countsFromMoon ? L10n.string("Ask about the \(ordinal) from my Moon") : L10n.string("Ask Astrya about my \(ordinal) house"), kind: .accent) {
+                    if closesItselfOnAsk { dismiss() }
+                    onAsk(Self.question(
+                        ordinal: ordinal, rashi: house.rashi.name(in: script), domain: house.domain,
+                        chartName: namedChart, fromMoon: countsFromMoon
+                    ))
+                }
+                .accessibilityHint("Opens Ask with this question ready to send")
+            }
+        }
+        .padding(24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 // MARK: - Glyph
 
 /// A graha's glyph in a thin outlined circle: the round node the table and the
 /// house sheet both use.
-private struct GlyphCircle: View {
+struct GlyphCircle: View {
     let glyph: String
     var size: CGFloat = 34
 

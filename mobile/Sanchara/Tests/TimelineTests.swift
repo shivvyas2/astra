@@ -101,4 +101,165 @@ final class TimelineTests: XCTestCase {
         XCTAssertNil(TimelineDate.parse("not a date"))
         XCTAssertNil(TimelineDate.parse(""))
     }
+
+    // MARK: - The third level
+
+    private func decodeBand(_ sub: String) throws -> DashaBand {
+        let json = """
+        {"lord":"Venus","start":"2020-01-01","end":"2040-01-01","isCurrent":true,"isPast":false,"eventCount":0,
+         "antardashas":[\(sub)]}
+        """
+        return try JSONDecoder().decode(DashaBand.self, from: Data(json.utf8))
+    }
+
+    func testSubPeriodDecodesItsThirdLevel() throws {
+        let b = try decodeBand("""
+        {"lord":"Sun","start":"2027-03-05","end":"2027-09-01",
+         "pratyantars":[{"lord":"Sun","start":"2027-03-05","end":"2027-04-21"},
+                        {"lord":"Moon","start":"2027-04-21","end":"2027-06-01"}]}
+        """)
+        let third = try XCTUnwrap(b.antardashas.first?.pratyantars)
+        XCTAssertEqual(third.map(\.lord), ["Sun", "Moon"])
+        XCTAssertEqual(third.first?.start, "2027-03-05")
+        XCTAssertEqual(third.first?.end, "2027-04-21")
+    }
+
+    /// An older server, and payloads cached before this field existed, have no
+    /// key: the whole timeline must still decode.
+    func testSubPeriodWithoutThirdLevelDecodesAsNil() throws {
+        let b = try decodeBand(#"{"lord":"Sun","start":"2027-03-05","end":"2027-09-01"}"#)
+        XCTAssertEqual(b.antardashas.count, 1)
+        XCTAssertNil(b.antardashas[0].pratyantars)
+    }
+
+    @MainActor
+    func testThirdLevelRangeFollowsThePhonesRegion() {
+        let app = AppLanguage.shared
+        let startCode = app.code, startDevice = app.device
+        defer { app.apply(code: startCode); app.device = startDevice }
+        app.apply(code: "en")
+        let p = Pratyantar(lord: "Sun", start: "2027-03-05", end: "2027-04-21")
+        app.device = Locale(identifier: "en_IN")
+        XCTAssertEqual(p.rangeLabel, "5 Mar 2027 to 21 Apr 2027")
+        let sub = DashaBand.SubPeriod(lord: "Sun", start: "2027-03-05", end: "2027-09-01", pratyantars: nil)
+        XCTAssertEqual(sub.rangeLabel, "Mar 2027 to Sep 2027")
+        app.device = Locale(identifier: "en_US")
+        XCTAssertEqual(p.rangeLabel, "Mar 5, 2027 to Apr 21, 2027")
+        XCTAssertEqual(sub.rangeLabel, "Mar 2027 to Sep 2027")
+    }
+
+    /// "to" is a catalog string, so Hindi and Gujarati put it where their
+    /// grammar wants it, and a day never slips across the date line.
+    @MainActor
+    func testThirdLevelRangeWordsComeFromTheCatalog() {
+        let app = AppLanguage.shared
+        let startCode = app.code, startDevice = app.device
+        defer { app.apply(code: startCode); app.device = startDevice }
+        app.device = Locale(identifier: "en_IN")
+        let p = Pratyantar(lord: "Sun", start: "2027-03-05", end: "2027-04-21")
+        app.apply(code: "hi")
+        XCTAssertTrue((p.rangeLabel ?? "").hasSuffix(" तक"), p.rangeLabel ?? "")
+        XCTAssertTrue((p.rangeLabel ?? "").contains(" से "), p.rangeLabel ?? "")
+        app.apply(code: "gu")
+        XCTAssertTrue((p.rangeLabel ?? "").hasSuffix(" સુધી"), p.rangeLabel ?? "")
+        XCTAssertTrue((p.rangeLabel ?? "").contains(" થી "), p.rangeLabel ?? "")
+    }
+
+    func testPratyantarContainsToday() {
+        let p = Pratyantar(lord: "Sun", start: "2027-03-05", end: "2027-04-21")
+        XCTAssertTrue(p.contains(today: "2027-03-05"))
+        XCTAssertTrue(p.contains(today: "2027-04-20"))
+        XCTAssertFalse(p.contains(today: "2027-04-21"))
+        XCTAssertFalse(p.contains(today: "2027-03-04"))
+    }
+
+    // MARK: - Lenient third level
+
+    private func pratyantars(_ value: String) throws -> [Pratyantar]? {
+        let b = try decodeBand(#"{"lord":"Sun","start":"2027-03-05","end":"2027-09-01","pratyantars":\#(value)}"#)
+        return b.antardashas[0].pratyantars
+    }
+
+    func testThirdLevelNullAndEmptyAreHarmless() throws {
+        XCTAssertNil(try pratyantars("null"))
+        XCTAssertEqual(try pratyantars("[]"), [])
+    }
+
+    func testABadThirdLevelEntryDropsItselfOnly() throws {
+        XCTAssertEqual(try pratyantars(#"[{"lord":"Sun","start":"2027-03-05"}]"#), [])
+        XCTAssertEqual(try pratyantars(#"[{"lord":"Sun","start":20270305,"end":"2027-04-21"}]"#), [])
+        let mixed = try XCTUnwrap(try pratyantars("""
+        [{"lord":"Sun","start":"2027-03-05","end":"2027-04-21"},
+         {"lord":"Moon","start":"2027-04-21"},
+         7,
+         {"lord":"Mars","start":"2027-05-01","end":"2027-06-01"}]
+        """))
+        XCTAssertEqual(mixed.map(\.lord), ["Sun", "Mars"])
+    }
+
+    func testAThirdLevelOfTheWrongShapeIsNilAndTheRestDecodes() throws {
+        XCTAssertNil(try pratyantars(#""soon""#))
+        XCTAssertNil(try pratyantars(#"{"lord":"Sun"}"#))
+        let b = try decodeBand(#"{"lord":"Sun","start":"2027-03-05","end":"2027-09-01","pratyantars":"x"}"#)
+        XCTAssertEqual(b.antardashas[0].lord, "Sun")
+    }
+
+    func testASubPeriodOwnFieldsStayRequired() {
+        XCTAssertThrowsError(try decodeBand(#"{"lord":"Sun","start":"2027-03-05"}"#))
+    }
+
+    func testSubPeriodIdAndHasThirdLevel() {
+        let p = Pratyantar(lord: "Sun", start: "2027-03-05", end: "2027-04-21")
+        let with = DashaBand.SubPeriod(lord: "Moon", start: "2027-03-05", end: "2027-09-01", pratyantars: [p])
+        XCTAssertEqual(with.id, "Moon-2027-03-05")
+        XCTAssertTrue(with.hasThirdLevel)
+        XCTAssertFalse(DashaBand.SubPeriod(lord: "Moon", start: "a", end: "b", pratyantars: []).hasThirdLevel)
+        XCTAssertFalse(DashaBand.SubPeriod(lord: "Moon", start: "a", end: "b", pratyantars: nil).hasThirdLevel)
+    }
+
+    @MainActor
+    func testAnUnparseableOrSameDayRangeReadsSensibly() {
+        let app = AppLanguage.shared
+        let startCode = app.code, startDevice = app.device
+        defer { app.apply(code: startCode); app.device = startDevice }
+        app.apply(code: "en"); app.device = Locale(identifier: "en_IN")
+        XCTAssertNil(Pratyantar(lord: "Sun", start: "invalid", end: "2027-04-21").rangeLabel)
+        XCTAssertNil(Pratyantar(lord: "Sun", start: "", end: "").rangeLabel)
+        XCTAssertEqual(Pratyantar(lord: "Sun", start: "2027-03-05", end: "2027-03-05").rangeLabel, "5 Mar 2027")
+    }
+
+    /// Calendar days are read and written in UTC, so the phone's zone cannot
+    /// move a day.
+    @MainActor
+    func testTheRangeDoesNotDependOnTheTimeZone() {
+        let app = AppLanguage.shared
+        let startCode = app.code, startDevice = app.device
+        let zone = NSTimeZone.default
+        defer { app.apply(code: startCode); app.device = startDevice; NSTimeZone.default = zone }
+        app.apply(code: "en"); app.device = Locale(identifier: "en_IN")
+        let p = Pratyantar(lord: "Sun", start: "2027-03-05", end: "2027-04-21")
+        for id in ["Pacific/Auckland", "America/Los_Angeles"] {
+            NSTimeZone.default = TimeZone(identifier: id)!
+            XCTAssertEqual(p.rangeLabel, "5 Mar 2027 to 21 Apr 2027", id)
+        }
+    }
+
+    // MARK: - The chat chart block's dasha range
+
+    @MainActor
+    func testChatDashaRangeReadsAsADate() {
+        let app = AppLanguage.shared
+        let startCode = app.code, startDevice = app.device
+        defer { app.apply(code: startCode); app.device = startDevice }
+        let period = ChartBlock.Period(lord: "Moon", start: "2027-03-05", end: "2027-09-01")
+        app.apply(code: "en")
+        app.device = Locale(identifier: "en_IN")
+        XCTAssertEqual(period.rangeLabel, "Mar 2027 to Sep 2027")
+        app.device = Locale(identifier: "en_US")
+        XCTAssertEqual(period.rangeLabel, "Mar 2027 to Sep 2027")
+        app.apply(code: "hi")
+        XCTAssertTrue((period.rangeLabel ?? "").hasSuffix(" तक"), period.rangeLabel ?? "")
+        XCTAssertFalse((period.rangeLabel ?? "").contains("2027-03"))
+        XCTAssertNil(ChartBlock.Period(lord: "Moon", start: "soon", end: "2027-09-01").rangeLabel)
+    }
 }

@@ -6,25 +6,25 @@ import SwiftUI
 /// off a clock icon, a bell, and a menu behind the user's avatar. People did
 /// not find the kundli (it was reachable only from Siri and the widget) or the
 /// timeline, and asked what the bell was for. A tab bar answers that with
-/// words: Today, Ask, Kundli, Life, You. Each screen then opens with one line
+/// words: Ask, Today, Charts, Life, You. Each screen then opens with one line
 /// saying what it is, so nothing has to be explained in person.
 struct MainTabView: View {
     let profile: ProfileStore
 
     enum Tab: String, CaseIterable, Identifiable {
-        case today, ask, kundli, life, you
+        case ask, today, kundli, life, you
 
         var id: String { rawValue }
 
         /// The four places in the bar. You is not one of them: it opens as a
         /// sheet from the photo beside Ask's history and new-reading buttons.
-        static let bar: [Tab] = [.today, .ask, .kundli, .life]
+        static let bar: [Tab] = [.ask, .today, .kundli, .life]
 
         var title: String {
             switch self {
             case .today: L10n.string("Today")
             case .ask: L10n.string("Ask")
-            case .kundli: L10n.string("Kundli")
+            case .kundli: L10n.string("Charts")
             case .life: L10n.string("Life")
             case .you: L10n.string("You")
             }
@@ -57,7 +57,7 @@ struct MainTabView: View {
             switch self {
             case .today: L10n.string("Your morning and night readings, and alerts when a dosha or hard transit starts.")
             case .ask: L10n.string("Ask anything. Every answer is read from your real birth chart.")
-            case .kundli: L10n.string("Your birth chart: where every planet sat when you were born.")
+            case .kundli: L10n.string("Your birth chart, and every chart read from it.")
             case .life: L10n.string("Your life in dasha periods. Pin what happened and the readings sharpen.")
             case .you: L10n.string("Tap your photo at the top of Ask: birth details, photo, and your account.")
             }
@@ -76,9 +76,18 @@ struct MainTabView: View {
     @State private var daily = DailyStore()
     @State private var alerts = AlertsStore()
     @State private var inboxTab: InboxView.Tab = .daily
+    /// Which main chart the Charts tab shows, and the set behind the ones
+    /// the server draws. Kept here so both outlive a visit to another tab.
+    @State private var chartsSelection: ChartID = .birth
+    @State private var chartSets = ChartSetStore()
+    /// The phone chart a profile reload was last asked for, so a reload that
+    /// brings back the same chart is not asked for again.
+    @State private var reloadedForChart: String?
     @State private var showTour = !WelcomeTour.seen
     @State private var notificationPrompt: NotificationPrompt.Kind?
     @State private var showYou = false
+    /// Set when You is opened to add a photo; cleared when the sheet closes.
+    @State private var youStartsWithPhotoPicker = false
     /// While the keyboard is up the tab bar stays where it is and the
     /// keyboard covers it, so whatever is being typed into sits directly on
     /// the keys instead of on top of the tabs.
@@ -149,6 +158,10 @@ struct MainTabView: View {
                     } else {
                         withAnimation(Theme.snap) { tab = page }
                     }
+                },
+                addPhoto: {
+                    youStartsWithPhotoPicker = true
+                    showYou = true
                 }
             ))
             }
@@ -171,8 +184,8 @@ struct MainTabView: View {
             withAnimation(Theme.motion(.easeOut(duration: 0.25))) { keyboardUp = false }
         }
         .tint(Theme.fg)
-        .sheet(isPresented: $showYou) {
-            ProfileView(profile: profile)
+        .sheet(isPresented: $showYou, onDismiss: { youStartsWithPhotoPicker = false }) {
+            ProfileView(profile: profile, startWithPhotoPicker: youStartsWithPhotoPicker)
         }
         .sheet(isPresented: $showTour, onDismiss: {
             // After the tour, never on top of it: one sheet at a time.
@@ -208,6 +221,10 @@ struct MainTabView: View {
             // view exists, so `onChange` below never fires for it.
             // Someone new sees their chart first; Ask opens with the AI notice.
             openOnChart(if: ConsentStore.shared.state)
+            // A Siri or Control Center destination waits in storage until
+            // someone takes it: take it now, not at the next foreground. The
+            // take empties the storage, so the foreground drain finds nothing.
+            DeepLink.shared.drain()
             handle(DeepLink.shared.pending)
             // Same for a notification tap that launched the app.
             openPushed(PushStore.shared.pending)
@@ -282,7 +299,21 @@ struct MainTabView: View {
     @ViewBuilder
     private var kundli: some View {
         if let details = profile.details, let chart = profile.chart {
-            KundliView(details: details, chart: chart, embedded: true)
+            KundliView(details: details, chart: chart, embedded: true, store: chartSets, selection: $chartsSelection)
+                // Every page stays mounted, so this runs at launch and again
+                // when the chart changes. KundliView tries again when it is shown.
+                .task(id: KundliReveal.key(for: chart)) {
+                    // Without a birth time nothing here needs the set.
+                    if MainChart.needsSet(chart: chart) { await chartSets.load(for: chart) }
+                }
+                // The server recomputed a stale chart: fetch the newer one
+                // once. It then finds its set already in the store.
+                .onChange(of: chartSets.chartIsOutOfDate) { _, outOfDate in
+                    let key = KundliReveal.key(for: chart)
+                    guard outOfDate, reloadedForChart != key else { return }
+                    reloadedForChart = key
+                    Task { await profile.load() }
+                }
         } else {
             NavigationStack {
                 ZStack {
@@ -337,6 +368,7 @@ struct MainTabView: View {
         DeepLink.shared.pending = nil
         switch destination {
         case .kundli:
+            chartsSelection = .birth
             tab = .kundli
         case .timeline:
             tab = .life
@@ -376,6 +408,8 @@ struct SancharaNavigator {
     var askAboutMatch: (_ personId: String, _ name: String, _ question: String) -> Void = { _, _, _ in }
     /// Switches to another tab.
     var open: (MainTabView.Tab) -> Void = { _ in }
+    /// Opens You with the photo picker already showing.
+    var addPhoto: () -> Void = {}
 }
 
 private struct NavigatorKey: EnvironmentKey {

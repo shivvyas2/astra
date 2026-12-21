@@ -33,4 +33,22 @@ final class AppRatingTests: XCTestCase {
         for _ in 1...11 { AppRating.recordLaunch(in: defaults) }
         XCTAssertTrue(AppRating.takeTurnToAsk(in: defaults))
     }
+
+    /// Someone who just chose a picture is asked at once, even on launch 2,
+    /// and that uses up the one turn.
+    func testThePictureStepAsksAtOnceAndOnlyOnce() {
+        AppRating.recordLaunch(in: defaults)
+        AppRating.recordLaunch(in: defaults)
+        XCTAssertTrue(AppRating.takeTurnAfterPicture(in: defaults))
+        XCTAssertFalse(AppRating.takeTurnAfterPicture(in: defaults))
+        for _ in 1...10 { AppRating.recordLaunch(in: defaults) }
+        XCTAssertFalse(AppRating.takeTurnToAsk(in: defaults))
+    }
+
+    /// Already asked at the 10th launch: the picture step does not ask again.
+    func testThePictureStepRespectsAnEarlierAsk() {
+        for _ in 1...10 { AppRating.recordLaunch(in: defaults) }
+        XCTAssertTrue(AppRating.takeTurnToAsk(in: defaults))
+        XCTAssertFalse(AppRating.takeTurnAfterPicture(in: defaults))
+    }
 }
