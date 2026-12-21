@@ -20,6 +20,45 @@ All notable changes to Sanchara are recorded here. The format follows
 
 ### Added
 
+- **A Charts tab, with every divisional chart.** The Kundli tab is now Charts,
+  and the tab bar reads Ask, Today, Charts, Life. Birth, Moon and Navamsa sit
+  at the top. Explore more holds the other divisional charts, Bhava Chalit,
+  Ashtakavarga (the total and each planet), the Sudarshan Chakra and the sky
+  on any date over the birth chart. Each chart has a short explanation in
+  English, Hindi and Gujarati, shows degrees and dignity marks, can be zoomed
+  and opened full screen, and works offline after one visit. The server
+  computes one chart set per person (`/api/charts`), so the phone and the
+  website cannot disagree. Arrives with 1.3.0.
+- **Planets travel between charts.** Switching chart moves each planet from
+  its old house to its new one, and the sign numbers change as one ring. The
+  first and last frames are the charts themselves, to the pixel. With Reduce
+  Motion on, the charts cross-fade.
+- **Ask about a day.** The transit screen has "Ask Astrya about this day",
+  which opens Ask with a question that names the day on screen, and Ask offers
+  "What did yesterday hold for me?" as a starter.
+- **A third dasha level on the Life tab.** A sub-period opens in place to show
+  its pratyantardashas with their dates. One malformed entry from the server
+  is dropped; it no longer takes the timeline down.
+- **Dates follow the region set on the phone.** A phone set to the United
+  States reads "Mar 5, 2027", one set to India "5 Mar 2027", in English,
+  Hindi and Gujarati, always in the Gregorian calendar with Latin digits. The
+  chat's chart block and the Life tab show months as words, not "2027-03".
+- **A profile needs a picture.** Sign-up offers twelve built-in portrait
+  avatars beside the photo control, and a new profile cannot be saved without
+  a photo or an avatar. An account that has none is asked once at launch to
+  choose one; "Continue for now" appears if the save fails, so nobody is
+  locked out. A chosen avatar is uploaded like a photo, so the server did not
+  change. People who continue without one see that their profile is
+  incomplete on Today, and on the website's home page.
+- **A first-run introduction.** A short film with captions explains what
+  Astrya does to people who have never signed in on the phone. It starts
+  muted and does not interrupt music; with Reduce Motion, VoiceOver or large
+  text it becomes stills the person steps through. "How Astrya works" on the
+  sign-in screen replays it.
+- **Sign-up checks names the way the server does.** The form applies the
+  server's name rule before saving, so a refusal is explained on the spot,
+  and a name typed with a curly apostrophe (D’Souza) is accepted. A person
+  confirms their name, birth date, time and place before the first save.
 - **A quieter sponsor card, and numbers per ad.** The card is now the brand,
   the product and price, one offer line and the button; "Hide for a week" and
   "Why am I seeing this?" wait behind a menu. /admin/sponsor shows views,
