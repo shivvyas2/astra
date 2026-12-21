@@ -97,10 +97,11 @@ enum PicturePrompt {
         }
     }
 
-    /// The server answered with a refusal (a 4xx other than 401): saving again
-    /// would be refused again, so the step cannot help this account.
+    /// The server refused the details themselves (400 or 422): saving again
+    /// would be refused again, so the step cannot help this account. Any
+    /// other answer may pass and is not remembered.
     static func isRefusal(_ error: Error) -> Bool {
-        if case SancharaAPI.APIError.server = error { return true }
+        if case SancharaAPI.APIError.refused = error { return true }
         return false
     }
 
@@ -154,7 +155,8 @@ enum PicturePrompt {
     /// timeout or a server fault.
     static func failureMessage(_ error: Error) -> String {
         switch error {
-        case SancharaAPI.APIError.server(let body): PeopleAPI.serverMessage(Data(body.utf8))
+        case SancharaAPI.APIError.server(let body), SancharaAPI.APIError.refused(let body):
+            PeopleAPI.serverMessage(Data(body.utf8))
         case SancharaAPI.APIError.unauthorized: SancharaAPI.APIError.unauthorized.localizedDescription
         default: L10n.string("Could not save your picture. Check your connection and try again.")
         }

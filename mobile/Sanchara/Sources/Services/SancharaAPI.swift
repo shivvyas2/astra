@@ -8,6 +8,9 @@ enum SancharaAPI {
         case unauthorized
         case badURL
         case server(String)
+        /// The server turned down what was sent (400 or 422): sending it
+        /// again would be turned down again.
+        case refused(String)
         /// The server failed (5xx): nothing the person typed was refused.
         case unavailable
 
@@ -15,7 +18,7 @@ enum SancharaAPI {
             switch self {
             case .unauthorized: L10n.string("Your session expired. Please sign in again.")
             case .badURL: L10n.string("That request could not be built.")
-            case .server(let message): message
+            case .server(let message), .refused(let message): message
             case .unavailable: L10n.string("Something went wrong.")
             }
         }
@@ -37,8 +40,21 @@ enum SancharaAPI {
         req.httpBody = profile.multipartBody(boundary: boundary)
 
         let (data, response) = try await URLSession.shared.data(for: req)
-        if let http = response as? HTTPURLResponse, (500..<600).contains(http.statusCode) { throw APIError.unavailable }
-        try check(response, data)
+        if let http = response as? HTTPURLResponse, let error = saveError(status: http.statusCode, body: data) { throw error }
+    }
+
+    /// What a save's status means. Only 400 and 422 say the details
+    /// themselves were refused; anything else in the 4xx range (a 403, a
+    /// 404, a 429 and the like) can pass, and is an ordinary server error.
+    static func saveError(status: Int, body: Data) -> Error? {
+        let message = String(data: body, encoding: .utf8) ?? L10n.string("Something went wrong.")
+        switch status {
+        case 200..<300: return nil
+        case 401: return APIError.unauthorized
+        case 500..<600: return APIError.unavailable
+        case 400, 422: return APIError.refused(message)
+        default: return APIError.server(message)
+        }
     }
 
     /// Downloads the kundli PDF. Mirrors `GET /api/kundli`.

@@ -188,10 +188,32 @@ final class PicturePromptTests: XCTestCase {
     }
 
     func testOnlyAServerRefusalCountsAsOne() {
-        XCTAssertTrue(PicturePrompt.isRefusal(SancharaAPI.APIError.server("no")))
+        XCTAssertTrue(PicturePrompt.isRefusal(SancharaAPI.APIError.refused("no")))
+        XCTAssertFalse(PicturePrompt.isRefusal(SancharaAPI.APIError.server("no")))
         XCTAssertFalse(PicturePrompt.isRefusal(SancharaAPI.APIError.unauthorized))
         XCTAssertFalse(PicturePrompt.isRefusal(SancharaAPI.APIError.unavailable))
         XCTAssertFalse(PicturePrompt.isRefusal(URLError(.timedOut)))
+    }
+
+    /// Only "what you sent is wrong" (400, 422) ends the step for the
+    /// account; a passing 403, 404, 408, 409, 413 or 429 does not.
+    func testOnlyA400OrA422FromTheSaveIsARefusal() {
+        let body = Data(#"{"error":"no"}"#.utf8)
+        for status in [400, 422] {
+            XCTAssertTrue(PicturePrompt.isRefusal(SancharaAPI.saveError(status: status, body: body) ?? URLError(.unknown)), "\(status)")
+        }
+        for status in [403, 404, 408, 409, 413, 429, 401, 500, 503] {
+            XCTAssertFalse(PicturePrompt.isRefusal(SancharaAPI.saveError(status: status, body: body) ?? URLError(.unknown)), "\(status)")
+        }
+        XCTAssertNil(SancharaAPI.saveError(status: 200, body: body))
+        XCTAssertNil(SancharaAPI.saveError(status: 204, body: body))
+    }
+
+    /// Whatever the status, the person still reads the server's own words.
+    func testARefusalStillShowsTheServersWords() {
+        let body = #"{"error":"Missing required field: last_name"}"#
+        XCTAssertEqual(PicturePrompt.failureMessage(SancharaAPI.APIError.refused(body)),
+                       PicturePrompt.failureMessage(SancharaAPI.APIError.server(body)))
     }
 
     // MARK: a save the server accepted

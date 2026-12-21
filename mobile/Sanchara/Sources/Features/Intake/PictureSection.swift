@@ -222,9 +222,13 @@ struct ChoosePictureView: View {
 
                         // The same control, in the same place, as the sign-up
                         // form: someone on the wrong account can leave.
+                        // Not while a save is on its way: it would land on an
+                        // account that is no longer signed in here.
                         Button("Sign out") { Task { await auth.signOut() } }
                             .buttonStyle(BrutButtonStyle(kind: .quiet))
                             .frame(minHeight: 44)
+                            .disabled(isSaving)
+                            .opacity(isSaving ? 0.4 : 1)
                     }
                 }
                 .padding(.horizontal, 24)
