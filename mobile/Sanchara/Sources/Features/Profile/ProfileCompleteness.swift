@@ -69,6 +69,32 @@ enum PicturePrompt {
             && !details.lastName.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    /// How long a person the step covers looks at the loading screen for the
+    /// chart's answer, at most, before going into the app.
+    static let chartWait: TimeInterval = 8
+
+    /// Waits for `work`, but no longer than `seconds`. `work` is not cancelled:
+    /// it carries on and finishes in its own time.
+    @MainActor
+    static func waitUpTo(_ seconds: TimeInterval, for work: @escaping @MainActor () async -> Void) async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            var resumed = false
+            func resume() {
+                guard !resumed else { return }
+                resumed = true
+                continuation.resume()
+            }
+            Task { @MainActor in
+                await work()
+                resume()
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(seconds))
+                resume()
+            }
+        }
+    }
+
     /// What `SignedInView` shows.
     enum Route: Equatable {
         case loading, intake, step, app
@@ -80,7 +106,8 @@ enum PicturePrompt {
     /// never on the app) for the chart's flag, and goes into the app if the
     /// chart fails to load.
     static func route(
-        state: ProfileStore.State, details: BirthProfileDetails?, timeFlag: ProfileStore.TimeFlag, finishedThisLaunch: Bool
+        state: ProfileStore.State, details: BirthProfileDetails?, timeFlag: ProfileStore.TimeFlag,
+        finishedThisLaunch: Bool, waitedTooLong: Bool
     ) -> Route {
         switch state {
         case .loading: return .loading
@@ -93,7 +120,7 @@ enum PicturePrompt {
                 return .step
             }
             let covered = needsPicture(details) && hasNames(details) && !finishedThisLaunch
-            return covered && timeFlag == .pending ? .loading : .app
+            return covered && timeFlag == .pending && !waitedTooLong ? .loading : .app
         }
     }
 
@@ -109,14 +136,27 @@ enum PicturePrompt {
     }
 }
 
-/// Which accounts have finished the step in this launch. Held outside the
-/// view so that rebuilding `SignedInView` does not bring the step back, and
-/// keyed by account so another person signing in is still asked.
+/// What this launch has already settled about the step, per account. Held
+/// outside the view so that rebuilding `SignedInView` does not bring the step
+/// back, and keyed by account so another person signing in is still asked.
+///
+/// The step belongs to launch. Once it was finished (saved, or "Continue for
+/// now"), or once the app has been shown to the account, it is not shown
+/// again until the next launch, whatever a later reload does to the flag, the
+/// details or the chart.
 @Observable
 @MainActor
 final class PicturePromptLaunch {
     static let shared = PicturePromptLaunch()
     private var finished: Set<String> = []
-    func isFinished(_ account: String) -> Bool { finished.contains(account) }
+    private var shownApp: Set<String> = []
+
+    /// True when the step must not show: finished, app already shown, or no
+    /// account id to key it by.
+    func isSettled(_ account: String) -> Bool {
+        account.isEmpty || finished.contains(account) || shownApp.contains(account)
+    }
     func finish(_ account: String) { finished.insert(account) }
+    /// Called when the app's screen appears, never from a view's `body`.
+    func appShown(_ account: String) { if !account.isEmpty { shownApp.insert(account) } }
 }

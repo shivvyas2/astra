@@ -243,10 +243,12 @@ struct ChoosePictureView: View {
                 failure = PicturePrompt.failureMessage(error)
                 return
             }
-            // Done for this launch first, so the reload below cannot bring the
-            // step back; then the app picks up the new picture.
+            // The save worked. The button stays busy while the profile reloads,
+            // so the app opens on the new picture, not on "incomplete". A reload
+            // that fails or is slow still ends the step: it is finished either
+            // way, and the reload carries on by itself.
+            await PicturePrompt.waitUpTo(PicturePrompt.chartWait) { await profile.load() }
             finish()
-            await profile.load()
         }
     }
 }

@@ -90,6 +90,14 @@ struct SignedInView: View {
     /// rebuild of this view (an auth state flip) does not bring it back.
     private let pictureStep = PicturePromptLaunch.shared
 
+    /// Set 8 seconds after the profile is ready, if the chart has not answered.
+    @State private var chartWaitExpired = false
+
+    private var isReady: Bool {
+        if case .ready = profile.state { return true }
+        return false
+    }
+
     private var account: String { Supa.client.auth.currentUser?.id.uuidString ?? "" }
 
     var body: some View {
@@ -98,7 +106,7 @@ struct SignedInView: View {
         Group {
             switch PicturePrompt.route(
                 state: profile.state, details: profile.details, timeFlag: profile.timeFlag,
-                finishedThisLaunch: pictureStep.isFinished(account)) {
+                finishedThisLaunch: pictureStep.isSettled(account), waitedTooLong: chartWaitExpired) {
             case .loading:
                 LoadingScreen()
             case .intake:
@@ -107,6 +115,9 @@ struct SignedInView: View {
                 ChoosePictureView(profile: profile) { pictureStep.finish(account) }
             case .app:
                 MainTabView(profile: profile)
+                    // From here on the step is never shown to this account
+                    // in this launch. Set on appearing, not while drawing.
+                    .onAppear { pictureStep.appShown(account) }
                     .task {
                         // A moment after the main screen settles, not over the
                         // launch animation.
@@ -130,6 +141,13 @@ struct SignedInView: View {
             }
         }
         .task { await profile.load() }
+        // The chart's wait is bounded here, without touching the chart's own
+        // request: after the limit the route simply stops waiting for it.
+        .task(id: isReady) {
+            guard isReady else { return }
+            try? await Task.sleep(for: .seconds(PicturePrompt.chartWait))
+            chartWaitExpired = true
+        }
         .task { await ConsentStore.shared.check() }
         // StoreKit: listen for transactions and sync the entitlement (Features/Billing).
         .task { if PlusStore.isEnabled { PlusStore.shared.start() } }

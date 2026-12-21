@@ -56,9 +56,11 @@ final class PicturePromptTests: XCTestCase {
     // MARK: the screen SignedInView takes
 
     private func route(
-        _ state: ProfileStore.State, _ details: BirthProfileDetails?, flag: ProfileStore.TimeFlag = .merged, finished: Bool = false
+        _ state: ProfileStore.State, _ details: BirthProfileDetails?, flag: ProfileStore.TimeFlag = .merged,
+        finished: Bool = false, waitedTooLong: Bool = false
     ) -> PicturePrompt.Route {
-        PicturePrompt.route(state: state, details: details, timeFlag: flag, finishedThisLaunch: finished)
+        PicturePrompt.route(state: state, details: details, timeFlag: flag, finishedThisLaunch: finished,
+                            waitedTooLong: waitedTooLong)
     }
 
     func testEveryStateOfTheProfileStoreHasARoute() {
@@ -77,12 +79,89 @@ final class PicturePromptTests: XCTestCase {
         XCTAssertEqual(route(.ready, nil), .app)
     }
 
+    func testAChartThatIsSlowAtLaunchSendsThePersonIntoTheApp() {
+        XCTAssertEqual(route(.ready, details(), flag: .pending, waitedTooLong: true), .app)
+        XCTAssertEqual(route(.ready, details(), flag: .pending, waitedTooLong: false), .loading)
+        XCTAssertEqual(PicturePrompt.chartWait, 8)
+    }
+
+    func testWaitingForAReloadGivesUpAfterTheLimitWithoutCancellingIt() async {
+        var finished = false
+        let start = Date()
+        await PicturePrompt.waitUpTo(0.05) {
+            try? await Task.sleep(for: .seconds(3))
+            finished = true
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 2)
+        XCTAssertFalse(finished, "the reload itself is left to carry on")
+        var quick = false
+        await PicturePrompt.waitUpTo(5) { quick = true }
+        XCTAssertTrue(quick)
+    }
+
+    // MARK: once the app is shown, never the step this launch
+
+    /// The route as `SignedInView` calls it: the latch decides "finished".
+    private func route(_ launch: PicturePromptLaunch, _ account: String, _ details: BirthProfileDetails?,
+                       flag: ProfileStore.TimeFlag) -> PicturePrompt.Route {
+        PicturePrompt.route(state: .ready, details: details, timeFlag: flag,
+                            finishedThisLaunch: launch.isSettled(account), waitedTooLong: false)
+    }
+
+    func testTheStepNeverComesAfterTheAppWasShown() {
+        let launch = PicturePromptLaunch()
+        XCTAssertEqual(route(launch, "a", details(), flag: .unavailable), .app)
+        launch.appShown("a")
+        XCTAssertEqual(route(launch, "a", details(), flag: .merged), .app, "the chart arrives late: the app stays")
+    }
+
+    func testANewLaunchStartsUnlatched() {
+        let first = PicturePromptLaunch()
+        first.appShown("a")
+        XCTAssertEqual(route(PicturePromptLaunch(), "a", details(), flag: .merged), .step)
+    }
+
+    func testOneAccountsLatchIsNotAnothers() {
+        let launch = PicturePromptLaunch()
+        launch.appShown("a")
+        XCTAssertEqual(route(launch, "b", details(), flag: .merged), .step)
+    }
+
+    func testAPictureRemovedLaterDoesNotBringTheStepBack() {
+        let launch = PicturePromptLaunch()
+        let withPicture = details(avatar: "https://example.com/a.jpg")
+        XCTAssertEqual(route(launch, "a", withPicture, flag: .merged), .app)
+        launch.appShown("a")
+        XCTAssertEqual(route(launch, "a", details(), flag: .merged), .app)
+    }
+
+    func testNamesFilledInLaterDoNotBringTheStepBack() {
+        let launch = PicturePromptLaunch()
+        XCTAssertEqual(route(launch, "a", details(last: ""), flag: .merged), .app)
+        launch.appShown("a")
+        XCTAssertEqual(route(launch, "a", details(), flag: .merged), .app)
+    }
+
+    func testContinueForNowStaysAppAfterALaterReload() {
+        let launch = PicturePromptLaunch()
+        XCTAssertEqual(route(launch, "a", details(), flag: .merged), .step)
+        launch.finish("a")
+        XCTAssertEqual(route(launch, "a", details(), flag: .pending), .app)
+        XCTAssertEqual(route(launch, "a", details(), flag: .merged), .app)
+    }
+
+    func testNoAccountMeansNoStep() {
+        let launch = PicturePromptLaunch()
+        XCTAssertTrue(launch.isSettled(""), "an empty account id is never asked")
+        XCTAssertEqual(route(launch, "", details(), flag: .merged), .app)
+    }
+
     func testFinishedIsRememberedPerAccountAcrossARebuild() {
         let launch = PicturePromptLaunch()
-        XCTAssertFalse(launch.isFinished("a"))
+        XCTAssertFalse(launch.isSettled("a"))
         launch.finish("a")
-        XCTAssertTrue(launch.isFinished("a"))
-        XCTAssertFalse(launch.isFinished("b"), "another account signing in is asked")
+        XCTAssertTrue(launch.isSettled("a"))
+        XCTAssertFalse(launch.isSettled("b"), "another account signing in is asked")
         XCTAssertTrue(PicturePromptLaunch.shared === PicturePromptLaunch.shared)
     }
 
