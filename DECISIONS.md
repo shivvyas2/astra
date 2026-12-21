@@ -3,6 +3,104 @@
 Why the project is built the way it is. Newest first. Each entry says what
 changed, why, what else was possible, and what it costs.
 
+## 2026-12-21: The introduction and sign-in (1.3.0)
+
+### The introduction film is drawn again in portrait, not cropped
+
+**What changed.** The first-run film was a square with progress bars and a
+Next button. It is now a full-screen portrait film whose only control is Skip.
+The film is made by a program (`docs/design/intro/`), so the portrait cut was
+rendered again from that source at 1080×1920.
+
+**Why.** Cropping a square to a tall screen throws away two thirds of the
+picture and leaves the Earth and the chart cut at the edges. Rendering again
+let each scene be composed for a phone and left room for captions in the lower
+third.
+
+**Alternatives.** Crop and zoom the square film: no render, but soft and badly
+framed. Or letterbox it: sharp, but not full screen.
+
+**Trade-off.** An 8.5 MB file in the app and in git. It uses 10-bit HEVC
+because the 8-bit encode showed bands in the eclipse's glow, and it is tagged
+BT.709 so its lime matches the app's own.
+
+### The film's sound never takes over the phone
+
+**What changed.** The film plays with sound through the ambient audio session.
+If music or a podcast is already playing, the film stays silent; the ringer
+switch silences it too. Haptics are timed from the player's clock, so they stay
+in step after a pause.
+
+**Why.** A first launch that stops someone's music is a bad first impression,
+and a timer running beside the player drifts the moment the app is
+backgrounded.
+
+**Alternatives.** The playback session, which plays over the ringer switch and
+stops other audio. Or start muted with a sound button, which is what the
+first version did and added a control to the screen.
+
+**Trade-off.** Someone with the ringer off hears nothing and is not told.
+With Reduce Motion the film is skipped at first launch altogether.
+
+### The sign-in screen is built under the film before the logo moves
+
+**What changed.** At the end of the film the logo sits alone on black, then
+travels to its place on the sign-in screen. The sign-in screen is now created
+underneath the film during the 0.3 s the logo stands still, hidden from touch
+and from VoiceOver, and the travel only moves the logo.
+
+**Why.** The first frame of the travel took 156 to 539 ms, because the whole
+sign-in screen was being built on that frame: the logo froze, then jumped more
+than half its path. Five likely causes were switched off one at a time and the
+delay did not move, which is how the real cause was found. Building a screen
+costs about 160 ms either way; a slow frame only shows as a stutter if
+something is moving.
+
+**Alternatives.** Make the sign-in screen cheaper to build: worth doing, but it
+would still land on a moving frame. Or cross-fade with no travelling logo: no
+stutter, and no hand-over either.
+
+**Trade-off.** For a third of a second two screens exist at once, so the lower
+one has to be explicitly inert. After the fix the worst frame during the travel
+is 17 to 27 ms.
+
+### The sign-in layout is chosen from the screen, not from the space left
+
+**What changed.** The screen picks a compact layout on short phones so it fits
+without scrolling. It now measures the screen's height ignoring the keyboard.
+
+**Why.** The first version measured the space available, and the keyboard
+shrinks that. Tapping the email field on any iPhone flipped the screen to the
+compact layout and back. The test had only measured the screen at rest; the
+new one brings up the real keyboard and checks nothing moves.
+
+**Alternatives.** Latch the largest height ever seen: works until the phone
+rotates or an iPad window is resized.
+
+**Trade-off.** With the keyboard up, the bottom of the form is a scroll away.
+
+### Signing up with an existing email signs the person in
+
+**What changed.** When someone creates an account with an email that already
+has one, the app tries one sign-in with the same email and password. A match
+signs them in and says so. A wrong password moves them to Sign in with the
+email kept. One pure function maps the server's answer to the next step, and
+it is tested on its own.
+
+**Why.** The auth server answers such a sign-up with a made-up success, a user
+with no identities and no session, so that nobody can test which emails have
+accounts. Before, the app showed the code screen and the person waited for a
+code that never came.
+
+**Alternatives.** Tell them to sign in and stop: simpler, one more step for
+the person. Or ask the server whether the email exists first: that is the
+question the server refuses to answer.
+
+**Trade-off.** One extra password attempt, counted by the server's rate limit.
+The app now says out loud that the email has an account. The server's answer
+already gives that away to anyone who reads it, so this tells people nothing
+they could not find, but it is a choice for convenience over secrecy.
+
 ## 2026-12-20: Charts tab (1.3.0)
 
 ### The server sends the whole chart set

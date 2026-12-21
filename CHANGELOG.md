@@ -50,11 +50,21 @@ All notable changes to Sanchara are recorded here. The format follows
   locked out. A chosen avatar is uploaded like a photo, so the server did not
   change. People who continue without one see that their profile is
   incomplete on Today, and on the website's home page.
-- **A first-run introduction.** A short film with captions explains what
-  Astrya does to people who have never signed in on the phone. It starts
-  muted and does not interrupt music; with Reduce Motion, VoiceOver or large
-  text it becomes stills the person steps through. "How Astrya works" on the
-  sign-in screen replays it.
+- **A first-run introduction.** A full-screen film with sound and captions
+  explains what Astrya does to people who have never signed in on the phone.
+  The only control is Skip. Haptics follow the film, the stars answer a touch
+  and the tilt of the phone, and it never interrupts music that is already
+  playing. When it ends, the logo travels to its place on the sign-in screen.
+  With Reduce Motion the film is skipped at first launch. "How Astrya works"
+  on the sign-in screen replays it.
+- **Sign-in fits one screen.** The create-account and sign-in screen fits an
+  iPhone SE without scrolling in English, Hindi and Gujarati, the legal line
+  stays on one line, and the layout holds still when the keyboard opens. The
+  switch at the top is gone; the link under the button changes mode.
+- **Signing up with an email that already has an account signs you in.** If
+  the password matches, the person is signed in and told so. If it does not,
+  they are moved to Sign in with their email kept and offered a code by
+  email.
 - **Sign-up checks names the way the server does.** The form applies the
   server's name rule before saving, so a refusal is explained on the spot,
   and a name typed with a curly apostrophe (D’Souza) is accepted. A person
