@@ -97,7 +97,24 @@ final class AuthScreenTests: XCTestCase {
         window.rootViewController = host
         window.makeKeyAndVisible()
         RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        // A slower machine (CI) may not have reported the layout yet.
+        waitUntil { !frames.all.isEmpty }
         return window
+    }
+
+    /// Runs the main loop until `done` holds or `timeout` passes. A fixed
+    /// pause guesses how long iOS takes; this waits for it to have happened.
+    private func waitUntil(timeout: TimeInterval = 5, _ done: () -> Bool) {
+        let end = Date().addingTimeInterval(timeout)
+        while !done(), Date() < end {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        }
+    }
+
+    /// The keyboard's height over the window, from the keyboard layout guide.
+    private func keyboardHeight(_ window: UIWindow) -> CGFloat {
+        guard let root = window.rootViewController?.view else { return 0 }
+        return root.keyboardLayoutGuide.layoutFrame.height
     }
 
     private func scrollViews(in view: UIView) -> [UIScrollView] {
@@ -198,12 +215,16 @@ final class AuthScreenTests: XCTestCase {
         let field = try XCTUnwrap(textFields(in: window).first, "the email field")
         field.becomeFirstResponder()
         RunLoop.main.run(until: Date().addingTimeInterval(1.2))
+        waitUntil { keyboardHeight(window) > 100 }
+        // Let the layout settle after the keyboard's animation.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         window.layoutIfNeeded()
     }
 
     private func hideKeyboard(in window: UIWindow) {
         window.endEditing(true)
         RunLoop.main.run(until: Date().addingTimeInterval(1.0))
+        waitUntil { keyboardHeight(window) < 100 }
     }
 
     /// Opening the keyboard must not shrink the logo, the title or the gaps:
