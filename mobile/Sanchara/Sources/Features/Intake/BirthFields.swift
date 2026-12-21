@@ -54,7 +54,7 @@ struct BirthDetailsFields: View {
                         DatePicker(
                             "",
                             selection: $form.birthDate,
-                            in: IntakeStore.earliestBirthDate...(someoneElse ? Date() : IntakeStore.latestOwnBirthDate),
+                            in: IntakeStore.birthDateRange(someoneElse: someoneElse),
                             displayedComponents: .date
                         )
                         .datePickerStyle(.compact)

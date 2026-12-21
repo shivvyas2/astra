@@ -133,10 +133,27 @@ struct IntakeView: View {
 @Observable
 @MainActor
 final class IntakeStore {
-    /// 1 January 1900. The fallback is the same instant as a Unix timestamp,
-    /// for the calendar that somehow cannot produce it.
-    static let earliestBirthDate = Calendar.current.date(from: DateComponents(year: 1900, month: 1, day: 1))
-        ?? Date(timeIntervalSince1970: -2_208_988_800)
+    /// The birthday picker's bounds: 1 January 1900 to the latest birthday
+    /// allowed (thirteen years ago for oneself, today for someone else).
+    ///
+    /// Always built in the Gregorian calendar, whatever calendar the phone is
+    /// set to. "Year 1900" of the Japanese, Islamic, Persian, Coptic and
+    /// other calendars is a date centuries from now, and a closed range whose
+    /// lower bound is past its upper bound traps. `deviceCalendar` is taken so
+    /// a test can show that it makes no difference; it is not used. The
+    /// result is a valid range for any two dates.
+    static func birthDateRange(deviceCalendar: Calendar = .current, now: Date = Date(), someoneElse: Bool) -> ClosedRange<Date> {
+        let gregorian = Calendar(identifier: .gregorian)
+        let earliest = gregorian.date(from: DateComponents(year: 1900, month: 1, day: 1))
+            ?? Date(timeIntervalSince1970: -2_208_988_800)
+        let latest = someoneElse ? now : (gregorian.date(byAdding: .year, value: -13, to: now) ?? now)
+        return min(earliest, latest)...latest
+    }
+
+    /// Where a new form's birthday starts: twenty-five years ago.
+    static func defaultBirthDate(deviceCalendar: Calendar = .current, now: Date = Date()) -> Date {
+        Calendar(identifier: .gregorian).date(byAdding: .year, value: -25, to: now) ?? now
+    }
 
     var confirmed = false
     private var original: BirthProfileDetails?
@@ -242,10 +259,8 @@ final class IntakeStore {
 
     var firstName = ""
     var lastName = ""
-    /// The age in the Terms, and `MIN_AGE` on the server. Saved people may be younger.
-    static var latestOwnBirthDate: Date { Calendar.current.date(byAdding: .year, value: -13, to: Date()) ?? Date() }
-
-    var birthDate = Calendar.current.date(byAdding: .year, value: -25, to: Date()) ?? Date()
+    /// Thirteen is the age in the Terms, and `MIN_AGE` on the server. Saved people may be younger.
+    var birthDate = IntakeStore.defaultBirthDate()
     var birthTime = Calendar.current.date(from: DateComponents(hour: 12, minute: 0)) ?? Date()
     /// Off when they do not know their birth time: the picker gives way to
     /// an explanation and an optional rough part of day.

@@ -8,7 +8,9 @@ enum ChartQuestion {
         case .birth: L10n.string("What stands out in my birth chart?")
         case .moon: L10n.string("What does my chart from the Moon show?")
         case .varga(let code): L10n.string("What does my \(code) \(ChartCatalogue.entry(id).title) chart show?")
-        case .sarva, .bhinna: L10n.string("What does my Ashtakavarga show?")
+        case .sarva: L10n.string("What does my Ashtakavarga show?")
+        case .bhinna(let planet):
+            L10n.string("What do my Ashtakavarga points for \(ChartPlanet.name(english: planet, in: .followingLanguage)) show?")
         case .dasha: L10n.string("What is my dasha timeline telling me?")
         case .sun, .sudarshan, .chalit, .transit: nil
         }
@@ -328,7 +330,7 @@ struct ChartScreen: View {
     /// "Ask Astrya about this chart", for the charts the chat can look up.
     @ViewBuilder
     private var askButton: some View {
-        if let question = ChartQuestion.text(for: current) {
+        if let question = ChartQuestion.text(for: Self.headerID(current, table: table)) {
             SancharaPrimaryButton(title: L10n.string("Ask Astrya about this chart")) {
                 ask(question)
             }

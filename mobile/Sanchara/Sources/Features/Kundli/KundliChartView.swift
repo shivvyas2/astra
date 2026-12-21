@@ -231,8 +231,8 @@ struct KundliChartView: View {
     /// How much of the drawing shows: 0 while the reveal inks it in, 1 at rest.
     /// The houses stay tappable and readable by VoiceOver throughout.
     var rest: Double = 1
-    /// What each planet is marked with, by English name. None: the chart as it ships.
-    /// nil (the default) draws the chart as it ships. A dictionary, even an
+    /// What each planet is marked with, by English name. nil (the default)
+    /// draws the chart as it ships. A dictionary, even an
     /// empty one, draws a marked chart, where Rahu and Ketu never show R.
     var marks: [String: [ChartMark]]? = nil
     /// Degrees under names, where a house writes one name to a row.

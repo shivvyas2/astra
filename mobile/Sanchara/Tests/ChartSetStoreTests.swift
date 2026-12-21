@@ -324,4 +324,58 @@ final class ChartSetStoreTests: XCTestCase {
         XCTAssertEqual(store.set, b)
         XCTAssertEqual(store.state, .ready)
     }
+
+    // MARK: a version this build does not know
+
+    private func versioned(_ set: ChartSet, _ version: Int) throws -> ChartSet {
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(set)) as? [String: Any])
+        json["version"] = version
+        return try JSONDecoder().decode(ChartSet.self, from: JSONSerialization.data(withJSONObject: json))
+    }
+
+    func testAVersionTwoSetDecodesButIsNotSupported() throws {
+        let one = try fixture("chart-set")
+        XCTAssertEqual(one.version, 1)
+        XCTAssertTrue(one.isSupported)
+        let two = try versioned(one, 2)
+        XCTAssertEqual(two.version, 2)
+        XCTAssertFalse(two.isSupported)
+    }
+
+    func testAVersionTwoSetFromTheServerIsTreatedAsNoSet() async throws {
+        let one = try fixture("chart-set")
+        let two = try versioned(one, 2)
+        let cache = ChartSetCache(directory: dir)
+        let store = ChartSetStore(cache: cache, fetch: { two })
+        await store.load(for: one.chart)
+        XCTAssertNil(store.set)
+        XCTAssertEqual(store.state, .offline, "the same state as a set that could not be loaded")
+        XCTAssertNil(cache.load(key: KundliReveal.key(for: one.chart)), "never written to the cache")
+    }
+
+    func testACachedVersionTwoSetIsIgnored() throws {
+        let one = try fixture("chart-set")
+        let two = try versioned(one, 2)
+        let key = KundliReveal.key(for: one.chart)
+        let cache = ChartSetCache(directory: dir)
+        cache.save(two, key: key)
+        XCTAssertNil(cache.load(key: key), "not written")
+        // And one already on disk, written by a newer build.
+        let stored: [String: Any] = [
+            "key": key,
+            "set": try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(two))),
+        ]
+        try JSONSerialization.data(withJSONObject: stored).write(to: dir.appendingPathComponent("chartset.json"))
+        XCTAssertNil(cache.load(key: key), "not read")
+        cache.save(one, key: key)
+        XCTAssertEqual(cache.load(key: key), one, "version 1 is unchanged")
+    }
+
+    func testAVersionOneSetStillLoadsAsBefore() async throws {
+        let one = try fixture("chart-set")
+        let store = ChartSetStore(cache: ChartSetCache(directory: dir), fetch: { one })
+        await store.load(for: one.chart)
+        XCTAssertEqual(store.set, one)
+        XCTAssertEqual(store.state, .ready)
+    }
 }

@@ -88,15 +88,17 @@ final class PicturePromptTests: XCTestCase {
     func testWaitingForAReloadGivesUpAfterTheLimitWithoutCancellingIt() async {
         var finished = false
         let start = Date()
-        await PicturePrompt.waitUpTo(0.05) {
+        let completed = await PicturePrompt.waitUpTo(0.05) {
             try? await Task.sleep(for: .seconds(3))
             finished = true
         }
+        XCTAssertFalse(completed)
         XCTAssertLessThan(Date().timeIntervalSince(start), 2)
         XCTAssertFalse(finished, "the reload itself is left to carry on")
         var quick = false
-        await PicturePrompt.waitUpTo(5) { quick = true }
+        let done = await PicturePrompt.waitUpTo(5) { quick = true }
         XCTAssertTrue(quick)
+        XCTAssertTrue(done)
     }
 
     // MARK: once the app is shown, never the step this launch
@@ -148,6 +150,57 @@ final class PicturePromptTests: XCTestCase {
         launch.finish("a")
         XCTAssertEqual(route(launch, "a", details(), flag: .pending), .app)
         XCTAssertEqual(route(launch, "a", details(), flag: .merged), .app)
+    }
+
+    // MARK: an account the step cannot help
+
+    private final class Memory: PictureRefusalMemory {
+        private var ids: Set<String> = []
+        func contains(_ account: String) -> Bool { ids.contains(account) }
+        func insert(_ account: String) { ids.insert(account) }
+    }
+
+    func testAnAccountTheServerRefusedIsNotAskedAgain() {
+        let memory = Memory()
+        func routed(_ account: String) -> PicturePrompt.Route {
+            PicturePrompt.route(state: .ready, details: details(), timeFlag: .merged, finishedThisLaunch: false,
+                                waitedTooLong: false, refusedOnDevice: memory.contains(account))
+        }
+        XCTAssertEqual(routed("a"), .step)
+        memory.insert("a")
+        XCTAssertEqual(routed("a"), .app, "on later launches")
+        XCTAssertEqual(routed("b"), .step, "another account is still asked")
+        XCTAssertEqual(PicturePrompt.route(state: .ready, details: details(), timeFlag: .pending, finishedThisLaunch: false,
+                                           waitedTooLong: false, refusedOnDevice: true), .app, "and does not wait")
+    }
+
+    func testTheRefusalMemoryLivesInUserDefaultsPerAccount() {
+        let defaults = UserDefaults(suiteName: "PicturePromptTests-\(UUID().uuidString)")!
+        let first = UserDefaultsPictureRefusals(defaults: defaults)
+        XCTAssertFalse(first.contains("a"))
+        first.insert("a")
+        first.insert("b")
+        let later = UserDefaultsPictureRefusals(defaults: defaults)
+        XCTAssertTrue(later.contains("a"))
+        XCTAssertTrue(later.contains("b"))
+        XCTAssertFalse(later.contains("c"))
+        XCTAssertEqual(Set(defaults.stringArray(forKey: UserDefaultsPictureRefusals.key) ?? []), ["a", "b"])
+    }
+
+    func testOnlyAServerRefusalCountsAsOne() {
+        XCTAssertTrue(PicturePrompt.isRefusal(SancharaAPI.APIError.server("no")))
+        XCTAssertFalse(PicturePrompt.isRefusal(SancharaAPI.APIError.unauthorized))
+        XCTAssertFalse(PicturePrompt.isRefusal(SancharaAPI.APIError.unavailable))
+        XCTAssertFalse(PicturePrompt.isRefusal(URLError(.timedOut)))
+    }
+
+    // MARK: a save the server accepted
+
+    func testASavedPictureThatNeverArrivedIsAFailedSave() {
+        XCTAssertEqual(PicturePrompt.outcome(reloadCompleted: true, details: details()), .notStored)
+        XCTAssertEqual(PicturePrompt.outcome(reloadCompleted: true, details: details(avatar: "https://example.com/a.jpg")), .stored)
+        XCTAssertEqual(PicturePrompt.outcome(reloadCompleted: false, details: details()), .unknown,
+                       "a reload that did not finish in time: the person goes in")
     }
 
     func testNoAccountMeansNoStep() {

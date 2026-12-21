@@ -64,7 +64,7 @@ struct ChartSetCache: Sendable {
     init(directory: URL) { self.directory = directory }
 
     func save(_ set: ChartSet, key: String) {
-        guard let data = try? JSONEncoder().encode(Stored(key: key, set: set)) else { return }
+        guard set.isSupported, let data = try? JSONEncoder().encode(Stored(key: key, set: set)) else { return }
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
@@ -73,12 +73,14 @@ struct ChartSetCache: Sendable {
     func load(key: String) -> ChartSet? {
         guard let data = try? Data(contentsOf: file),
               let stored = try? JSONDecoder().decode(Stored.self, from: data),
-              stored.key == key else { return nil }
+              stored.key == key, stored.set.isSupported else { return nil }
         return stored.set
     }
 
     func clear() { try? FileManager.default.removeItem(at: file) }
 }
+
+private struct UnsupportedVersion: Error {}
 
 /// Holds the chart set the Charts tab draws: the cached one at once, then the
 /// server's. Never throws and never alerts; `.offline` is for the screen to read.
@@ -167,6 +169,9 @@ final class ChartSetStore {
         do {
             let fresh = try await fetch()
             guard wanted == key else { return }
+            // A version this build does not know is no set at all: the same
+            // path as a set that could not be loaded.
+            guard fresh.isSupported else { throw UnsupportedVersion() }
             // Saved under its own chart's key, so the cache never shows it
             // for a chart it was not computed from.
             let own = KundliReveal.key(for: fresh.chart)

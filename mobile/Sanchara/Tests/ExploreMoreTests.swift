@@ -39,8 +39,30 @@ final class ExploreMoreTests: XCTestCase {
             XCTAssertEqual(ChartQuestion.text(for: .birth), "What stands out in my birth chart?")
             XCTAssertEqual(ChartQuestion.text(for: .moon), "What does my chart from the Moon show?")
             XCTAssertEqual(ChartQuestion.text(for: .sarva), "What does my Ashtakavarga show?")
-            XCTAssertEqual(ChartQuestion.text(for: .bhinna("Mars")), "What does my Ashtakavarga show?")
+            XCTAssertEqual(ChartQuestion.text(for: .bhinna("Mars")), "What do my Ashtakavarga points for Mars show?")
+            XCTAssertEqual(ChartQuestion.text(for: .bhinna("Saturn")), "What do my Ashtakavarga points for Saturn show?")
             XCTAssertEqual(ChartQuestion.text(for: .dasha), "What is my dasha timeline telling me?")
+        }
+    }
+
+    func testTheAshtakavargaQuestionFollowsTheChosenChip() {
+        inLanguage("en") {
+            let total = ChartScreen.headerID(.sarva, table: .sarva)
+            XCTAssertEqual(ChartQuestion.text(for: total), "What does my Ashtakavarga show?")
+            let venus = ChartScreen.headerID(.sarva, table: .planet("Venus"))
+            XCTAssertEqual(ChartQuestion.text(for: venus), "What do my Ashtakavarga points for Venus show?")
+        }
+        inLanguage("hi") {
+            let name = ChartPlanet.name(english: "Venus", in: .hindi)
+            let text = ChartQuestion.text(for: .bhinna("Venus")) ?? ""
+            XCTAssertTrue(text.contains(name), text)
+            XCTAssertFalse(text.contains("Venus"), text)
+        }
+        inLanguage("gu") {
+            let name = ChartPlanet.name(english: "Venus", in: .gujarati)
+            let text = ChartQuestion.text(for: .bhinna("Venus")) ?? ""
+            XCTAssertTrue(text.contains(name), text)
+            XCTAssertFalse(text.contains("Venus"), text)
         }
     }
 

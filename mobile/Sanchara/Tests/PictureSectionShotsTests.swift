@@ -83,13 +83,13 @@ final class PictureSectionShotsTests: XCTestCase {
         let store = ProfileStore()
         let failed = L10n.string("Could not save your picture. Check your connection and try again.")
         AppLanguage.shared.apply(code: "en")
-        try shoot("step-none-390.png", width: 390, height: 844, ChoosePictureView(profile: store) {})
-        try shoot("step-chosen-390.png", width: 390, height: 844, ChoosePictureView(profile: store, choice: .crescent) {})
+        try shoot("step-none-390.png", width: 390, height: 844, ChoosePictureView(profile: store) {}.environment(AuthStore()))
+        try shoot("step-chosen-390.png", width: 390, height: 844, ChoosePictureView(profile: store, choice: .crescent) {}.environment(AuthStore()))
         try shoot("step-failed-390-en.png", width: 390, height: 844,
-                  ChoosePictureView(profile: store, choice: .crescent, failure: failed) {})
+                  ChoosePictureView(profile: store, choice: .crescent, failure: failed) {}.environment(AuthStore()))
         AppLanguage.shared.apply(code: "hi")
         try shoot("step-failed-390-hi.png", width: 390, height: 844,
-                  ChoosePictureView(profile: store, choice: .crescent, failure: L10n.string("Could not save your picture. Check your connection and try again.")) {})
+                  ChoosePictureView(profile: store, choice: .crescent, failure: L10n.string("Could not save your picture. Check your connection and try again.")) {}.environment(AuthStore()))
     }
 
     /// The sign-up form as far as its picture: complete, confirmed, none chosen.

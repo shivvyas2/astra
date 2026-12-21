@@ -16126,6 +16126,22 @@
           }
         }
       }
+    },
+    "What do my Ashtakavarga points for %@ show?": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ માટે મારા અષ્ટકવર્ગના ગુણ શું બતાવે છે?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ के लिए मेरे अष्टकवर्ग के अंक क्या दिखाते हैं?"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

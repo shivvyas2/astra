@@ -173,8 +173,9 @@ enum SudarshanGeometry {
 /// width there allows, rows filling from the rim toward the centre. Every
 /// other segment is that layout turned about the wheel's centre by its
 /// mid-angle. Where the turn would leave text more than a quarter turn from
-/// upright (houses 5 to 9), each label is turned half a turn in place and the
-/// order along each row is reversed, so the planets still read in order.
+/// upright (houses 5 to 9), each label is turned half a turn in place, the
+/// rows are taken from the centre outward and the order along each row is
+/// reversed, so the planets still read in order.
 ///
 /// One planet size and one sign-number size serve the whole wheel. The
 /// planet size is the largest, up to the diamond's cap, at which the fullest

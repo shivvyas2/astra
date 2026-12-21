@@ -159,16 +159,22 @@ struct AvatarChoices: View {
 /// moment it is tapped.
 struct ChoosePictureView: View {
     let profile: ProfileStore
+    /// Called when the server refuses the save: the account is remembered on
+    /// the device and not asked again.
+    var onRefused: () -> Void = {}
     /// Called once the step is over for this launch: saved, or put off.
     var finish: () -> Void
 
+    @Environment(AuthStore.self) private var auth
     @State private var picture: PictureChoice
     @State private var isSaving = false
     @State private var failure: String?
 
     /// `choice` and `failure` start the step part-way, for pictures of it.
-    init(profile: ProfileStore, choice: ProfileAvatar? = nil, failure: String? = nil, finish: @escaping () -> Void) {
+    init(profile: ProfileStore, choice: ProfileAvatar? = nil, failure: String? = nil,
+         onRefused: @escaping () -> Void = {}, finish: @escaping () -> Void) {
         self.profile = profile
+        self.onRefused = onRefused
         self.finish = finish
         let picture = PictureChoice()
         if let choice { picture.choose(choice) }
@@ -213,6 +219,12 @@ struct ChoosePictureView: View {
                                 .buttonStyle(BrutButtonStyle(kind: .quiet))
                                 .frame(minHeight: 44)
                         }
+
+                        // The same control, in the same place, as the sign-up
+                        // form: someone on the wrong account can leave.
+                        Button("Sign out") { Task { await auth.signOut() } }
+                            .buttonStyle(BrutButtonStyle(kind: .quiet))
+                            .frame(minHeight: 44)
                     }
                 }
                 .padding(.horizontal, 24)
@@ -240,6 +252,7 @@ struct ChoosePictureView: View {
             do {
                 try await SancharaAPI.saveProfile(BirthProfileInput(keeping: details, photoJPEG: jpeg))
             } catch {
+                if PicturePrompt.isRefusal(error) { onRefused() }
                 failure = PicturePrompt.failureMessage(error)
                 return
             }
@@ -247,7 +260,14 @@ struct ChoosePictureView: View {
             // so the app opens on the new picture, not on "incomplete". A reload
             // that fails or is slow still ends the step: it is finished either
             // way, and the reload carries on by itself.
-            await PicturePrompt.waitUpTo(PicturePrompt.chartWait) { await profile.load() }
+            let completed = await PicturePrompt.waitUpTo(PicturePrompt.chartWait) { await profile.load() }
+            // The server said ok. If the reload completed and there is still
+            // no picture, the upload did not land: say so, and do not go in
+            // as if it had worked.
+            if PicturePrompt.outcome(reloadCompleted: completed, details: profile.details) == .notStored {
+                failure = PicturePrompt.failureMessage(URLError(.cannotConnectToHost))
+                return
+            }
             finish()
         }
     }

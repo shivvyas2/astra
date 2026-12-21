@@ -221,6 +221,10 @@ struct MainTabView: View {
             // view exists, so `onChange` below never fires for it.
             // Someone new sees their chart first; Ask opens with the AI notice.
             openOnChart(if: ConsentStore.shared.state)
+            // A Siri or Control Center destination waits in storage until
+            // someone takes it: take it now, not at the next foreground. The
+            // take empties the storage, so the foreground drain finds nothing.
+            DeepLink.shared.drain()
             handle(DeepLink.shared.pending)
             // Same for a notification tap that launched the app.
             openPushed(PushStore.shared.pending)

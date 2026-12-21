@@ -89,6 +89,11 @@ struct SignedInView: View {
     /// The step's "finished" is held outside this view, by account, so a
     /// rebuild of this view (an auth state flip) does not bring it back.
     private let pictureStep = PicturePromptLaunch.shared
+    /// Accounts the server refused a picture for, on this device. Read once
+    /// when this view is made, so a refusal does not pull the step away
+    /// while its message is on screen.
+    private let refusals: PictureRefusalMemory = UserDefaultsPictureRefusals()
+    @State private var refusedAtLaunch = Set(UserDefaults.standard.stringArray(forKey: UserDefaultsPictureRefusals.key) ?? [])
 
     /// Set 8 seconds after the profile is ready, if the chart has not answered.
     @State private var chartWaitExpired = false
@@ -106,13 +111,14 @@ struct SignedInView: View {
         Group {
             switch PicturePrompt.route(
                 state: profile.state, details: profile.details, timeFlag: profile.timeFlag,
-                finishedThisLaunch: pictureStep.isSettled(account), waitedTooLong: chartWaitExpired) {
+                finishedThisLaunch: pictureStep.isSettled(account), waitedTooLong: chartWaitExpired,
+                refusedOnDevice: refusedAtLaunch.contains(account)) {
             case .loading:
                 LoadingScreen()
             case .intake:
                 IntakeView { await profile.load() }
             case .step:
-                ChoosePictureView(profile: profile) { pictureStep.finish(account) }
+                ChoosePictureView(profile: profile, onRefused: { refusals.insert(account) }) { pictureStep.finish(account) }
             case .app:
                 MainTabView(profile: profile)
                     // From here on the step is never shown to this account

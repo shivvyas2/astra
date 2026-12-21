@@ -46,7 +46,8 @@ enum ProfilePrompt {
 /// The full-screen "Choose your picture" step for an account that has none.
 /// It builds on `ProfileCompleteness`: whoever that says is missing a photo
 /// is asked here, unless the server would refuse the save (no first or last
-/// name), which is a job for the profile editor. The smaller card on Today
+/// name, or it already refused one from this device), which is a job for the
+/// profile editor. The smaller card on Today
 /// stays as the reminder for whoever the step leaves out or puts off.
 enum PicturePrompt {
     /// Never while the profile is loading, never signed out, never with a
@@ -76,23 +77,46 @@ enum PicturePrompt {
     /// Waits for `work`, but no longer than `seconds`. `work` is not cancelled:
     /// it carries on and finishes in its own time.
     @MainActor
-    static func waitUpTo(_ seconds: TimeInterval, for work: @escaping @MainActor () async -> Void) async {
-        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+    @discardableResult
+    static func waitUpTo(_ seconds: TimeInterval, for work: @escaping @MainActor () async -> Void) async -> Bool {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             var resumed = false
-            func resume() {
+            func resume(_ completed: Bool) {
                 guard !resumed else { return }
                 resumed = true
-                continuation.resume()
+                continuation.resume(returning: completed)
             }
             Task { @MainActor in
                 await work()
-                resume()
+                resume(true)
             }
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(seconds))
-                resume()
+                resume(false)
             }
         }
+    }
+
+    /// The server answered with a refusal (a 4xx other than 401): saving again
+    /// would be refused again, so the step cannot help this account.
+    static func isRefusal(_ error: Error) -> Bool {
+        if case SancharaAPI.APIError.server = error { return true }
+        return false
+    }
+
+    enum SaveOutcome: Equatable {
+        /// The reload completed and the profile has its picture.
+        case stored
+        /// The server said ok, the reload completed, and there is still no
+        /// picture: the upload did not land. A failed save, not a success.
+        case notStored
+        /// The reload did not finish in time: the save is taken as done.
+        case unknown
+    }
+
+    static func outcome(reloadCompleted: Bool, details: BirthProfileDetails?) -> SaveOutcome {
+        guard reloadCompleted else { return .unknown }
+        return needsPicture(details) ? .notStored : .stored
     }
 
     /// What `SignedInView` shows.
@@ -107,8 +131,9 @@ enum PicturePrompt {
     /// chart fails to load.
     static func route(
         state: ProfileStore.State, details: BirthProfileDetails?, timeFlag: ProfileStore.TimeFlag,
-        finishedThisLaunch: Bool, waitedTooLong: Bool
+        finishedThisLaunch: Bool, waitedTooLong: Bool, refusedOnDevice: Bool = false
     ) -> Route {
+        if refusedOnDevice, case .ready = state { return .app }
         switch state {
         case .loading: return .loading
         case .needsIntake: return .intake
@@ -159,4 +184,22 @@ final class PicturePromptLaunch {
     func finish(_ account: String) { finished.insert(account) }
     /// Called when the app's screen appears, never from a view's `body`.
     func appShown(_ account: String) { if !account.isEmpty { shownApp.insert(account) } }
+}
+
+/// Which accounts the server has refused a picture save for, kept on the
+/// device so the step does not ask them again on later launches.
+protocol PictureRefusalMemory {
+    func contains(_ account: String) -> Bool
+    func insert(_ account: String)
+}
+
+struct UserDefaultsPictureRefusals: PictureRefusalMemory {
+    static let key = "picture.step.refused"
+    var defaults: UserDefaults = .standard
+    func contains(_ account: String) -> Bool { (defaults.stringArray(forKey: Self.key) ?? []).contains(account) }
+    func insert(_ account: String) {
+        var ids = Set(defaults.stringArray(forKey: Self.key) ?? [])
+        ids.insert(account)
+        defaults.set(Array(ids).sorted(), forKey: Self.key)
+    }
 }

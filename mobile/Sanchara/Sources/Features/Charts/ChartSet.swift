@@ -11,6 +11,11 @@ struct ChartSet: Codable, Equatable, Sendable {
     let ashtakavarga: Ashtakavarga?
     let chalit: Chalit?
 
+    /// The only shape of set this build knows. A set with any other version
+    /// is treated as no set: never drawn, never cached, never read back.
+    static let supportedVersion = 1
+    var isSupported: Bool { version == Self.supportedVersion }
+
     func varga(_ id: String) -> VargaChart? {
         vargas.first { $0.varga == id }
     }
