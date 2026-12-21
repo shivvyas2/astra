@@ -27,4 +27,28 @@ final class IntroductionTests: XCTestCase {
         XCTAssertEqual(IntroAudio.category(muted: true), .ambient)
         XCTAssertEqual(IntroAudio.category(muted: false), .playback)
     }
+
+    // MARK: - The film
+
+    /// Portrait, full length, with its score, and small enough to bundle.
+    func testTheBundledFilmIsAPortraitFilmWithSound() async throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "AstryaIntro", withExtension: "mp4"))
+        let bytes = try XCTUnwrap(try url.resourceValues(forKeys: [.fileSizeKey]).fileSize)
+        XCTAssertLessThanOrEqual(bytes, 9_000_000)
+
+        let asset = AVURLAsset(url: url)
+        let duration = try await asset.load(.duration).seconds
+        XCTAssertEqual(duration, 26, accuracy: 0.05)
+
+        let tracks = try await asset.loadTracks(withMediaType: .video)
+        let video = try XCTUnwrap(tracks.first)
+        let size = try await video.load(.naturalSize)
+        let turn = try await video.load(.preferredTransform)
+        let shown = size.applying(turn)
+        XCTAssertEqual(abs(shown.width), 1080)
+        XCTAssertEqual(abs(shown.height), 1920)
+
+        let audio = try await asset.loadTracks(withMediaType: .audio)
+        XCTAssertFalse(audio.isEmpty)
+    }
 }
