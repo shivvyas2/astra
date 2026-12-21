@@ -6,8 +6,10 @@ struct RootView: View {
     @Namespace private var identity
     @AppStorage("astrya.introSeen") private var introSeen = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Set as the introduction hands over, so the form rises in behind the logo.
-    @State private var enteringFromIntro = false
+    /// Armed as the introduction hands over, so the form rises in behind the
+    /// logo; taken once the form has appeared, so a later sign-out does not
+    /// replay the entrance.
+    @State private var handOver = IntroHandOver()
     /// Read here so a change of language redraws the whole app at once.
     private let language = AppLanguage.shared
 
@@ -18,28 +20,40 @@ struct RootView: View {
         !seen && !signedInBefore && !hasError && !reduceMotion
     }
 
+    private var isLoading: Bool {
+        if case .loading = auth.state { return true }
+        return false
+    }
+
     var body: some View {
         Group {
             switch auth.state {
             case .loading:
                 LoadingScreen()
+                    .transition(.opacity)
             case .signedOut:
                 // Let session restoration and any pending sign-in code take
                 // priority. Existing accounts go straight to the form.
                 if Self.showsIntro(seen: introSeen, signedInBefore: AuthStore.hasSignedInBefore, hasError: auth.errorMessage != nil, reduceMotion: reduceMotion) {
                     AstryaIntroView(identity: identity) {
-                        enteringFromIntro = true
+                        handOver.arm()
                         // The logo travels to its place on the form; under
                         // Reduce Motion the two screens cross-fade.
                         withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : .spring(duration: 0.7, bounce: 0.12)) {
                             introSeen = true
                         }
                     }
+                    // Out of the launch screen without a cut.
+                    .transition(.opacity)
                 } else {
-                    AuthView(identity: identity, entrance: enteringFromIntro)
+                    AuthView(identity: identity, entrance: handOver.pending)
                         // A failed sign-in link also goes straight to the form.
                         // Clearing that error must never reopen the intro.
-                        .onAppear { introSeen = true }
+                        .onAppear {
+                            introSeen = true
+                            // After the form has read it on appearing.
+                            DispatchQueue.main.async { handOver.take() }
+                        }
                 }
             case .awaitingCode(let destination):
                 VerifyCodeView(destination: destination)
@@ -57,6 +71,8 @@ struct RootView: View {
                 .welcomeBackBanner()
             }
         }
+        // The launch screen cross-fades into whatever comes first.
+        .animation(.easeInOut(duration: 0.4), value: isLoading)
         // Every `Text("…")` below looks its words up in this locale, so the
         // Profile language chip switches the app without a relaunch.
         .environment(\.locale, language.locale)

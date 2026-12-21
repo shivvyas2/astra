@@ -9,7 +9,7 @@ The scene is drawn around a centre at 41% of the height, sized to the width, whi
 | Seconds | Picture | Haptics on supported iPhones |
 | --- | --- | --- |
 | 0–6 | Earth's limb, lunar sight line and typed opening headline; a shooting star | Soft taps on visible characters |
-| 6–13 | Lunar close-up, angular chart, zodiac wheel; constellations draw themselves above and below; a shooting star | 7.5, 10.5 |
+| 6–13 | Lunar close-up, angular chart, zodiac wheel; constellations draw themselves below the status bar and in the band between the chart and the captions; a shooting star | 7.5, 10.5 |
 | 13–19 | 24 becomes 2 + 4, then 6, while the Moon circles with a trail behind it; a shooting star | 14.6, 16.8 |
 | 19–26 | Eclipse, separation and centered Astrya wordmark | A swell from 19.0, ending at 21.4 |
 
@@ -19,4 +19,4 @@ A ring of light leaves the centre on each beat: 7.5, 10.5, 14.6, 16.8 and 21.4 s
 
 Earth texture from [NASA SVS, Greg Shirah, Equirectangular Projected Earth](https://svs.gsfc.nasa.gov/3615/), Blue Marble data courtesy Reto Stöckli, NASA/GSFC. Moon texture from [NASA SVS, Ernie Wright, CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/), NASA/GSFC/Arizona State University. Original animation, graphic overlays and synthesized score for Astrya.
 
-[render.sh](render.sh) downloads both surface maps, synthesizes the score with [score.cjs](score.cjs), draws every frame with [film.cpp](film.cpp) (Cairo) and encodes the movie into the app's resources. It assumes macOS with Cairo (found through pkg-config), clang++, Node and FFmpeg built with libx265. Run it from the repository root. `./film 9` draws only the frame at 9 seconds, for checking a change. The app only needs the bundled movie.
+[render.sh](render.sh) downloads both surface maps, synthesizes the score with [score.cjs](score.cjs), draws every frame with [film.cpp](film.cpp) (Cairo) and encodes the movie into the app's resources as HEVC, converted and tagged as BT.709 so its colours match the app's. It assumes macOS with Cairo (found through pkg-config), clang++, Node and FFmpeg built with libx265. Run it from the repository root. `./film 9` draws only the frame at 9 seconds, for checking a change. The app only needs the bundled movie.

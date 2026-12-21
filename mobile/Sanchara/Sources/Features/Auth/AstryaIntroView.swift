@@ -83,6 +83,28 @@ enum IntroFilm {
         cues.filter { previous < $0.time && $0.time <= now && now - $0.time < lateness }
     }
 
+    /// Once the scene has begun to fade, the introduction ends at most this
+    /// long after, whatever the player does.
+    static let fallback = 2.5
+
+    /// Whether to hand over to the sign-in screen now. `sinceFade` is wall
+    /// time since the scene began to fade (nil before), so a player that
+    /// stalls or is interrupted near the end can never leave the logo on
+    /// black for ever.
+    static func shouldFinish(time: Double, sinceFade: Double?, playing: Bool) -> Bool {
+        if time >= length - 0.04 { return true }
+        guard let sinceFade else { return false }
+        if sinceFade >= fallback { return true }
+        // Stopped with the logo fully up: there is nothing left to see.
+        return !playing && time >= logoIn.upperBound
+    }
+
+    /// Skip is there until the scene has faded out.
+    static func skipShown(at time: Double) -> Bool { time < sceneFade.upperBound }
+
+    /// After that, a tap anywhere moves on.
+    static func tapFinishes(at time: Double) -> Bool { !skipShown(at: time) }
+
     /// Fill the screen on an upright phone; anywhere else show the whole
     /// centre of the picture and let the edges melt into the background.
     enum Fit: Equatable { case fill, whole }
@@ -120,6 +142,30 @@ enum IntroFilm {
     }
 }
 
+/// Turns the player's clock into haptic cues: each cue once, as the clock
+/// passes it, and none after the film is stopped (Skip).
+struct IntroCueClock {
+    private(set) var time = 0.0
+    private(set) var stopped = false
+
+    mutating func advance(to now: Double) -> [IntroFilm.Cue] {
+        guard !stopped, now.isFinite, now >= time else { return [] }
+        defer { time = now }
+        return IntroFilm.due(after: time, upTo: now)
+    }
+
+    mutating func stop() { stopped = true }
+}
+
+/// The sign-in screen's entrance (content rising in, a soft tap as the logo
+/// lands) belongs to the hand-over from the introduction: armed as the
+/// introduction ends, taken once the screen has appeared.
+struct IntroHandOver {
+    private(set) var pending = false
+    mutating func arm() { pending = true }
+    mutating func take() { pending = false }
+}
+
 /// The first-run introduction: one film, full screen, with Skip as its only
 /// control. When it ends, or on Skip, the logo is left on black and
 /// `onFinish` hands over to the sign-in screen, which the logo travels to.
@@ -134,6 +180,10 @@ struct AstryaIntroView: View {
     @State private var tilt = IntroTilt()
     @State private var leaving = false
     @State private var finished = false
+    /// The film layer stays clear until its first frame is ready, then fades in.
+    @State private var showing = false
+    /// When the scene began to fade, for the fallback end.
+    @State private var fadeBegan: Date?
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
@@ -160,7 +210,8 @@ struct AstryaIntroView: View {
                     filmLayer(whole: whole, feather: min(frame.width, frame.height) * 0.12)
                         .frame(width: frame.width, height: frame.height)
                         .position(x: frame.midX, y: frame.midY)
-                        .opacity(sceneOpacity)
+                        .opacity(still != nil || showing ? sceneOpacity : 0)
+                        .animation(.easeOut(duration: 0.4), value: showing)
                     if !reduceMotion {
                         IntroStars(tilt: tilt.offset, size: size)
                             .opacity(sceneOpacity)
@@ -199,7 +250,7 @@ struct AstryaIntroView: View {
                         .accessibilitySortPriority(1)
                         // Gone once the logo has the screen to itself.
                         .opacity(sceneOpacity)
-                        .allowsHitTesting(sceneOpacity > 0.05)
+                        .allowsHitTesting(!leaving && IntroFilm.skipShown(at: time))
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -214,10 +265,38 @@ struct AstryaIntroView: View {
         }
         .background(Theme.bg.ignoresSafeArea())
         .foregroundStyle(Theme.fg)
+        // Nothing on the film but Skip; the sign-in screen brings the status
+        // bar back.
+        .statusBarHidden(true)
+        // Once Skip has gone with the scene, a tap anywhere moves on.
+        .contentShape(Rectangle())
+        .simultaneousGesture(TapGesture().onEnded {
+            if IntroFilm.tapFinishes(at: time) { finish() }
+        })
         .onAppear(perform: start)
-        .onChange(of: phase) { _, value in film.setActive(value == .active) }
+        .onChange(of: phase) { _, value in
+            let active = value == .active
+            film.setActive(active)
+            // Motion only while the app is in front.
+            if active, !reduceMotion, !leaving, !finished { tilt.start() } else { tilt.stop() }
+        }
         .onChange(of: film.ended) { _, ended in if ended { end() } }
         .onChange(of: film.failed) { _, failed in if failed { finish() } }
+        .onChange(of: time >= IntroFilm.sceneFade.lowerBound) { _, faded in
+            if faded, fadeBegan == nil, still == nil { fadeBegan = .now }
+        }
+        .task(id: fadeBegan) {
+            // Does not wait on the player: an interruption near the end that
+            // stops it still ends the introduction.
+            guard let began = fadeBegan else { return }
+            while !Task.isCancelled, !finished {
+                try? await Task.sleep(for: .milliseconds(200))
+                if IntroFilm.shouldFinish(time: time, sinceFade: Date().timeIntervalSince(began), playing: film.isPlaying) {
+                    finish()
+                    return
+                }
+            }
+        }
         .onDisappear {
             film.stop()
             tilt.stop()
@@ -231,7 +310,7 @@ struct AstryaIntroView: View {
             if let still {
                 Image(uiImage: still.frame).resizable()
             } else {
-                IntroScreen(player: film.player)
+                IntroScreen(player: film.player) { showing = true }
             }
         }
         if whole {
@@ -388,25 +467,44 @@ private struct RisingWord<Content: View>: View {
 }
 
 /// Lays words out in centred lines, wrapping where the next will not fit.
-private struct WordFlow: Layout {
+struct WordFlow: Layout {
+    /// Words filled into lines, each line as full as `width` allows.
+    private static func greedyRows(_ widths: [CGFloat], _ spacing: CGFloat, _ width: CGFloat) -> [[Int]] {
+        var rows: [[Int]] = []
+        var used: CGFloat = 0
+        for (index, word) in widths.enumerated() {
+            if let last = rows.last, !last.isEmpty, used + spacing + word <= width {
+                rows[rows.count - 1].append(index)
+                used += spacing + word
+            } else {
+                rows.append([index])
+                used = word
+            }
+        }
+        return rows
+    }
+
+    /// As few lines as fit in `width`, made as even as they can be: the
+    /// narrowest width that still needs no more lines, so the last line is
+    /// never left with one word when the words could be shared out.
+    static func balancedRows(widths: [CGFloat], spacing: CGFloat, width: CGFloat) -> [[Int]] {
+        let greedy = greedyRows(widths, spacing, width)
+        guard greedy.count > 1 else { return greedy }
+        var low = widths.max() ?? 0, high = width
+        for _ in 0..<24 {
+            let middle = (low + high) / 2
+            if greedyRows(widths, spacing, middle).count <= greedy.count { high = middle } else { low = middle }
+        }
+        return greedyRows(widths, spacing, high)
+    }
+
     var spacing: CGFloat
     var lineSpacing: CGFloat
 
     private func rows(_ width: CGFloat, _ subviews: Subviews) -> [[(index: Int, size: CGSize)]] {
-        var rows: [[(index: Int, size: CGSize)]] = [[]]
-        var used: CGFloat = 0
-        for (index, view) in subviews.enumerated() {
-            let size = view.sizeThatFits(.unspecified)
-            let needed = rows[rows.count - 1].isEmpty ? size.width : used + spacing + size.width
-            if needed > width, !rows[rows.count - 1].isEmpty {
-                rows.append([(index, size)])
-                used = size.width
-            } else {
-                rows[rows.count - 1].append((index, size))
-                used = needed
-            }
-        }
-        return rows
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let rows = Self.balancedRows(widths: sizes.map(\.width), spacing: spacing, width: width)
+        return rows.isEmpty ? [[]] : rows.map { $0.map { ($0, sizes[$0]) } }
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -519,17 +617,33 @@ private struct IntroTouchGlow: View {
 
 private struct IntroScreen: UIViewRepresentable {
     let player: AVPlayer
+    /// Called once the first frame can be shown.
+    let onReady: () -> Void
+
     class Screen: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
+        var ready: NSKeyValueObservation?
     }
+
     func makeUIView(context: Context) -> Screen {
         let view = Screen()
-        (view.layer as? AVPlayerLayer)?.player = player
-        (view.layer as? AVPlayerLayer)?.videoGravity = .resize
+        let layer = view.layer as? AVPlayerLayer
+        layer?.player = player
+        layer?.videoGravity = .resize
         view.backgroundColor = .clear
+        let onReady = onReady
+        view.ready = layer?.observe(\.isReadyForDisplay, options: [.initial, .new]) { layer, _ in
+            guard layer.isReadyForDisplay else { return }
+            DispatchQueue.main.async { onReady() }
+        }
         return view
     }
+
     func updateUIView(_ uiView: Screen, context: Context) {}
+
+    static func dismantleUIView(_ uiView: Screen, coordinator: ()) {
+        uiView.ready = nil
+    }
 }
 
 /// The tilt of the phone, as a small offset for the star layer. Device
@@ -540,8 +654,15 @@ private final class IntroTilt {
     @ObservationIgnored private let manager = CMMotionManager()
     @ObservationIgnored private var reference: CMAttitude?
 
+    /// On a phone only: the iPhone app is upright-only, so roll and pitch
+    /// always map to the screen's x and y. An iPad turns, and its stars stay
+    /// still rather than drift the wrong way.
+    static var isAvailable: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
     func start() {
-        guard manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
+        guard Self.isAvailable, manager.isDeviceMotionAvailable, !manager.isDeviceMotionActive else { return }
+        // A fresh reference each time: the phone may be held differently.
+        reference = nil
         manager.deviceMotionUpdateInterval = 1.0 / 30
         manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in
             guard let attitude = motion?.attitude else { return }
@@ -572,6 +693,7 @@ private final class IntroPlayback {
     @ObservationIgnored private var observer: Any?
     @ObservationIgnored private var endObserver: Any?
     @ObservationIgnored private var status: NSKeyValueObservation?
+    @ObservationIgnored private var cues = IntroCueClock()
     private var active = false
     private let opening = L10n.string("The sky at your birth")
     var time = 0.0
@@ -620,7 +742,7 @@ private final class IntroPlayback {
                 keyTap.prepare()
             }
         }
-        for cue in IntroFilm.due(after: time, upTo: now) { haptics.play(cue) }
+        for cue in cues.advance(to: now) { haptics.play(cue) }
         time = now
         if now >= IntroFilm.length - 0.04 { finishFilm() }
     }
@@ -637,8 +759,12 @@ private final class IntroPlayback {
         }
     }
 
+    /// Whether the film is actually moving (not paused, stalled or interrupted).
+    var isPlaying: Bool { player.timeControlStatus == .playing }
+
     func stop() {
         active = false
+        cues.stop()
         player.pause()
         if let observer { player.removeTimeObserver(observer) }
         observer = nil

@@ -95,8 +95,10 @@ void constellation(const double (*p)[2],int n,double from,double to,double gone)
  cairo_line_to(c,p[i][0]+(p[i+1][0]-p[i][0])*f,p[i][1]+(p[i+1][1]-p[i][1])*f);cairo_stroke(c);
  }
 }
-const double upper[5][2]={{-330,-560},{-205,-618},{-92,-548},{40,-600},{168,-512}};
-const double lower[4][2]={{150,880},{262,812},{360,866},{412,760}};
+// Upper: below the status bar on every phone. Lower: in the band between the
+// chart and the captions, inside the width a phone shows.
+const double upper[5][2]={{-330,-485},{-205,-543},{-92,-473},{40,-525},{168,-437}};
+const double lower[4][2]={{120,420},{225,352},{318,400},{372,318}};
 void frame(){
  ink(1,0x0a0a0b);cairo_paint(c);
  double p=smooth(4.7,7.6),q=smooth(11.6,14.25),s=smooth(18,20.8),end=smooth(21.4,25.9);

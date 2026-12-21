@@ -98,6 +98,49 @@ final class IntroShotsTests: XCTestCase {
         }
     }
 
+    // MARK: - Checks that need a screen (these always run)
+
+    /// Nothing on the film but Skip: the status bar is hidden while it plays,
+    /// and the sign-in screen has it.
+    func testTheStatusBarIsHiddenOnlyDuringTheFilm() throws {
+        let still = try frame(at: 9)
+        for (view, hidden) in [(AnyView(Intro(frame: still, time: 9)), true), (AnyView(SignIn()), false)] {
+            let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+            let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow()
+            window.frame = window.screen.bounds
+            let host = UIHostingController(rootView: view)
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+            XCTAssertEqual(host.prefersStatusBarHidden, hidden)
+            window.isHidden = true
+        }
+    }
+
+    private func width<V: View>(_ view: V) -> CGFloat {
+        UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: 10_000, height: 1_000)).width
+    }
+
+    /// No caption ends on a lone word, in any language, on a 375- or
+    /// 390-point phone (26 points of margin each side).
+    func testNoCaptionBodyEndsOnALoneWord() {
+        restoreLanguageAfterwards()
+        for code in ["en", "hi", "gu"] {
+            AppLanguage.shared.apply(code: code)
+            for caption in IntroFilm.captions {
+                let words = caption.body.split(separator: " ").map(String.init)
+                let widths = words.map { width(Text(verbatim: $0).font(.brutBody(16))) }
+                for screen in [375.0, 390.0] {
+                    let rows = WordFlow.balancedRows(widths: widths, spacing: 5, width: screen - 52)
+                    XCTAssertEqual(rows.flatMap { $0 }, Array(words.indices), "\(code) every word, in order")
+                    if rows.count > 1, let last = rows.last {
+                        XCTAssertGreaterThanOrEqual(last.count, 2, "\(code) \(Int(screen)): \(caption.body)")
+                    }
+                }
+            }
+        }
+    }
+
     private struct SignIn: View {
         @Namespace private var identity
         var body: some View { AuthView(identity: identity, entrance: true).environment(AuthStore()) }

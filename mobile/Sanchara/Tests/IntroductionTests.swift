@@ -3,7 +3,7 @@ import XCTest
 @testable import Sanchara
 
 /// The first-run introduction's rules that do not need a screen or a device.
-/// The audio session calls themselves (`IntroAudio.apply`, `release`) and the
+/// The audio session calls themselves (`IntroAudio.begin`, `release`) and the
 /// keychain restore in `AuthStore.start()` need a device or an account.
 final class IntroductionTests: XCTestCase {
 
@@ -86,6 +86,80 @@ final class IntroductionTests: XCTestCase {
         XCTAssertEqual(IntroFilm.due(after: 7.0, upTo: 7.8), [])
         XCTAssertEqual(IntroFilm.due(after: 20.0, upTo: 20.0), [])
         XCTAssertEqual(IntroFilm.due(after: 9.0, upTo: 8.0), [])
+    }
+
+    /// The player's clock ticking at 30 Hz from start to end: every cue is
+    /// felt exactly once.
+    func testAt30HzEachCueFiresExactlyOnce() {
+        var clock = IntroCueClock()
+        var fired: [Double] = []
+        for tick in 1...Int(IntroFilm.length * 30) {
+            fired += clock.advance(to: Double(tick) / 30).map(\.time)
+        }
+        XCTAssertEqual(fired, IntroFilm.cues.map(\.time))
+    }
+
+    /// After Skip nothing more is felt, even if the clock keeps reporting.
+    func testNoCueFiresAfterASkip() {
+        var clock = IntroCueClock()
+        var fired: [Double] = []
+        for tick in 1...(12 * 30) { fired += clock.advance(to: Double(tick) / 30).map(\.time) }
+        clock.stop()
+        for tick in (12 * 30 + 1)...Int(IntroFilm.length * 30) { fired += clock.advance(to: Double(tick) / 30).map(\.time) }
+        XCTAssertEqual(fired, [7.5, 10.5])
+    }
+
+    // MARK: - The end
+
+    /// The film's own end finishes it; so does the fade having begun 2.5 s
+    /// ago, whatever the player is doing; and a player stopped with the
+    /// logo fully up.
+    func testTheIntroductionEndsEvenIfThePlayerStops() {
+        XCTAssertTrue(IntroFilm.shouldFinish(time: 25.97, sinceFade: 2.27, playing: true))
+        XCTAssertFalse(IntroFilm.shouldFinish(time: 20, sinceFade: nil, playing: true))
+        XCTAssertFalse(IntroFilm.shouldFinish(time: 20, sinceFade: nil, playing: false), "paused mid-film waits")
+        XCTAssertFalse(IntroFilm.shouldFinish(time: 24.0, sinceFade: 0.3, playing: true))
+        XCTAssertFalse(IntroFilm.shouldFinish(time: 24.6, sinceFade: 1.0, playing: false), "the logo is still coming up")
+        XCTAssertTrue(IntroFilm.shouldFinish(time: 24.6, sinceFade: 2.5, playing: false), "stalled in the fade")
+        XCTAssertTrue(IntroFilm.shouldFinish(time: 24.6, sinceFade: 2.5, playing: true), "at most 2.5 s after the fade began")
+        XCTAssertTrue(IntroFilm.shouldFinish(time: 25.6, sinceFade: 1.9, playing: false), "stopped with the logo up")
+    }
+
+    /// Skip is there until the scene has faded; after that, a tap anywhere
+    /// moves on.
+    func testOnceSkipIsGoneATapAnywhereFinishes() {
+        XCTAssertTrue(IntroFilm.skipShown(at: 0))
+        XCTAssertTrue(IntroFilm.skipShown(at: 24.0))
+        XCTAssertFalse(IntroFilm.tapFinishes(at: 24.0))
+        for time in [24.65, 25.0, 25.9] {
+            XCTAssertFalse(IntroFilm.skipShown(at: time), "\(time)")
+            XCTAssertTrue(IntroFilm.tapFinishes(at: time), "\(time)")
+        }
+    }
+
+    // MARK: - The hand-over
+
+    /// The sign-in screen's entrance, and its tap, happen once, when it
+    /// arrives from the introduction; not again after a later sign-out.
+    func testTheEntranceIsTakenOnce() {
+        var handOver = IntroHandOver()
+        XCTAssertFalse(handOver.pending)
+        handOver.arm()
+        XCTAssertTrue(handOver.pending)
+        handOver.take()
+        XCTAssertFalse(handOver.pending)
+    }
+
+    // MARK: - Captions, balanced
+
+    func testLinesAreBalancedRatherThanFilledGreedily() {
+        // Greedy would leave one word alone on the second line.
+        let rows = WordFlow.balancedRows(widths: [50, 50, 50, 50, 50], spacing: 5, width: 230)
+        XCTAssertEqual(rows.map(\.count), [3, 2])
+        XCTAssertEqual(WordFlow.balancedRows(widths: [40, 40], spacing: 5, width: 300).map(\.count), [2])
+        XCTAssertEqual(WordFlow.balancedRows(widths: [], spacing: 5, width: 300).count, 0)
+        // A word wider than the line still gets a line of its own.
+        XCTAssertEqual(WordFlow.balancedRows(widths: [400, 20], spacing: 5, width: 300).map(\.count), [1, 1])
     }
 
     // MARK: - Fit
