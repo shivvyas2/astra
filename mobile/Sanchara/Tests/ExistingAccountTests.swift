@@ -46,4 +46,32 @@ final class ExistingAccountTests: XCTestCase {
                        .failed(L10n.string("No connection. Check it and try again.")))
         XCTAssertEqual(AuthStore.signInResult(Failure(errorDescription: "Database error")), .failed("Database error"))
     }
+
+    /// Only a missing connection says "no connection". A request the app
+    /// called off says nothing; one that ran out of time says so.
+    func testConnectionProblemsAreToldApart() {
+        let offline = AuthStore.SignInResult.failed(L10n.string("No connection. Check it and try again."))
+        for code: URLError.Code in [.notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost,
+                                    .cannotFindHost, .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff] {
+            XCTAssertEqual(AuthStore.signInResult(URLError(code)), offline, "\(code)")
+        }
+        XCTAssertEqual(AuthStore.signInResult(URLError(.cancelled)), .cancelled)
+        XCTAssertEqual(AuthStore.signInResult(CancellationError()), .cancelled)
+        XCTAssertEqual(AuthStore.signInResult(URLError(.timedOut)),
+                       .failed(L10n.string("That took too long. Try again.")))
+        XCTAssertNotEqual(AuthStore.signInResult(URLError(.badServerResponse)), offline)
+    }
+
+    /// Called off while checking the existing account: nothing to say, and
+    /// the person stays where they are.
+    func testACancelledSecondTryShowsNothing() {
+        XCTAssertEqual(AuthStore.afterSignUp(.existingAccount, signIn: .cancelled), .stay)
+    }
+
+    /// True for an account with a password and for one made with Apple or a
+    /// code (it has no password yet, and a code still works).
+    func testTheExistingAccountMessageFitsEveryKindOfAccount() {
+        XCTAssertEqual(AuthStore.existingAccountMessage,
+                       L10n.string("You already have an account with this email. Sign in with your password, or get a code by email."))
+    }
 }

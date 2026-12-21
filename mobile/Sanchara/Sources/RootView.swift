@@ -54,7 +54,7 @@ struct RootView: View {
                         SignedInView()
                     }
                 }
-                .overlay(alignment: .top) { WelcomeBackBanner() }
+                .welcomeBackBanner()
             }
         }
         // Every `Text("…")` below looks its words up in this locale, so the
@@ -172,6 +172,15 @@ struct SignedInView: View {
     }
 }
 
+extension View {
+    /// The "signed you in" banner, at the top of this screen, inside the
+    /// safe area: the screen's own content moves down under it while it
+    /// shows, so it never covers a title.
+    func welcomeBackBanner() -> some View {
+        safeAreaInset(edge: .top, spacing: 0) { WelcomeBackBanner() }
+    }
+}
+
 /// "You already have an account, so we signed you in.": said once, at the
 /// top of the first signed-in screen, for about four seconds, and read out
 /// by VoiceOver. Never an alert.
@@ -185,11 +194,12 @@ private struct WelcomeBackBanner: View {
                 BrutNotice(text: shown, tone: .info)
                     .background(Theme.bg, in: RoundedRectangle(cornerRadius: Theme.cornerRadius, style: .continuous))
                     .padding(.horizontal, 20)
-                    .padding(.top, 8)
+                    .padding(.vertical, 8)
                     .frame(maxWidth: 460)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
+        .reportFrame("banner")
         .animation(Theme.ease ?? .easeInOut(duration: 0.3), value: shown)
         .onAppear(perform: take)
         .onChange(of: auth.welcomeBack) { _, _ in take() }
@@ -200,9 +210,12 @@ private struct WelcomeBackBanner: View {
         guard let message = auth.welcomeBack else { return }
         auth.welcomeBack = nil
         shown = message
-        AccessibilityNotification.Announcement(message).post()
         Task {
-            try? await Task.sleep(for: .seconds(4))
+            // After the new screen has been announced, so that does not cut
+            // this off.
+            try? await Task.sleep(for: .milliseconds(600))
+            AccessibilityNotification.Announcement(message).post()
+            try? await Task.sleep(for: .milliseconds(3400))
             if shown == message { shown = nil }
         }
     }

@@ -11,10 +11,12 @@ struct AuthView: View {
     /// as it travels into place.
     var entrance = false
 
-    init(identity: Namespace.ID, entrance: Bool = false, startingMode: Mode? = nil) {
+    /// `startingMode` and `email` start the form part-way, for pictures of it.
+    init(identity: Namespace.ID, entrance: Bool = false, startingMode: Mode? = nil, email: String = "") {
         self.identity = identity
         self.entrance = entrance
         _mode = State(initialValue: startingMode ?? (AuthStore.hasSignedInBefore ? .signIn : .signUp))
+        _email = State(initialValue: email)
     }
     enum Mode: String {
         case signUp
@@ -45,6 +47,10 @@ struct AuthView: View {
     /// has been typed, and ends the same way the first run does.
     @State private var replaying = false
     @State private var risen = false
+    /// The screen's height without the keyboard. The layout is chosen from
+    /// this, so opening the keyboard never shrinks the logo or the gaps; what
+    /// the keyboard covers is a scroll away instead.
+    @State private var screenHeight: CGFloat?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var shapeCues
     /// Set just before the store moves us to sign-in on its own, so the
@@ -63,16 +69,25 @@ struct AuthView: View {
             // scroll view is only the safety net for the keyboard and the
             // accessibility text sizes; when everything fits it stays still.
             GeometryReader { space in
-                let fit = AuthLayout(height: space.size.height)
+                let height = screenHeight ?? space.size.height
+                let fit = AuthLayout(height: height)
                 ScrollView {
                     form(fit)
                         .frame(maxWidth: 420)
                         .frame(maxWidth: .infinity)
                         .padding(.horizontal, 24)
-                        .frame(minHeight: space.size.height)
+                        .frame(minHeight: height)
                 }
                 .scrollBounceBehavior(.basedOnSize)
                 .scrollDismissesKeyboard(.interactively)
+                .modifier(NoTopEdgeBlur())
+            }
+            // Measured past the keyboard, so rotation and split view still
+            // re-measure but the keyboard does not.
+            .background {
+                Color.clear
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
+                    .ignoresSafeArea(.keyboard)
             }
             .legalSheet($legalPage)
             .opacity(replaying ? 0 : 1)
@@ -118,8 +133,9 @@ struct AuthView: View {
         }
     }
 
-    /// Everything on the screen, top to bottom. Spare height goes above the
-    /// logo and between the groups, never into one gap at the bottom.
+    /// Everything on the screen, top to bottom. Spare height is shared out
+    /// evenly between the groups, each gap up to `maxGap`; the rest goes
+    /// above and below, so the column stays one block, centred.
     private func form(_ fit: AuthLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Spacer(minLength: fit.top)
@@ -127,6 +143,7 @@ struct AuthView: View {
             ZStack {
                 OrbitDecoration(color: Theme.fg.opacity(0.19))
                     .frame(width: fit.orbit.width, height: fit.orbit.height)
+                    .reportFrame("orbit")
                     .rising(0, risen, reduceMotion)
                 if replaying {
                     // Held in place while the film has the logo.
@@ -135,11 +152,15 @@ struct AuthView: View {
                     Image("Logo").resizable().scaledToFit()
                         .matchedGeometryEffect(id: "astrya", in: identity)
                         .frame(width: fit.logo)
+                        .reportFrame("logo")
                         .foregroundStyle(Theme.accent)
                         .accessibilityLabel("Astrya")
                 }
             }
             .frame(maxWidth: .infinity)
+            // The orbit's planet rises a little above its frame: room for it,
+            // clear of the status bar.
+            .padding(.top, OrbitDecoration.overhang(in: fit.orbit))
 
             VStack(spacing: 0) {
                 Text(mode.title)
@@ -157,6 +178,7 @@ struct AuthView: View {
                 .disabled(auth.isWorking)
             }
             .rising(0, risen, reduceMotion)
+            .reportFrame("title")
 
             if let error = auth.errorMessage {
                 BrutNotice(text: error)
@@ -167,7 +189,7 @@ struct AuthView: View {
                     .padding(.top, fit.compact ? 4 : 10)
             }
 
-            Spacer(minLength: fit.gap)
+            gap(fit)
 
             VStack(alignment: .leading, spacing: fit.fields) {
                 AppleSignInButton()
@@ -185,9 +207,10 @@ struct AuthView: View {
                     emailFields(fit)
                 }
             }
+            .reportFrame("fields")
             .rising(1, risen, reduceMotion)
 
-            Spacer(minLength: fit.gap)
+            gap(fit)
 
             VStack(spacing: 0) {
                 SancharaPrimaryButton(
@@ -214,13 +237,23 @@ struct AuthView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+            .reportFrame("buttons")
             .rising(2, risen, reduceMotion)
 
-            Spacer(minLength: fit.compact ? 2 : 8)
+            gap(fit, least: fit.compact ? 2 : 8)
 
             legalNote
+                .reportFrame("legal")
                 .rising(3, risen, reduceMotion)
+
+            Spacer(minLength: 0)
         }
+    }
+
+    /// The space between two groups: at least `least`, at most `maxGap`.
+    private func gap(_ fit: AuthLayout, least: CGFloat? = nil) -> some View {
+        Spacer(minLength: 0)
+            .frame(minHeight: least ?? fit.gap, maxHeight: fit.maxGap)
     }
 
     private func emailFields(_ fit: AuthLayout) -> some View {
@@ -322,26 +355,72 @@ struct AuthView: View {
 
     /// Covers every way in, Sign in with Apple included: continuing means
     /// agreeing, and both documents are one tap away.
-    /// One line in every language; the links keep 44 points of height.
+    /// One line in every language: the largest size that fits, down to 9
+    /// points. Each link is its own button, 44 points tall, inside the line.
     private var legalNote: some View {
-        Text(Self.legalText)
-        .font(.brutBody(12))
-        .foregroundStyle(Theme.muted)
-        .lineLimit(1)
-        .minimumScaleFactor(0.75)
+        let parts = Self.legalParts(Self.legalSentence)
+        return ViewThatFits(in: .horizontal) {
+            legalLine(parts, size: 12)
+            legalLine(parts, size: 11)
+            legalLine(parts, size: 10)
+            legalLine(parts, size: 9)
+        }
         .frame(maxWidth: .infinity, minHeight: 44)
+    }
+
+    private func legalLine(_ parts: [(text: String, page: LegalPage?)], size: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(parts.enumerated()), id: \.offset) { _, part in
+                // Spaces at the ends of a piece would be dropped; these keep
+                // the words apart.
+                let text = Self.keepingEdgeSpaces(part.text)
+                if let page = part.page {
+                    Button { legalPage = page } label: {
+                        Text(verbatim: text).underline()
+                            .foregroundStyle(Theme.fg)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(.isLink)
+                    .reportFrame("legal.\(page.rawValue)")
+                } else {
+                    Text(verbatim: text).foregroundStyle(Theme.muted)
+                }
+            }
+        }
+        .font(.brutBody(size))
+        .lineLimit(1)
+        .fixedSize()
     }
 
     /// One translatable sentence with the two documents as markdown links,
     /// so each language can put them where its grammar wants them.
-    private static var legalText: AttributedString {
+    private static var legalSentence: String {
         func link(_ page: LegalPage) -> String { "[\(page.title)](\(page.url.absoluteString))" }
-        let sentence = L10n.string("By continuing, you agree to the \(link(.terms)) and \(link(.privacy)).")
-        var text = (try? AttributedString(markdown: sentence)) ?? AttributedString(sentence)
-        for run in text.runs where run.link != nil {
-            text[run.range].foregroundColor = Theme.fg
-            text[run.range].underlineStyle = .single
+        return L10n.string("By continuing, you agree to the \(link(.terms)) and \(link(.privacy)).")
+    }
+
+    /// The legal sentence in pieces, cut at its links, in the language's order.
+    static func legalParts(_ sentence: String) -> [(text: String, page: LegalPage?)] {
+        guard let text = try? AttributedString(markdown: sentence) else { return [(sentence, nil)] }
+        var parts: [(text: String, page: LegalPage?)] = []
+        for run in text.runs {
+            let piece = String(text[run.range].characters)
+            let page = run.link.flatMap(LegalPage.init(url:))
+            if page == nil, let last = parts.last, last.page == nil {
+                parts[parts.count - 1].text += piece
+            } else {
+                parts.append((piece, page))
+            }
         }
+        return parts
+    }
+
+    private static func keepingEdgeSpaces(_ text: String) -> String {
+        var text = text
+        if text.hasPrefix(" ") { text = "\u{00A0}" + text.dropFirst() }
+        if text.hasSuffix(" ") { text = text.dropLast() + "\u{00A0}" }
         return text
     }
 
@@ -654,13 +733,49 @@ private extension View {
 struct AuthLayout {
     let height: CGFloat
     var compact: Bool { height < 720 }
-    var top: CGFloat { compact ? 4 : 16 }
+    var top: CGFloat { compact ? 4 : 8 }
     var logo: CGFloat { compact ? 48 : 80 }
     var orbit: CGSize { compact ? CGSize(width: 124, height: 60) : CGSize(width: 204, height: 112) }
-    var gap: CGFloat { compact ? 6 : 20 }
-    var fields: CGFloat { compact ? 8 : 18 }
+    /// The least space between two groups.
+    var gap: CGFloat { compact ? 6 : 12 }
+    var fields: CGFloat { compact ? 8 : 14 }
     /// Rows of text that are buttons: never under 36 points tall.
     var row: CGFloat { compact ? 36 : 44 }
+    /// The most a gap between two groups grows to; spare height beyond it
+    /// goes above and below the whole column.
+    var maxGap: CGFloat { compact ? 24 : 36 }
+}
+
+/// No soft blur at the top of the form: there is no bar there, and on a
+/// short phone the logo sits close enough to the top for iOS 26's edge
+/// effect to smear it.
+private struct NoTopEdgeBlur: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            content
+        }
+    }
+}
+
+/// Where parts of a screen were laid out, by name, in window coordinates.
+struct LaidOutFrames: PreferenceKey {
+    static let defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+extension View {
+    /// Reports this view's frame under `name` (see `LaidOutFrames`).
+    func reportFrame(_ name: String) -> some View {
+        background {
+            GeometryReader { geo in
+                Color.clear.preference(key: LaidOutFrames.self, value: [name: geo.frame(in: .global)])
+            }
+        }
+    }
 }
 
 /// Email or Phone, sitting in the "or" rule under Sign in with Apple. Small on

@@ -248,6 +248,15 @@ struct OrbitDecoration: View {
     private static let tilt = Angle.degrees(-28)
     private static let position = Angle.degrees(-38)
 
+    /// How far the planet, glow aside, rises above the top of a frame of
+    /// this size.
+    static func overhang(in size: CGSize) -> CGFloat {
+        let a = size.width / 2, b = size.height * 0.31
+        let x = a * cos(position.radians), y = b * sin(position.radians)
+        let centre = size.height / 2 + x * sin(tilt.radians) + y * cos(tilt.radians)
+        return max(0, 4.5 - centre)
+    }
+
     var body: some View {
         GeometryReader { geo in
             let a = geo.size.width / 2

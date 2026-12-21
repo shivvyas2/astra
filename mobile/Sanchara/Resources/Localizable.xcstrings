@@ -8924,6 +8924,22 @@
         }
       }
     },
+    "That took too long. Try again.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આમાં ઘણો સમય લાગ્યો. ફરી પ્રયત્ન કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसमें बहुत देर लगी। फिर कोशिश करें।"
+          }
+        }
+      }
+    },
     "Third level": {
       "localizations": {
         "gu": {
@@ -11431,18 +11447,18 @@
         }
       }
     },
-    "You already have an account with this email. Enter your password, or get a code by email.": {
+    "You already have an account with this email. Sign in with your password, or get a code by email.": {
       "localizations": {
         "gu": {
           "stringUnit": {
             "state": "translated",
-            "value": "આ ઈમેલથી તમારું ખાતું પહેલેથી છે. તમારો પાસવર્ડ દાખલ કરો, અથવા ઇમેઇલ પર કોડ મેળવો."
+            "value": "આ ઈમેલથી તમારું ખાતું પહેલેથી છે. તમારા પાસવર્ડથી સાઇન ઇન કરો, અથવા ઇમેઇલ પર કોડ મેળવો."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "इस ईमेल से आपका खाता पहले से है। अपना पासवर्ड डालें, या ईमेल पर कोड पाएं।"
+            "value": "इस ईमेल से आपका खाता पहले से है। अपने पासवर्ड से साइन इन करें, या ईमेल पर कोड पाएं।"
           }
         }
       }

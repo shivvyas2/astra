@@ -184,7 +184,7 @@ final class AuthStore {
                 errorMessage = L10n.string("Incorrect email or password. Try again, or get a code by email.")
             case .failed(let message):
                 errorMessage = message
-            case .signedIn:
+            case .signedIn, .cancelled:
                 break
             }
         }
@@ -248,13 +248,15 @@ final class AuthStore {
             welcomeBack = L10n.string("You already have an account, so we signed you in.")
             state = .signedIn
         case .askForPassword:
-            errorMessage = L10n.string("You already have an account with this email. Enter your password, or get a code by email.")
+            errorMessage = Self.existingAccountMessage
             shouldSwitchToSignIn = true
         case .confirmExisting:
             awaitCode(.email(email, .confirmSignUp), sent: false)
             await resendCode()
         case .error(let message):
             errorMessage = message
+        case .stay:
+            break
         }
     }
 
@@ -280,6 +282,8 @@ final class AuthStore {
         case wrongPassword
         /// The account was made earlier and its address never confirmed.
         case unconfirmed
+        /// The request was called off: nothing to tell the person.
+        case cancelled
         case failed(String)
     }
 
@@ -295,6 +299,15 @@ final class AuthStore {
         case confirmExisting
         /// Shown as it is, still on Create account.
         case error(String)
+        /// Nothing to say: still on Create account, as it was.
+        case stay
+    }
+
+    /// Said to someone who tried to create an account for an address that
+    /// has one. True whether that account has a password or was made with
+    /// Apple or a code.
+    nonisolated static var existingAccountMessage: String {
+        L10n.string("You already have an account with this email. Sign in with your password, or get a code by email.")
     }
 
     /// Someone who already has an account and tries to create one is signed
@@ -310,13 +323,27 @@ final class AuthStore {
             case .wrongPassword, nil: return .askForPassword
             case .unconfirmed: return .confirmExisting
             case .failed(let message): return .error(message)
+            case .cancelled: return .stay
             }
         }
     }
 
     /// Sorts a sign-in failure by what it means for the person.
     nonisolated static func signInResult(_ error: Error) -> SignInResult {
-        if error is URLError { return .failed(L10n.string("No connection. Check it and try again.")) }
+        if error is CancellationError { return .cancelled }
+        if let request = error as? URLError {
+            switch request.code {
+            case .cancelled:
+                return .cancelled
+            case .timedOut:
+                return .failed(L10n.string("That took too long. Try again."))
+            case .notConnectedToInternet, .networkConnectionLost, .cannotConnectToHost, .cannotFindHost,
+                 .dnsLookupFailed, .dataNotAllowed, .internationalRoamingOff, .callIsActive:
+                return .failed(L10n.string("No connection. Check it and try again."))
+            default:
+                return .failed(request.localizedDescription)
+            }
+        }
         let message = error.localizedDescription.lowercased()
         if message.contains("not confirmed") { return .unconfirmed }
         if message.contains("invalid login") || message.contains("credentials") { return .wrongPassword }
