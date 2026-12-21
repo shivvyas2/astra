@@ -1,23 +1,86 @@
+import PhotosUI
 import SwiftUI
+
+/// A person's picture while it is being chosen: a photo from the library, or
+/// one of the twelve portraits. Nothing else about the person lives here, so
+/// the sign-up form and the full-screen step share it.
+@Observable
+@MainActor
+final class PictureChoice {
+    var avatar: ProfileAvatar?
+    /// Set from the picker; loading it sets the preview and the JPEG.
+    var photoItem: PhotosPickerItem? {
+        didSet {
+            guard photoItem != nil, photoItem != oldValue else { return }
+            isLoadingPhoto = true
+            Task { await loadPickedPhoto() }
+        }
+    }
+    var photoPreview: UIImage?
+    /// What is uploaded. Nil unless a new image is chosen, which is what lets
+    /// an edit keep the photo already on the profile.
+    var photoJPEG: Data?
+    var isLoadingPhoto = false
+    var existingAvatarURL: URL?
+    var errorMessage: String?
+
+    /// A photo or an avatar, new or already on the profile.
+    var hasPicture: Bool { photoJPEG != nil || existingAvatarURL != nil }
+
+    func choose(_ choice: ProfileAvatar?) {
+        photoItem = nil
+        isLoadingPhoto = false
+        avatar = choice
+        photoPreview = choice?.image
+        photoJPEG = photoPreview?.avatarJPEG()
+        errorMessage = nil
+    }
+
+    private func loadPickedPhoto() async {
+        guard let photoItem else { return }
+        isLoadingPhoto = true
+
+        let loaded = try? await photoItem.loadTransferable(type: Data.self)
+        // An avatar chosen, or the choice undone, while this was loading
+        // has already ended the wait: the late answer is not wanted.
+        guard self.photoItem == photoItem else { return }
+        defer { isLoadingPhoto = false }
+
+        guard
+            let data = loaded,
+            let image = UIImage(data: data),
+            let jpeg = image.avatarJPEG()
+        else {
+            errorMessage = L10n.string("That image could not be read. Try another.")
+            return
+        }
+        avatar = nil
+        errorMessage = nil
+        photoPreview = UIImage(data: jpeg) ?? image
+        photoJPEG = jpeg
+    }
+}
 
 /// The picture part of sign-up: the person's own photo, and under it the
 /// twelve portraits, as one section. Used by the sign-up form and by the
 /// full-screen "Choose your picture" step.
 struct PictureSection: View {
-    @Bindable var form: IntakeStore
+    @Bindable var picture: PictureChoice
     /// Nil when the screen around it has already said what this is for.
     var title: String?
+    var isSaving = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             if let title {
                 Text(title).font(.brutTitle(17))
             }
-            SancharaPhotoField(selection: $form.photoItem, preview: form.photoPreview,
-                               existingURL: form.existingAvatarURL, isLoading: form.isLoadingPhoto)
-            AvatarChoices(selected: form.avatar) { form.choose($0) }
-            if form.photoJPEG != nil {
-                Button("Undo selection") { form.choose(nil) }
+            SancharaPhotoField(selection: $picture.photoItem, preview: picture.photoPreview,
+                               previewIsAvatar: picture.avatar != nil,
+                               existingURL: picture.existingAvatarURL, isLoading: picture.isLoadingPhoto)
+            AvatarChoices(selected: picture.avatar) { picture.choose($0) }
+            if picture.photoJPEG != nil {
+                Button("Undo selection") { picture.choose(nil) }
                     .font(.brutBody(14)).foregroundStyle(Theme.accent)
                     .frame(minHeight: 44, alignment: .leading)
             }
@@ -25,7 +88,7 @@ struct PictureSection: View {
         // Only a save in progress holds the choices still. A photo that is
         // slow to arrive must never lock the avatars: that would trap a
         // person on the full-screen step.
-        .disabled(form.isSaving)
+        .disabled(isSaving)
     }
 }
 
@@ -89,55 +152,63 @@ struct AvatarChoices: View {
 /// Shown once, full screen, to an account that has no picture. One button
 /// saves; if that fails, "Continue for now" is offered and the step comes
 /// back the next time the app opens.
+///
+/// Save sends the details already on file, unchanged, with the picture, the
+/// same request the profile editor's photo control sends
+/// (`BirthProfileInput(keeping:photoJPEG:)`), read from the profile at the
+/// moment it is tapped.
 struct ChoosePictureView: View {
-    let details: BirthProfileDetails
+    let profile: ProfileStore
     /// Called once the step is over for this launch: saved, or put off.
     var finish: () -> Void
 
-    @State private var form: IntakeStore
-    @State private var saveFailed = false
+    @State private var picture: PictureChoice
+    @State private var isSaving = false
+    @State private var failure: String?
 
-    init(details: BirthProfileDetails, finish: @escaping () -> Void) {
-        self.details = details
+    /// `choice` and `failure` start the step part-way, for pictures of it.
+    init(profile: ProfileStore, choice: ProfileAvatar? = nil, failure: String? = nil, finish: @escaping () -> Void) {
+        self.profile = profile
         self.finish = finish
-        _form = State(initialValue: PicturePrompt.form(for: details))
+        let picture = PictureChoice()
+        if let choice { picture.choose(choice) }
+        _picture = State(initialValue: picture)
+        _failure = State(initialValue: failure)
     }
 
-    /// Why saving cannot go on, in one line: a failed save, or a photo that
-    /// could not be read.
-    private var problem: String? {
-        saveFailed ? L10n.string("Could not save your picture. Check your connection and try again.") : form.errorMessage
-    }
+    /// One line: why saving failed, or why the photo could not be read.
+    private var problem: String? { failure ?? picture.errorMessage }
 
     var body: some View {
         ZStack {
             Theme.bg.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    Text("Choose your picture")
-                        .font(.system(.largeTitle, design: .serif))
-                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Choose your picture")
+                            .font(.system(.largeTitle, design: .serif))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Pick a photo or an avatar for your profile.")
+                            .font(.brutBody(15))
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
-                    PictureSection(form: form, title: nil)
+                    PictureSection(picture: picture, title: nil, isSaving: isSaving)
 
                     if let problem {
                         BrutNotice(text: problem)
                     }
 
                     VStack(spacing: 8) {
-                        SancharaPrimaryButton(title: L10n.string("Save"), isLoading: form.isSaving) {
-                            saveFailed = false
-                            Task {
-                                if await form.save() { finish() } else { saveFailed = true }
-                            }
-                        }
-                        .disabled(!form.hasPicture || !form.canSave || form.isSaving)
-                        .opacity(form.hasPicture && form.canSave ? 1 : 0.4)
+                        SancharaPrimaryButton(title: L10n.string("Save"), isLoading: isSaving) { save() }
+                            .disabled(!canSave)
+                            .opacity(canSave ? 1 : 0.4)
 
-                        // Offered once something has gone wrong, or when the saved
-                        // details can never be saved, so no state leaves a person
-                        // with nothing to press.
-                        if problem != nil || !form.isComplete {
+                        // Offered after any failed save, or when the photo could
+                        // not be read, so no state leaves a person with nothing
+                        // to press.
+                        if problem != nil {
                             Button("Continue for now", action: finish)
                                 .buttonStyle(BrutButtonStyle(kind: .quiet))
                                 .frame(minHeight: 44)
@@ -149,6 +220,33 @@ struct ChoosePictureView: View {
                 .frame(maxWidth: 420)
                 .frame(maxWidth: .infinity)
             }
+        }
+    }
+
+    private var canSave: Bool { picture.photoJPEG != nil && !picture.isLoadingPhoto && !isSaving }
+
+    private func save() {
+        // One save at a time: the flag is set before the task starts, so a
+        // second tap finds it set.
+        guard canSave, let jpeg = picture.photoJPEG else { return }
+        isSaving = true
+        failure = nil
+        Task {
+            defer { isSaving = false }
+            guard let details = profile.details, profile.timeFlag == .merged else {
+                failure = PicturePrompt.failureMessage(URLError(.cannotConnectToHost))
+                return
+            }
+            do {
+                try await SancharaAPI.saveProfile(BirthProfileInput(keeping: details, photoJPEG: jpeg))
+            } catch {
+                failure = PicturePrompt.failureMessage(error)
+                return
+            }
+            // Done for this launch first, so the reload below cannot bring the
+            // step back; then the app picks up the new picture.
+            finish()
+            await profile.load()
         }
     }
 }

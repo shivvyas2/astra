@@ -16110,6 +16110,22 @@
           }
         }
       }
+    },
+    "Pick a photo or an avatar for your profile.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી પ્રોફાઇલ માટે ફોટો કે અવતાર પસંદ કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपनी प्रोफ़ाइल के लिए फ़ोटो या अवतार चुनें।"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

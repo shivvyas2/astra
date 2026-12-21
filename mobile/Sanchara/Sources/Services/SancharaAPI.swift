@@ -8,12 +8,15 @@ enum SancharaAPI {
         case unauthorized
         case badURL
         case server(String)
+        /// The server failed (5xx): nothing the person typed was refused.
+        case unavailable
 
         var errorDescription: String? {
             switch self {
             case .unauthorized: L10n.string("Your session expired. Please sign in again.")
             case .badURL: L10n.string("That request could not be built.")
             case .server(let message): message
+            case .unavailable: L10n.string("Something went wrong.")
             }
         }
     }
@@ -34,6 +37,7 @@ enum SancharaAPI {
         req.httpBody = profile.multipartBody(boundary: boundary)
 
         let (data, response) = try await URLSession.shared.data(for: req)
+        if let http = response as? HTTPURLResponse, (500..<600).contains(http.statusCode) { throw APIError.unavailable }
         try check(response, data)
     }
 

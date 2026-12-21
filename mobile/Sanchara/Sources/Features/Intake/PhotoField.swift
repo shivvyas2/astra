@@ -11,11 +11,19 @@ struct SancharaPhotoField: View {
     @Binding var selection: PhotosPickerItem?
     /// The newly picked image, if any.
     let preview: UIImage?
+    /// The preview is a chosen portrait, not the person's own photo.
+    var previewIsAvatar = false
     /// The photo already on the profile, shown until a new one is picked.
     let existingURL: URL?
     var isLoading: Bool = false
 
-    private var hasPhoto: Bool { preview != nil || existingURL != nil }
+    private var hasPhoto: Bool { Self.hasPhoto(preview: preview, previewIsAvatar: previewIsAvatar, existingURL: existingURL) }
+
+    /// A portrait is not a photo: the caption says "Change photo" only for
+    /// the person's own photo, new or already stored.
+    static func hasPhoto(preview: UIImage?, previewIsAvatar: Bool, existingURL: URL?) -> Bool {
+        (preview != nil && !previewIsAvatar) || existingURL != nil
+    }
 
     var body: some View {
         PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {

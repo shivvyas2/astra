@@ -43,7 +43,7 @@ struct IntakeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    PictureSection(form: form, title: L10n.string("Choose a photo or avatar"))
+                    PictureSection(picture: form.picture, title: L10n.string("Choose a photo or avatar"), isSaving: form.isSaving)
 
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Use your full name for numerology.").font(.brutBody(15)).foregroundStyle(Theme.muted)
@@ -139,7 +139,6 @@ final class IntakeStore {
         ?? Date(timeIntervalSince1970: -2_208_988_800)
 
     var confirmed = false
-    var avatar: ProfileAvatar?
     private var original: BirthProfileDetails?
     var reviewFields: [String] {
         [firstName, lastName, String(birthDate.timeIntervalSince1970), String(birthTime.timeIntervalSince1970),
@@ -154,7 +153,7 @@ final class IntakeStore {
         (!firstName.isEmpty && !firstNameValid) || (!lastName.isEmpty && !lastNameValid)
     }
     /// A photo or an avatar, new or already on the profile.
-    var hasPicture: Bool { photoJPEG != nil || existingAvatarURL != nil }
+    var hasPicture: Bool { picture.hasPicture }
     /// Only a new profile has to choose a picture. Someone editing a profile
     /// that has none is asked by the full-screen step, not held up here.
     var canSave: Bool {
@@ -221,14 +220,25 @@ final class IntakeStore {
         return false
     }
 
-    func choose(_ choice: ProfileAvatar?) {
-        photoItem = nil
-        isLoadingPhoto = false
-        avatar = choice
-        photoPreview = choice?.image
-        photoJPEG = photoPreview?.avatarJPEG()
-        errorMessage = nil
+    /// The photo or avatar: its own object, so the full-screen step can use it
+    /// without a form of birth fields.
+    let picture = PictureChoice()
+    var avatar: ProfileAvatar? { picture.avatar }
+    var photoPreview: UIImage? { picture.photoPreview }
+    var photoJPEG: Data? { picture.photoJPEG }
+    var isLoadingPhoto: Bool {
+        get { picture.isLoadingPhoto }
+        set { picture.isLoadingPhoto = newValue }
     }
+    var existingAvatarURL: URL? {
+        get { picture.existingAvatarURL }
+        set { picture.existingAvatarURL = newValue }
+    }
+    var photoItem: PhotosPickerItem? {
+        get { picture.photoItem }
+        set { picture.photoItem = newValue }
+    }
+    func choose(_ choice: ProfileAvatar?) { picture.choose(choice) }
 
     var firstName = ""
     var lastName = ""
@@ -248,21 +258,10 @@ final class IntakeStore {
     var place: GeoResult?
     var isSearching = false
     var isSaving = false
-    var errorMessage: String?
-
-    /// Photo picking. `photoJPEG` stays nil unless a new image is chosen, which
-    /// is what lets an edit keep the photo already on the profile.
-    var photoItem: PhotosPickerItem? {
-        didSet {
-            guard photoItem != nil, photoItem != oldValue else { return }
-            isLoadingPhoto = true
-            Task { await loadPickedPhoto() }
-        }
+    var errorMessage: String? {
+        get { picture.errorMessage }
+        set { picture.errorMessage = newValue }
     }
-    var photoPreview: UIImage?
-    var photoJPEG: Data?
-    var isLoadingPhoto = false
-    var existingAvatarURL: URL?
 
     private var searchTask: Task<Void, Never>?
 
@@ -306,30 +305,6 @@ final class IntakeStore {
         if let raw = card.birthTime, let time = Self.timeFormatter.date(from: raw) { birthTime = time }
         birthTimeKnown = card.timeKnown
         place = card.placeAmbiguous ? nil : card.places.first
-    }
-
-    private func loadPickedPhoto() async {
-        guard let photoItem else { return }
-        isLoadingPhoto = true
-
-        let loaded = try? await photoItem.loadTransferable(type: Data.self)
-        // An avatar chosen, or the choice undone, while this was loading
-        // has already ended the wait: the late answer is not wanted.
-        guard self.photoItem == photoItem else { return }
-        defer { isLoadingPhoto = false }
-
-        guard
-            let data = loaded,
-            let image = UIImage(data: data),
-            let jpeg = image.avatarJPEG()
-        else {
-            errorMessage = L10n.string("That image could not be read. Try another.")
-            return
-        }
-        avatar = nil
-        errorMessage = nil
-        photoPreview = UIImage(data: jpeg) ?? image
-        photoJPEG = jpeg
     }
 
     func pick(_ result: GeoResult) {

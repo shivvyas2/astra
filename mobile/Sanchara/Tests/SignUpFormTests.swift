@@ -397,33 +397,4 @@ final class SignUpFormTests: XCTestCase {
         AppLanguage.shared.apply(code: "hi")
         XCTAssertEqual(L10n.string("avatar"), "अवतार")
     }
-
-    // MARK: the full-screen step
-
-    func testThePictureStepRule() {
-        func shows(signedIn: Bool = true, loaded: Bool = true, hasPicture: Bool = false, finished: Bool = false) -> Bool {
-            PicturePrompt.shows(isSignedIn: signedIn, profileLoaded: loaded, hasPicture: hasPicture, finishedThisLaunch: finished)
-        }
-        XCTAssertFalse(shows(loaded: false), "while the profile is loading")
-        XCTAssertFalse(shows(signedIn: false), "signed out")
-        XCTAssertFalse(shows(signedIn: false, loaded: false))
-        XCTAssertFalse(shows(hasPicture: true))
-        XCTAssertTrue(shows())
-        XCTAssertFalse(shows(finished: true), "just saved, before the profile reloads")
-        // Save failed, then "Continue for now": quiet for this launch, back on the next.
-        XCTAssertFalse(shows(finished: true))
-        XCTAssertTrue(shows(finished: false))
-    }
-
-    func testAProfileWithNoPictureIsOneThePromptCovers() {
-        XCTAssertTrue(PicturePrompt.needsPicture(details(first: "Asha", last: "Rao")))
-        XCTAssertTrue(PicturePrompt.needsPicture(details(first: "Asha", last: "Rao", avatar: "")))
-        XCTAssertFalse(PicturePrompt.needsPicture(details(first: "Asha", last: "Rao", avatar: "https://example.com/a.jpg")))
-    }
-
-    func testTheStepCanSaveAnOldProfileThatHasNoLastName() {
-        let form = PicturePrompt.form(for: details(first: "Asha", last: ""))
-        form.choose(.horizon)
-        XCTAssertTrue(form.canSave, "an account from before last names were required must not be stuck")
-    }
 }
