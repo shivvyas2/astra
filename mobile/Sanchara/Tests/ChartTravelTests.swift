@@ -477,6 +477,52 @@ final class ChartTravelTests: XCTestCase {
         }
     }
 
+    /// Building the plan for a switch is a few hundred frames worked out and
+    /// a few dozen orders scored, not thousands.
+    func testBuildingTheNavamsaSceneIsCheap() throws {
+        let pair = try navamsa()
+        let leg = try leg(pair)
+        ChartTravel.tally = (0, 0)
+        _ = try scene(leg, pair)
+        XCTAssertLessThanOrEqual(ChartTravel.tally.frames, 236)
+        XCTAssertLessThanOrEqual(ChartTravel.tally.candidates, 195)
+    }
+
+    /// The leg's clock starts once its scene is built: however long that
+    /// takes, the first frame drawn is at the very start.
+    func testTheClockStartsWhenThePlanIsReady() throws {
+        let leg = try leg(swapping)
+        var now = Date(timeIntervalSinceReferenceDate: 0)
+        leg.cache.now = { now }
+        // Asked to start now; the build takes 0.3 s.
+        let first = leg.cache.clock(0) { now += 0.3 }
+        XCTAssertLessThanOrEqual(first, 1.0 / 60)
+        let second = leg.cache.clock(0.3 + 1.0 / 60) { XCTFail("built twice") }
+        XCTAssertEqual(second, 1.0 / 60, accuracy: 0.001)
+        // Built during a push's wait, the start keeps its time.
+        let waiting = try self.leg(swapping)
+        waiting.cache.now = { now }
+        XCTAssertEqual(waiting.cache.clock(-0.35) { now += 0.1 }, -0.35, accuracy: 0.001)
+        XCTAssertEqual(waiting.cache.clock(0) {}, 0, accuracy: 0.001)
+    }
+
+    /// A new size or text size in mid-leg ends it: the scene is never built
+    /// again over other places.
+    func testANewSizeInMidLegEndsIt() throws {
+        let pair = try navamsa()
+        let leg = try leg(pair)
+        let built = try scene(leg, pair)
+        let over = try XCTUnwrap(leg.cache.over)
+        XCTAssertTrue(leg.cache.fits(over))
+        XCTAssertFalse(leg.cache.fits(ChartFrames(size: CGSize(width: 300, height: 300), rects: over.rects)))
+        var larger = over
+        larger.rects = over.rects.mapValues { $0.insetBy(dx: -1, dy: -1) }
+        XCTAssertFalse(leg.cache.fits(larger))
+        _ = try image(KundliChartView(chart: pair.to, selected: .constant(nil), marks: pair.toMarks)
+            .travelFrame(leg, at: 0.1, glyphSize: 15, numeralSize: 11).frame(width: 300, height: 300))
+        XCTAssertEqual(leg.cache.scene?.rect, built.rect)
+    }
+
     // MARK: - The start, and the ring of sign numbers
 
     /// Before the planets set off (a push's wait, a zoom coming back) and at
@@ -496,13 +542,13 @@ final class ChartTravelTests: XCTestCase {
             try check("navamsa", try navamsa(), .english, scale: scale)
             try check("swapping", swapping, .english, scale: scale)
         }
-        try inLanguage("hi") {
-            for scale in [CGFloat(2), 3] { try check("navamsa", try navamsa(script: .followingLanguage), .followingLanguage, scale: scale) }
-            try check("swapping", swapping, .followingLanguage, scale: 3)
-        }
-        try inLanguage("gu") {
-            for scale in [CGFloat(2), 3] { try check("navamsa", try navamsa(script: .followingLanguage), .followingLanguage, scale: scale) }
-            try check("swapping", swapping, .followingLanguage, scale: 3)
+        for language in ["hi", "gu"] {
+            try inLanguage(language) {
+                for scale in [CGFloat(2), 3] {
+                    try check("navamsa", try navamsa(script: .followingLanguage), .followingLanguage, scale: scale)
+                    try check("swapping", swapping, .followingLanguage, scale: scale)
+                }
+            }
         }
     }
 
@@ -539,15 +585,18 @@ final class ChartTravelTests: XCTestCase {
         for (name, leg, legPair) in [("birth to navamsa", toNine, pair(birth, d9)), ("birth to D7", toSeven, pair(birth, d7)),
                                      ("D7 interrupted by D9", broken, pair(d7, d9))] {
             let scene = try scene(leg, legPair)
-            var t = 0.0
+            var t = 0.0, blank = 0.0
             while t <= leg.length + 0.02 {
                 let numbers = ChartTravel.frame(scene, at: t).filter { !$0.isPlanet && $0.opacity > 0.05 }
+                // The ring is blank only for a moment between the old and the new.
+                if !numbers.contains(where: { !$0.unchanged }) { blank += 1.0 / 60 }
                 let texts = numbers.compactMap { item -> String? in if case .numeral(let text, _, _) = item.look { text } else { nil } }
                 XCTAssertEqual(Set(texts).count, texts.count, "\(name): a sign twice at \(String(format: "%.3f", t)) s: \(texts.sorted())")
                 let old = numbers.contains { $0.end == .from }, new = numbers.contains { $0.end == .to && !$0.unchanged }
                 XCTAssertFalse(old && new, "\(name): both rings at \(String(format: "%.3f", t)) s")
                 t += 1.0 / 60
             }
+            XCTAssertLessThan(blank, 1.5 / 60, "\(name): the ring shows no number for \(String(format: "%.3f", blank)) s")
         }
     }
 
