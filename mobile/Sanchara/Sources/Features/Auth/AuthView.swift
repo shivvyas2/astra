@@ -7,7 +7,9 @@ import SwiftUI
 /// create a second account. A device that has never signed in opens on sign-up.
 struct AuthView: View {
     let identity: Namespace.ID
-    @Namespace private var replayIdentity
+    /// Arriving from the introduction: the content rises in behind the logo
+    /// as it travels into place.
+    var entrance = false
     enum Mode: String, CaseIterable {
         case signUp
         case signIn
@@ -32,7 +34,11 @@ struct AuthView: View {
     @State private var phoneCountry: PhoneCountry = .preferred
     @State private var phoneNumber = ""
     @State private var legalPage: LegalPage?
-    @State private var replayIntro = false
+    /// "How Astrya works" plays the film over the form, which keeps what
+    /// has been typed, and ends the same way the first run does.
+    @State private var replaying = false
+    @State private var risen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityDifferentiateWithoutColor) private var shapeCues
     /// Set just before the store moves us to sign-in on its own, so the
     /// "you already have an account" message survives that switch. Every
@@ -50,35 +56,42 @@ struct AuthView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     modePicker
                         .padding(.top, 12)
+                        .rising(1, risen, reduceMotion)
 
                     ZStack {
                         OrbitDecoration(color: Theme.fg.opacity(0.19))
                             .frame(width: 204, height: 112)
-                        Image("Logo").resizable().scaledToFit()
-                            .matchedGeometryEffect(id: "astrya", in: identity)
-                            .frame(width: 80)
-                            .foregroundStyle(Theme.accent)
-                            .accessibilityLabel("Astrya")
+                            .rising(0, risen, reduceMotion)
+                        if replaying {
+                            // Held in place while the film has the logo.
+                            Image("Logo").resizable().scaledToFit().frame(width: 80).hidden()
+                        } else {
+                            Image("Logo").resizable().scaledToFit()
+                                .matchedGeometryEffect(id: "astrya", in: identity)
+                                .frame(width: 80)
+                                .foregroundStyle(Theme.accent)
+                                .accessibilityLabel("Astrya")
+                        }
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 10)
 
+                    Group {
                     Text(mode.title)
                         .font(.system(.largeTitle, design: .serif))
                         .foregroundStyle(Theme.fg)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 4)
-                    Button {
-                        focus = nil
-                        replayIntro = true
-                    } label: {
+                    Button(action: replay) {
                         Label("How Astrya works", systemImage: "play.circle")
                             .font(.brutBody(14)).foregroundStyle(Theme.accent)
                             .frame(maxWidth: .infinity, minHeight: 44)
                     }
                     .buttonStyle(.plain)
                     .disabled(auth.isWorking)
+                    }
+                    .rising(0, risen, reduceMotion)
 
                     if let error = auth.errorMessage {
                         BrutNotice(text: error)
@@ -106,7 +119,9 @@ struct AuthView: View {
                         }
                     }
                     .padding(.top, 12)
+                    .rising(2, risen, reduceMotion)
 
+                    Group {
                     SancharaPrimaryButton(
                         title: method == .phone ? L10n.string("Text me a code") : mode.cta,
                         isLoading: auth.isWorking, kind: .accent, action: submit
@@ -131,8 +146,12 @@ struct AuthView: View {
                         .frame(maxWidth: .infinity)
                     }
 
+                    }
+                    .rising(3, risen, reduceMotion)
+
                     legalNote
                         .padding(.top, 20)
+                        .rising(4, risen, reduceMotion)
 
                     Spacer(minLength: 40)
                 }
@@ -142,11 +161,24 @@ struct AuthView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .legalSheet($legalPage)
+            .opacity(replaying ? 0 : 1)
+            .allowsHitTesting(!replaying)
+            .accessibilityHidden(replaying)
+
+            if replaying {
+                AstryaIntroView(identity: identity, onFinish: endReplay)
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
         }
-        // Present over the form to preserve the selected method and any
-        // details the person has already entered.
-        .fullScreenCover(isPresented: $replayIntro) {
-            AstryaIntroView(identity: replayIdentity) { replayIntro = false }
+        .onAppear {
+            if entrance {
+                rise()
+            } else {
+                var still = Transaction()
+                still.disablesAnimations = true
+                withTransaction(still) { risen = true }
+            }
         }
         .onChange(of: auth.shouldSwitchToSignIn) { _, shouldSwitch in
             // Sign-up found an existing account: move them to the right form
@@ -313,6 +345,31 @@ struct AuthView: View {
 
     private var modePicker: some View {
         BrutSegmented(options: Mode.allCases.map { ($0, $0.label) }, selection: $mode)
+    }
+
+    private func replay() {
+        focus = nil
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { risen = false }
+        withAnimation(.easeInOut(duration: 0.35)) { replaying = true }
+    }
+
+    private func endReplay() {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : .spring(duration: 0.7, bounce: 0.12)) {
+            replaying = false
+        }
+        rise()
+    }
+
+    /// The content rises in, top to bottom, while the logo travels; a gentle
+    /// tap as the logo lands.
+    private func rise() {
+        risen = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 350 : 620))
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.5)
+        }
     }
 
     private func switchMode() {
@@ -555,6 +612,17 @@ struct VerifyCodeView: View {
         case .email(let email, _):
             L10n.string("We sent a \(AuthStore.codeLength)-digit code to \(email).")
         }
+    }
+}
+
+private extension View {
+    /// One step of the form's entrance: it rises a little and fades in,
+    /// 0.08 s after the step above it. Under Reduce Motion it only fades.
+    func rising(_ step: Int, _ risen: Bool, _ reduceMotion: Bool) -> some View {
+        opacity(risen ? 1 : 0)
+            .offset(y: risen || reduceMotion ? 0 : 18)
+            .animation(reduceMotion ? .easeInOut(duration: 0.4)
+                       : .spring(duration: 0.55, bounce: 0.1).delay(0.2 + 0.08 * Double(step)), value: risen)
     }
 }
 

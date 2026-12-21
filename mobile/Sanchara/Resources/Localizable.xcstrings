@@ -6963,22 +6963,6 @@
         }
       }
     },
-    "Pause introduction": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "પરિચય થોભાવો"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "परिचय रोकें"
-          }
-        }
-      }
-    },
     "Payment is charged to your Apple ID when you confirm. Plus renews automatically every month at the same price unless you cancel at least 24 hours before the period ends. Cancel any time in Settings, under your name, then Subscriptions.": {
       "localizations": {
         "gu": {
@@ -7270,22 +7254,6 @@
         }
       }
     },
-    "Play introduction": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "પરિચય ચલાવો"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "परिचय चलाएँ"
-          }
-        }
-      }
-    },
     "Plus": {
       "localizations": {
         "gu": {
@@ -7378,22 +7346,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "है"
-          }
-        }
-      }
-    },
-    "Previous chapter": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "પાછલું પ્રકરણ"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पिछला अध्याय"
           }
         }
       }
@@ -8024,22 +7976,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "नवीनीकरण या समाप्ति"
-          }
-        }
-      }
-    },
-    "Replay introduction": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "પરિચય ફરીથી જુઓ"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "परिचय फिर से देखें"
           }
         }
       }
@@ -10169,38 +10105,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "सूचनाएँ चालू करें"
-          }
-        }
-      }
-    },
-    "Turn sound off": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "અવાજ બંધ કરો"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आवाज़ बंद करें"
-          }
-        }
-      }
-    },
-    "Turn sound on": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "અવાજ ચાલુ કરો"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आवाज़ चालू करें"
           }
         }
       }

@@ -5,13 +5,17 @@ struct RootView: View {
     @Environment(AuthStore.self) private var auth
     @Namespace private var identity
     @AppStorage("astrya.introSeen") private var introSeen = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Set as the introduction hands over, so the form rises in behind the logo.
+    @State private var enteringFromIntro = false
     /// Read here so a change of language redraws the whole app at once.
     private let language = AppLanguage.shared
 
     /// The first-run introduction: only on a new install, and never over an
-    /// error (a failed sign-in link goes straight to the form).
-    static func showsIntro(seen: Bool, signedInBefore: Bool, hasError: Bool) -> Bool {
-        !seen && !signedInBefore && !hasError
+    /// error (a failed sign-in link goes straight to the form). Under Reduce
+    /// Motion it is not played unasked; "How Astrya works" still plays it.
+    static func showsIntro(seen: Bool, signedInBefore: Bool, hasError: Bool, reduceMotion: Bool) -> Bool {
+        !seen && !signedInBefore && !hasError && !reduceMotion
     }
 
     var body: some View {
@@ -22,12 +26,17 @@ struct RootView: View {
             case .signedOut:
                 // Let session restoration and any pending sign-in code take
                 // priority. Existing accounts go straight to the form.
-                if Self.showsIntro(seen: introSeen, signedInBefore: AuthStore.hasSignedInBefore, hasError: auth.errorMessage != nil) {
-                    AstryaIntroView(identity: identity, autoContinue: true) {
-                        withAnimation(Theme.ease) { introSeen = true }
+                if Self.showsIntro(seen: introSeen, signedInBefore: AuthStore.hasSignedInBefore, hasError: auth.errorMessage != nil, reduceMotion: reduceMotion) {
+                    AstryaIntroView(identity: identity) {
+                        enteringFromIntro = true
+                        // The logo travels to its place on the form; under
+                        // Reduce Motion the two screens cross-fade.
+                        withAnimation(reduceMotion ? .easeInOut(duration: 0.4) : .spring(duration: 0.7, bounce: 0.12)) {
+                            introSeen = true
+                        }
                     }
                 } else {
-                    AuthView(identity: identity)
+                    AuthView(identity: identity, entrance: enteringFromIntro)
                         // A failed sign-in link also goes straight to the form.
                         // Clearing that error must never reopen the intro.
                         .onAppear { introSeen = true }
