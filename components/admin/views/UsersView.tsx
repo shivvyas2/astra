@@ -117,13 +117,13 @@ export function UsersView({ users, total, q, page, stage, reminded }: { users: A
                       <Link href={`/admin/users/${u.id}`} className="flex min-w-0 items-center gap-3">
                         <Avatar name={u.name} email={u.email} avatarUrl={u.avatarUrl} />
                         <span className="min-w-0">
-                          <Part value={u.firstName} hasProfile={u.name !== ""} className="block max-w-[220px] truncate" />
+                          <Part value={u.firstName} hasProfile={u.hasProfile} className="block max-w-[220px] truncate" />
                           <span className="adm-label block max-w-[220px] truncate">{u.email}</span>
                         </span>
                       </Link>
                     </td>
                     <td>
-                      <Part value={u.lastName} hasProfile={u.name !== ""} className="block max-w-[200px] truncate" />
+                      <Part value={u.lastName} hasProfile={u.hasProfile} className="block max-w-[200px] truncate" />
                     </td>
                     <td>
                       <Badges u={u} />
@@ -151,7 +151,7 @@ export function UsersView({ users, total, q, page, stage, reminded }: { users: A
                   <span className="flex items-center gap-3">
                     <Avatar name={u.name} email={u.email} avatarUrl={u.avatarUrl} />
                     <span className="min-w-0 flex-1">
-                      {u.name ? <span className="block truncate">{u.name}</span> : <Part value="" hasProfile={false} className="block truncate" />}
+                      {u.name ? <span className="block truncate">{u.name}</span> : <Part value="" hasProfile={u.hasProfile} className="block truncate" />}
                       <span className="adm-label block truncate">{u.email}</span>
                     </span>
                     <Push on={u.hasPush} />

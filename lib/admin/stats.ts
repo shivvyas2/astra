@@ -639,7 +639,7 @@ export async function adminUserDetail(db: AdminDb, id: string, now: Date = new D
     user: {
       id,
       email: authUser?.email ?? "",
-      ...personOf(b),
+      ...personOf(birth),
       createdAt: iso(authUser?.created_at ?? b.updated_at),
       lastActiveAt: later(lastMessage, authUser?.last_sign_in_at ? iso(authUser.last_sign_in_at) : null),
       plan,

@@ -105,7 +105,7 @@ export function UserView({ d, sp, limits, plus, unconfirmed }: {
               {birth?.timezone ? ` · ${birth.timezone}` : ""}
             </div>
             {(["First name", "Last name"] as const).map((label) => {
-              const part = namePart(label === "First name" ? user.firstName : user.lastName, user.name !== "");
+              const part = namePart(label === "First name" ? user.firstName : user.lastName, user.hasProfile);
               return (
                 <div key={label} className="mt-1">
                   <div className="adm-label">{label}</div>

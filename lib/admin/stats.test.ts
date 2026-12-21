@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { memoryDb } from "./testDb";
 import { adminConversation, adminOverview, adminUserDetail, adminUsers, HEAVY_USE, resetAdminLogForTests } from "./stats";
 
+vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+
 const NOW = new Date("2026-10-05T12:00:00.000Z");
 const ago = (days: number, hour = 10) => new Date(Date.UTC(2026, 9, 5 - days, hour)).toISOString();
 
@@ -43,7 +45,7 @@ function fullTables() {
           },
         },
       },
-      { user_id: "u2", first_name: "Ravi", last_name: "", avatar_url: "http://project.supabase.co/avatars/u2.png", place_name: "Delhi" },
+      { user_id: "u2", first_name: "Ravi", last_name: "", avatar_url: "http://project.supabase.co/storage/v1/object/public/avatars/u2.png", place_name: "Delhi" },
     ],
     conversations: [
       { id: "c1", user_id: "u1", tradition: "vedic", title: "Career this year", created_at: ago(3) },
@@ -133,7 +135,7 @@ describe("adminOverview", () => {
     ]);
     expect(o.models[0]).toEqual({ model: "claude-opus-5-5", calls: 1, costUsd: 0.05 });
     expect(o.kinds.map((k) => k.kind).sort()).toEqual(["deep_reading", "memory", "reading"]);
-    expect(o.topUsers[0]).toEqual({ id: "u1", name: "Asha Rao", firstName: "Asha", lastName: "Rao", avatarUrl: AVATAR, email: "asha@example.com", costUsd30d: 0.062, readings30d: 4, heavy: false });
+    expect(o.topUsers[0]).toEqual({ id: "u1", name: "Asha Rao", firstName: "Asha", lastName: "Rao", hasProfile: true, avatarUrl: AVATAR, email: "asha@example.com", costUsd30d: 0.062, readings30d: 4, heavy: false });
     expect(typeof o.generatedAt).toBe("string");
   });
 
@@ -202,6 +204,7 @@ describe("adminUsers", () => {
       name: "Asha Rao",
       firstName: "Asha",
       lastName: "Rao",
+      hasProfile: true,
       avatarUrl: AVATAR,
       place: "Pune",
       createdAt: ago(40),
@@ -216,9 +219,19 @@ describe("adminUsers", () => {
       isAdmin: false,
       heavy: false,
     });
-    expect(list[2]).toMatchObject({ id: "u3", isAdmin: true, lastActiveAt: null, readings: 0, name: "", firstName: "", lastName: "", avatarUrl: null });
+    expect(list[2]).toMatchObject({ id: "u3", isAdmin: true, lastActiveAt: null, readings: 0, name: "", firstName: "", lastName: "", hasProfile: false, avatarUrl: null });
     // One word, empty last name, and an address that is not https: shown as stored, no picture.
     expect(list[1]).toMatchObject({ id: "u2", name: "Ravi", firstName: "Ravi", lastName: "", avatarUrl: null });
+  });
+
+  it("a profile with both names empty is a profile, not a missing one", async () => {
+    const t = fullTables();
+    t.birth_profiles.push({ user_id: "u3", first_name: "", last_name: "" } as never);
+    const { users: list } = await adminUsers(memoryDb({ tables: t, users }), {}, NOW);
+    expect(list.find((u) => u.id === "u3")).toMatchObject({ name: "", hasProfile: true });
+    expect(list.find((u) => u.id === "u1")?.hasProfile).toBe(true);
+    const d = (await adminUserDetail(memoryDb({ tables: t, users }), "u3", NOW))!;
+    expect(d.user).toMatchObject({ name: "", hasProfile: true });
   });
 
   it("searches email and name, and pages", async () => {
@@ -316,9 +329,14 @@ describe("adminConversation", () => {
   it("returns the transcript oldest first", async () => {
     const c = (await adminConversation(memoryDb({ tables: fullTables(), users }), "c2"))!;
     expect(c.conversation).toEqual({ id: "c2", userId: "u2", title: "Reading", mode: "numerology", createdAt: ago(1) });
-    expect(c.person).toEqual({ name: "Ravi", firstName: "Ravi", lastName: "", avatarUrl: null });
+    expect(c.person).toEqual({ name: "Ravi", firstName: "Ravi", lastName: "", hasProfile: true, avatarUrl: null });
     const c1 = (await adminConversation(memoryDb({ tables: fullTables(), users }), "c1"))!;
-    expect(c1.person).toEqual({ name: "Asha Rao", firstName: "Asha", lastName: "Rao", avatarUrl: AVATAR });
+    expect(c1.person).toEqual({ name: "Asha Rao", firstName: "Asha", lastName: "Rao", hasProfile: true, avatarUrl: AVATAR });
+    // An owner with no profile row.
+    const t = fullTables();
+    t.conversations.push({ id: "c9", user_id: "u9", tradition: "vedic", title: "Hello", created_at: ago(1) });
+    const bare = (await adminConversation(memoryDb({ tables: t, users }), "c9"))!;
+    expect(bare.person).toEqual({ name: "", firstName: "", lastName: "", hasProfile: false, avatarUrl: null });
     expect(c.messages.map((m) => m.role)).toEqual(["user", "assistant"]);
   });
 

@@ -142,7 +142,9 @@ export type AdminUserDetail = {
     /** "" when there is no profile or no such part. */
     firstName: string;
     lastName: string;
-    /** An https address, or null. */
+    /** The profile row exists, even if both names are empty. */
+    hasProfile: boolean;
+    /** The picture in the project's own storage, or null. */
     avatarUrl: string | null;
     createdAt: string;
     lastActiveAt: string | null;
