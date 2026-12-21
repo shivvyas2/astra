@@ -42,3 +42,30 @@ enum ProfilePrompt {
         defaults.set(now, forKey: lastDismissedKey)
     }
 }
+
+/// The full-screen "Choose your picture" step for an account that has none.
+/// It builds on `ProfileCompleteness`: whoever that says is missing a photo
+/// is asked here, and the smaller prompt on Today no longer applies to them.
+enum PicturePrompt {
+    /// Never while the profile is loading, never signed out, never when there
+    /// is a picture, and once finished (saved, or "Continue for now") not
+    /// again in this launch. The next launch starts unfinished.
+    static func shows(isSignedIn: Bool, profileLoaded: Bool, hasPicture: Bool, finishedThisLaunch: Bool) -> Bool {
+        isSignedIn && profileLoaded && !hasPicture && !finishedThisLaunch
+    }
+
+    static func needsPicture(_ details: BirthProfileDetails?) -> Bool {
+        !ProfileCompleteness(details: details).isComplete
+    }
+
+    /// The form the step saves through: the saved details, unchanged, and the
+    /// chosen picture. An account from before last names were required has
+    /// none, and must not be stuck for it.
+    @MainActor
+    static func form(for details: BirthProfileDetails) -> IntakeStore {
+        let form = IntakeStore()
+        form.prefill(from: details)
+        form.requiresLastName = !details.lastName.isEmpty
+        return form
+    }
+}

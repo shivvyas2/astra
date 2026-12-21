@@ -14594,22 +14594,6 @@
         }
       }
     },
-    "Choose a photo or avatar (optional)": {
-      "localizations": {
-        "gu": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ફોટો કે અવતાર પસંદ કરો (વૈકલ્પિક)"
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "फ़ोटो या अवतार चुनें (वैकल्पिक)"
-          }
-        }
-      }
-    },
     "Undo selection": {
       "localizations": {
         "gu": {
@@ -15851,6 +15835,278 @@
           "stringUnit": {
             "state": "translated",
             "value": "कल का दिन मेरे लिए कैसा रहा?"
+          }
+        }
+      }
+    },
+    "Orbit": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ઓર્બિટ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑर्बिट"
+          }
+        }
+      }
+    },
+    "Crescent": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચંદ્રકલા"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चंद्रकला"
+          }
+        }
+      }
+    },
+    "Rings": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વલયો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "छल्ले"
+          }
+        }
+      }
+    },
+    "Wheel": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ચક્ર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "चक्र"
+          }
+        }
+      }
+    },
+    "Saturn": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "શનિ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शनि"
+          }
+        }
+      }
+    },
+    "Phases": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "કળાઓ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कलाएँ"
+          }
+        }
+      }
+    },
+    "Comet": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ધૂમકેતુ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "धूमकेतु"
+          }
+        }
+      }
+    },
+    "Constellation": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તારામંડળ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "तारामंडल"
+          }
+        }
+      }
+    },
+    "Eclipse": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ગ્રહણ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ग्रहण"
+          }
+        }
+      }
+    },
+    "Horizon": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ક્ષિતિજ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "क्षितिज"
+          }
+        }
+      }
+    },
+    "Choose a photo or avatar": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ફોટો કે અવતાર પસંદ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ोटो या अवतार चुनें"
+          }
+        }
+      }
+    },
+    "Choose a photo or an avatar to continue.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આગળ વધવા માટે ફોટો કે અવતાર પસંદ કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आगे बढ़ने के लिए फ़ोटो या अवतार चुनें।"
+          }
+        }
+      }
+    },
+    "Choose your picture": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી તસવીર પસંદ કરો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपनी तस्वीर चुनें"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સાચવો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहेजें"
+          }
+        }
+      }
+    },
+    "Continue for now": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "હમણાં માટે આગળ વધો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी के लिए आगे बढ़ें"
+          }
+        }
+      }
+    },
+    "Could not save your picture. Check your connection and try again.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી તસવીર સાચવી શકાઈ નથી. તમારું કનેક્શન તપાસો અને ફરી પ્રયાસ કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी तस्वीर सहेजी नहीं जा सकी। अपना कनेक्शन जाँचें और फिर कोशिश करें।"
+          }
+        }
+      }
+    },
+    "avatar": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "અવતાર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अवतार"
           }
         }
       }

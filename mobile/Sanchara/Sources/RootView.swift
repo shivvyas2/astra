@@ -86,6 +86,9 @@ struct SignedInView: View {
     @Environment(AuthStore.self) private var auth
     @Environment(\.requestReview) private var requestReview
     @State private var profile = ProfileStore()
+    /// Set when "Choose your picture" is saved or put off: it does not return
+    /// until the next launch.
+    @State private var pictureStepFinished = false
 
     var body: some View {
         // Birth details and the chart need no AI. The consent notice stands in
@@ -97,13 +100,21 @@ struct SignedInView: View {
             case .needsIntake:
                 IntakeView { await profile.load() }
             case .ready:
-                MainTabView(profile: profile)
-                    .task {
-                        // A moment after the main screen settles, not over the
-                        // launch animation.
-                        try? await Task.sleep(for: .seconds(2))
-                        if !Task.isCancelled, AppRating.takeTurnToAsk() { requestReview() }
-                    }
+                if let details = profile.details,
+                   PicturePrompt.shows(
+                       isSignedIn: true, profileLoaded: true,
+                       hasPicture: !PicturePrompt.needsPicture(details),
+                       finishedThisLaunch: pictureStepFinished) {
+                    ChoosePictureView(details: details) { pictureStepFinished = true }
+                } else {
+                    MainTabView(profile: profile)
+                        .task {
+                            // A moment after the main screen settles, not over the
+                            // launch animation.
+                            try? await Task.sleep(for: .seconds(2))
+                            if !Task.isCancelled, AppRating.takeTurnToAsk() { requestReview() }
+                        }
+                }
             case .failed(let message):
                 ZStack {
                     Atmosphere(mood: .dusk)

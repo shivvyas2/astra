@@ -43,30 +43,7 @@ struct IntakeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("Choose a photo or avatar (optional)").font(.brutTitle(17))
-                        HStack(spacing: 12) {
-                            SancharaPhotoField(selection: $form.photoItem, preview: form.photoPreview,
-                                               existingURL: form.existingAvatarURL, isLoading: form.isLoadingPhoto)
-                            Spacer(minLength: 0)
-                            ForEach(SkyAvatar.allCases, id: \.self) { avatar in
-                                Button { form.choose(avatar) } label: {
-                                    Image(uiImage: avatar.image).resizable().scaledToFit().clipShape(Circle())
-                                        .frame(width: 48, height: 48)
-                                        .padding(3)
-                                        .overlay(Circle().stroke(form.avatar == avatar ? Theme.accent : Theme.line,
-                                                                 lineWidth: form.avatar == avatar ? 2 : 1))
-                                }
-                                .accessibilityLabel(avatar.label)
-                                .accessibilityAddTraits(form.avatar == avatar ? .isSelected : [])
-                            }
-                        }
-                        if form.photoJPEG != nil {
-                            Button("Undo selection") { form.choose(nil) }
-                                .font(.brutBody(14)).foregroundStyle(Theme.accent)
-                        }
-                    }
-                    .disabled(form.isSaving || form.isLoadingPhoto)
+                    PictureSection(form: form, title: L10n.string("Choose a photo or avatar"))
 
                     VStack(alignment: .leading, spacing: 14) {
                         Text("Use your full name for numerology.").font(.brutBody(15)).foregroundStyle(Theme.muted)
@@ -90,6 +67,11 @@ struct IntakeView: View {
 
                     if let error = form.errorMessage {
                         BrutNotice(text: error)
+                    }
+
+                    if form.needsPicture {
+                        Text("Choose a photo or an avatar to continue.")
+                            .font(.brutBody(14)).foregroundStyle(Theme.ember)
                     }
 
                     VStack(spacing: 8) {
@@ -157,7 +139,7 @@ final class IntakeStore {
         ?? Date(timeIntervalSince1970: -2_208_988_800)
 
     var confirmed = false
-    var avatar: SkyAvatar?
+    var avatar: ProfileAvatar?
     private var original: BirthProfileDetails?
     var reviewFields: [String] {
         [firstName, lastName, String(birthDate.timeIntervalSince1970), String(birthTime.timeIntervalSince1970),
@@ -171,7 +153,17 @@ final class IntakeStore {
     var namesNeedAttention: Bool {
         (!firstName.isEmpty && !firstNameValid) || (!lastName.isEmpty && !lastNameValid)
     }
-    var canSave: Bool { isComplete && namesValid && !isLoadingPhoto && (original != nil || confirmed) }
+    /// A photo or an avatar, new or already on the profile.
+    var hasPicture: Bool { photoJPEG != nil || existingAvatarURL != nil }
+    /// Only a new profile has to choose a picture. Someone editing a profile
+    /// that has none is asked by the full-screen step, not held up here.
+    var canSave: Bool {
+        isComplete && namesValid && !isLoadingPhoto && (original != nil || (confirmed && hasPicture))
+    }
+    /// The one thing still missing, once the rest of a new profile is done.
+    var needsPicture: Bool {
+        original == nil && isComplete && namesValid && confirmed && !isLoadingPhoto && !hasPicture
+    }
 
     static func cleanName(_ name: String) -> String {
         name.precomposedStringWithCanonicalMapping.split(whereSeparator: \.isWhitespace).joined(separator: " ")
@@ -229,8 +221,9 @@ final class IntakeStore {
         return false
     }
 
-    func choose(_ choice: SkyAvatar?) {
+    func choose(_ choice: ProfileAvatar?) {
         photoItem = nil
+        isLoadingPhoto = false
         avatar = choice
         photoPreview = choice?.image
         photoJPEG = photoPreview?.avatarJPEG()
@@ -318,10 +311,15 @@ final class IntakeStore {
     private func loadPickedPhoto() async {
         guard let photoItem else { return }
         isLoadingPhoto = true
+
+        let loaded = try? await photoItem.loadTransferable(type: Data.self)
+        // An avatar chosen, or the choice undone, while this was loading
+        // has already ended the wait: the late answer is not wanted.
+        guard self.photoItem == photoItem else { return }
         defer { isLoadingPhoto = false }
 
         guard
-            let data = try? await photoItem.loadTransferable(type: Data.self),
+            let data = loaded,
             let image = UIImage(data: data),
             let jpeg = image.avatarJPEG()
         else {

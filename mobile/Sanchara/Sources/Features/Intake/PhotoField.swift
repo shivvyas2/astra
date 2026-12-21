@@ -102,64 +102,36 @@ extension UIImage {
     }
 }
 
-/// Render the same original artwork for the picker and the existing photo upload.
-enum SkyAvatar: CaseIterable {
-    case sun, moon, planet
+/// The twelve portraits offered at sign-up: six men and six women, each with
+/// something from the sky behind them. The art is in the asset catalog as
+/// `Avatar-<Name>` (512 by 512, square: the app clips it to a circle), and the
+/// editable sources are in `docs/design/avatars`. Choosing one sends it up as
+/// the profile photo, exactly as a photo from the library is sent.
+enum ProfileAvatar: CaseIterable {
+    case orbit, crescent, kundli, rings, wheel, saturn, sun, phases, comet, constellation, eclipse, horizon
 
+    var assetName: String {
+        let name = String(describing: self)
+        return "Avatar-" + name.prefix(1).uppercased() + name.dropFirst()
+    }
+
+    /// What VoiceOver reads, with "avatar" after it.
     var label: String {
         switch self {
+        case .orbit: L10n.string("Orbit")
+        case .crescent: L10n.string("Crescent")
+        case .kundli: L10n.string("Kundli")
+        case .rings: L10n.string("Rings")
+        case .wheel: L10n.string("Wheel")
+        case .saturn: L10n.string("Saturn")
         case .sun: L10n.string("Sun")
-        case .moon: L10n.string("Moon")
-        case .planet: L10n.string("Planet")
+        case .phases: L10n.string("Phases")
+        case .comet: L10n.string("Comet")
+        case .constellation: L10n.string("Constellation")
+        case .eclipse: L10n.string("Eclipse")
+        case .horizon: L10n.string("Horizon")
         }
     }
 
-    var image: UIImage { Self.images[self]! }
-    private static let images = Dictionary(uniqueKeysWithValues: allCases.map { ($0, $0.draw()) })
-
-    private func draw() -> UIImage {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        format.opaque = true
-        return UIGraphicsImageRenderer(size: CGSize(width: 384, height: 384), format: format).image { renderer in
-            let context = renderer.cgContext
-            let tint: UIColor = switch self {
-            case .sun: UIColor(Theme.ember)
-            case .moon: UIColor(Theme.accent)
-            case .planet: UIColor(Theme.violet)
-            }
-            tint.setFill()
-            context.fill(CGRect(x: 0, y: 0, width: 384, height: 384))
-            context.translateBy(x: 192, y: 192)
-            UIColor(Theme.ink).setFill()
-            UIColor(Theme.ink).setStroke()
-            context.setLineWidth(14)
-            func disc(_ radius: CGFloat) {
-                context.fillEllipse(in: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2))
-            }
-            switch self {
-            case .sun:
-                disc(76)
-                for _ in 0..<12 {
-                    context.rotate(by: .pi / 6)
-                    context.fill(CGRect(x: -8, y: 98, width: 16, height: 40))
-                }
-            case .moon:
-                disc(112)
-                context.translateBy(x: 49, y: -39)
-                tint.setFill()
-                disc(98)
-                UIColor(Theme.ink).setFill()
-                disc(24)
-            case .planet:
-                context.rotate(by: -.pi / 7)
-                disc(92)
-                let orbit = CGRect(x: -150, y: -39, width: 300, height: 78)
-                context.strokeEllipse(in: orbit)
-                context.clip(to: CGRect(x: -96, y: 0, width: 192, height: 80))
-                tint.setStroke()
-                context.strokeEllipse(in: orbit)
-            }
-        }
-    }
+    var image: UIImage { UIImage(named: assetName) ?? UIImage() }
 }

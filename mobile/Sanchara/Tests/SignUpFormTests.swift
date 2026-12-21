@@ -10,11 +10,11 @@ final class SignUpFormTests: XCTestCase {
 
     private let pune = GeoResult(name: "Pune, India", lat: 18.52, lng: 73.86, timezone: "Asia/Kolkata", country: "IN")
 
-    private func details(first: String, last: String) -> BirthProfileDetails {
+    private func details(first: String, last: String, avatar: String? = nil) -> BirthProfileDetails {
         BirthProfileDetails(
             firstName: first, lastName: last, birthDate: "1990-03-04", birthTime: "18:00:00",
             placeName: "Pune, India", lat: 18.52, lng: 73.86, timezone: "Asia/Kolkata",
-            avatarUrl: nil, birthTimeKnown: true
+            avatarUrl: avatar, birthTimeKnown: true
         )
     }
 
@@ -208,6 +208,7 @@ final class SignUpFormTests: XCTestCase {
 
     func testANewProfileNeedsTheConfirmation() {
         let form = filledForm()
+        form.choose(.sun)
         XCTAssertTrue(form.isComplete)
         XCTAssertFalse(form.canSave)
         form.confirmed = true
@@ -216,6 +217,7 @@ final class SignUpFormTests: XCTestCase {
 
     func testCanSaveNeedsValidNamesAndNoPhotoLoading() {
         let form = filledForm(first: "Test")
+        form.choose(.sun)
         form.confirmed = true
         XCTAssertFalse(form.canSave)
         form.firstName = "Asha"
@@ -261,14 +263,27 @@ final class SignUpFormTests: XCTestCase {
     func testChoosingAnAvatarSetsThePhotoThatIsUploaded() throws {
         let form = filledForm()
         XCTAssertNil(form.photoJPEG)
-        form.choose(.moon)
-        XCTAssertEqual(form.avatar, .moon)
+        form.choose(.crescent)
+        XCTAssertEqual(form.avatar, .crescent)
         XCTAssertNotNil(form.photoPreview)
         let jpeg = try XCTUnwrap(form.photoJPEG)
-        XCTAssertNotNil(UIImage(data: jpeg))
-        form.choose(.planet)
-        XCTAssertEqual(form.avatar, .planet)
+        let decoded = try XCTUnwrap(UIImage(data: jpeg))
+        XCTAssertEqual(decoded.size.width, decoded.size.height, "square")
+        XCTAssertLessThan(jpeg.count, 200_000)
+        form.choose(.saturn)
+        XCTAssertEqual(form.avatar, .saturn)
         XCTAssertNotEqual(form.photoJPEG, jpeg, "a different avatar is a different picture")
+    }
+
+    func testEveryAvatarMakesAnUploadableSquareJPEGUnder200KB() throws {
+        for avatar in ProfileAvatar.allCases {
+            let form = filledForm()
+            form.choose(avatar)
+            let jpeg = try XCTUnwrap(form.photoJPEG, "\(avatar)")
+            let decoded = try XCTUnwrap(UIImage(data: jpeg), "\(avatar)")
+            XCTAssertEqual(decoded.size.width, decoded.size.height, "\(avatar)")
+            XCTAssertLessThan(jpeg.count, 200_000, "\(avatar)")
+        }
     }
 
     func testUndoSelectionClearsTheAvatarAndThePhoto() {
@@ -288,11 +303,127 @@ final class SignUpFormTests: XCTestCase {
         XCTAssertNil(form.photoItem)
     }
 
-    func testTheThreeAvatarsHaveLabelsAndSquareImages() {
-        XCTAssertEqual(SkyAvatar.allCases.count, 3)
-        for avatar in SkyAvatar.allCases {
-            XCTAssertFalse(avatar.label.isEmpty)
-            XCTAssertEqual(avatar.image.size.width, avatar.image.size.height)
+    func testChoosingAnAvatarEndsAPhotoLoadThatNeverFinishes() {
+        let form = filledForm()
+        form.isLoadingPhoto = true
+        form.choose(.sun)
+        XCTAssertFalse(form.isLoadingPhoto, "a stuck photo must not lock the avatars")
+    }
+
+    // MARK: a picture is required
+
+    func testANewProfileCannotBeSavedWithoutAPicture() {
+        let form = filledForm()
+        form.confirmed = true
+        XCTAssertTrue(form.isComplete && form.namesValid)
+        XCTAssertFalse(form.canSave)
+        XCTAssertTrue(form.needsPicture, "the form says why")
+        form.choose(.comet)
+        XCTAssertTrue(form.canSave)
+        XCTAssertFalse(form.needsPicture)
+        form.choose(nil)
+        XCTAssertFalse(form.canSave, "undo takes the picture away again")
+    }
+
+    func testThePictureLineWaitsUntilTheRestOfTheFormIsDone() {
+        let form = filledForm()
+        XCTAssertFalse(form.needsPicture, "not before the names, place and confirmation are done")
+        form.confirmed = true
+        XCTAssertTrue(form.needsPicture)
+        form.firstName = "Asha2"
+        XCTAssertFalse(form.needsPicture)
+    }
+
+    func testEditingAProfileThatHasAPictureDoesNotAskAgain() {
+        let form = IntakeStore()
+        form.prefill(from: details(first: "Asha", last: "Rao", avatar: "https://example.com/a.jpg"))
+        XCTAssertTrue(form.canSave)
+        XCTAssertFalse(form.needsPicture)
+    }
+
+    func testEditingAProfileWithoutOneIsNotBlocked() {
+        let form = IntakeStore()
+        form.prefill(from: details(first: "Asha", last: "Rao"))
+        XCTAssertTrue(form.canSave, "the full-screen step asks, the edit form does not trap")
+        XCTAssertFalse(form.needsPicture)
+    }
+
+    // MARK: the twelve avatars
+
+    func testTwelveAvatarsInTheAgreedOrder() {
+        XCTAssertEqual(ProfileAvatar.allCases.map(\.assetName), [
+            "Avatar-Orbit", "Avatar-Crescent", "Avatar-Kundli", "Avatar-Rings", "Avatar-Wheel", "Avatar-Saturn",
+            "Avatar-Sun", "Avatar-Phases", "Avatar-Comet", "Avatar-Constellation", "Avatar-Eclipse", "Avatar-Horizon",
+        ])
+    }
+
+    func testEveryAvatarLoadsFromTheCatalogAt512BySquare() {
+        for avatar in ProfileAvatar.allCases {
+            let image = avatar.image
+            XCTAssertEqual(image.size, CGSize(width: 512, height: 512), avatar.assetName)
+            XCTAssertNotNil(image.cgImage, avatar.assetName)
+            XCTAssertNotNil(UIImage(named: avatar.assetName), "\(avatar.assetName) is in the catalog")
         }
+    }
+
+    func testEveryAvatarHasALabelInThreeLanguages() {
+        let expected: [(ProfileAvatar, [String])] = [
+            (.orbit, ["Orbit", "ऑर्बिट", "ઓર્બિટ"]), (.crescent, ["Crescent", "चंद्रकला", "ચંદ્રકલા"]),
+            (.kundli, ["Kundli", "कुंडली", "કુંડળી"]), (.rings, ["Rings", "छल्ले", "વલયો"]),
+            (.wheel, ["Wheel", "चक्र", "ચક્ર"]), (.saturn, ["Saturn", "शनि", "શનિ"]),
+            (.sun, ["Sun", "सूर्य", "સૂર્ય"]), (.phases, ["Phases", "कलाएँ", "કળાઓ"]),
+            (.comet, ["Comet", "धूमकेतु", "ધૂમકેતુ"]), (.constellation, ["Constellation", "तारामंडल", "તારામંડળ"]),
+            (.eclipse, ["Eclipse", "ग्रहण", "ગ્રહણ"]), (.horizon, ["Horizon", "क्षितिज", "ક્ષિતિજ"]),
+        ]
+        let start = AppLanguage.shared.code
+        let defaults = UserDefaults.standard
+        let before = defaults.object(forKey: "AppleLanguages")
+        let shared = UserDefaults(suiteName: ChartCache.appGroup)
+        let mirror = shared?.object(forKey: AppLanguage.mirrorKey)
+        addTeardownBlock {
+            AppLanguage.shared.apply(code: start)
+            defaults.set(before, forKey: "AppleLanguages")
+            shared?.set(mirror, forKey: AppLanguage.mirrorKey)
+        }
+        XCTAssertEqual(ProfileAvatar.allCases.count, 12)
+        XCTAssertEqual(expected.map(\.0), ProfileAvatar.allCases)
+        for (index, code) in ["en", "hi", "gu"].enumerated() {
+            AppLanguage.shared.apply(code: code)
+            for (avatar, words) in expected {
+                XCTAssertEqual(avatar.label, words[index], "\(avatar) in \(code)")
+            }
+            XCTAssertFalse(L10n.string("avatar").isEmpty)
+        }
+        AppLanguage.shared.apply(code: "hi")
+        XCTAssertEqual(L10n.string("avatar"), "अवतार")
+    }
+
+    // MARK: the full-screen step
+
+    func testThePictureStepRule() {
+        func shows(signedIn: Bool = true, loaded: Bool = true, hasPicture: Bool = false, finished: Bool = false) -> Bool {
+            PicturePrompt.shows(isSignedIn: signedIn, profileLoaded: loaded, hasPicture: hasPicture, finishedThisLaunch: finished)
+        }
+        XCTAssertFalse(shows(loaded: false), "while the profile is loading")
+        XCTAssertFalse(shows(signedIn: false), "signed out")
+        XCTAssertFalse(shows(signedIn: false, loaded: false))
+        XCTAssertFalse(shows(hasPicture: true))
+        XCTAssertTrue(shows())
+        XCTAssertFalse(shows(finished: true), "just saved, before the profile reloads")
+        // Save failed, then "Continue for now": quiet for this launch, back on the next.
+        XCTAssertFalse(shows(finished: true))
+        XCTAssertTrue(shows(finished: false))
+    }
+
+    func testAProfileWithNoPictureIsOneThePromptCovers() {
+        XCTAssertTrue(PicturePrompt.needsPicture(details(first: "Asha", last: "Rao")))
+        XCTAssertTrue(PicturePrompt.needsPicture(details(first: "Asha", last: "Rao", avatar: "")))
+        XCTAssertFalse(PicturePrompt.needsPicture(details(first: "Asha", last: "Rao", avatar: "https://example.com/a.jpg")))
+    }
+
+    func testTheStepCanSaveAnOldProfileThatHasNoLastName() {
+        let form = PicturePrompt.form(for: details(first: "Asha", last: ""))
+        form.choose(.horizon)
+        XCTAssertTrue(form.canSave, "an account from before last names were required must not be stuck")
     }
 }
