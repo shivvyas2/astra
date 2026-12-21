@@ -217,24 +217,22 @@ struct KundliView: View {
     /// leads.
     private var hero: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    HStack(spacing: 8) {
-                        Text("Birth chart")
-                            .font(.scaled(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 8)
+            if embedded {
+                TabTitle(
+                    L10n.string("Charts"),
+                    mark: .jupiter,
+                    info: L10n.string("Where every planet sat the moment you were born. Tap a house to see what it holds.")
+                ) {
                     namesMenu
                 }
-                if embedded {
-                    Text("Where every planet sat the moment you were born. Tap a house to see what it holds.")
-                        .font(.brutBody(15))
-                        .foregroundStyle(Theme.muted)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
+            } else {
+                HStack(spacing: 8) {
+                    Text("Birth chart")
+                        .font(.scaled(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
+                    namesMenu
                 }
             }
 

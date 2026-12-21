@@ -320,11 +320,7 @@ struct MainTabView: View {
                     Atmosphere(mood: .dusk)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 20) {
-                            ScreenHeader(
-                                eyebrow: L10n.string("Birth chart"),
-                                title: L10n.string("Your kundli"),
-                                blurb: L10n.string("Where every planet sat the moment you were born.")
-                            )
+                            TabTitle(L10n.string("Charts"), mark: .jupiter)
                             BrutEmptyState(
                                 title: L10n.string("Loading your chart"),
                                 message: L10n.string("Your kundli draws from the chart we computed at sign-up. If this stays empty, check your connection and pull down or tap Try again."),

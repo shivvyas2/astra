@@ -108,13 +108,10 @@ struct TimelineView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                     if embedded {
-                        ScreenHeader(
-                            eyebrow: L10n.string("Life map"),
-                            title: L10n.string("Your life in periods"),
-                            blurb: L10n.string("Vimshottari dasha periods from birth onward. Pin what really happened and the readings get sharper."),
-                            accent: Theme.violet,
-                            titleSize: 36,
-                            trailingArrow: true
+                        TabTitle(
+                            L10n.string("Life"),
+                            mark: .saturn,
+                            info: L10n.string("Vimshottari dasha periods from birth onward. Pin what really happened and the readings get sharper.")
                         )
                         .padding(.bottom, 20)
                     }

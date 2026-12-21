@@ -136,14 +136,14 @@ struct InboxView: View {
     /// The date as a figure: "05" large, the month beside it on the
     /// baseline, the weekday under it — then what the screen is for.
     private var todayHeader: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Text("Today")
-                    .font(.scaled(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
+        VStack(alignment: .leading, spacing: 14) {
+            TabTitle(
+                L10n.string("Today"),
+                mark: .sun,
+                info: L10n.string("A reading every morning and night, written from today's sky and your chart. Alerts come only when a dosha or hard transit starts or ends.")
+            ) {
                 if embedded {
-                    Spacer(minLength: 8)
-                    // This tab hides its bar, so You sits beside the label.
+                    // This tab hides its bar, so You sits beside the title.
                     ProfileAvatarButton()
                 }
             }
@@ -154,16 +154,10 @@ struct InboxView: View {
                 size: 88,
                 unitColor: Theme.fg
             )
-            Text("A reading every morning and night, written from today's sky and your chart. Alerts come only when a dosha or hard transit starts or ends.")
-                .font(.brutBody(15))
-                .foregroundStyle(Theme.muted)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Self.todayTitle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.string("Today, \(Self.todayTitle()). A reading every morning and night, written from today's sky and your chart. Alerts come only when a dosha or hard transit starts or ends."))
-        .accessibilityAddTraits(.isHeader)
     }
 
     // MARK: - Picker

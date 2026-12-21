@@ -8,6 +8,12 @@ All notable changes to Sanchara are recorded here. The format follows
 
 ### Added
 
+- **iPhone: drawn sky marks and one-word tab titles.** Today, Ask, Charts and
+  Life each open on one bold title beside a drawn mark (sun, moon, Jupiter,
+  Saturn) in a seventies-poster style; what each screen is for moved behind an
+  info button. The planet table under every chart shows each graha's mark
+  beside its name. On You, tapping the picture opens the full picture sheet,
+  photo or avatar, instead of the photo library alone.
 - **iPhone 1.3.0: a Charts tab.** Birth, Moon and Navamsa charts up front;
   under Explore more, every divisional chart, Ashtakavarga, Sudarshan Chakra,
   Bhava Chalit, the Sun chart, the sky on any date and a third dasha level in

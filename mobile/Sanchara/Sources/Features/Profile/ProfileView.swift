@@ -28,10 +28,8 @@ struct ProfileView: View {
     @AppStorage(ReadingLanguage.storageKey) private var chosenLanguage: ReadingLanguage?
     @AppStorage(NameScript.storageKey) private var chosenNames: NameScript?
     @State private var languageError: String?
-    @State private var photoItem: PhotosPickerItem?
-    @State private var showPhotoPicker = false
+    @State private var choosingPicture = false
     @State private var photoPickerOnOpen = PhotoPickerOnOpen()
-    @State private var isUploadingPhoto = false
     @State private var isDeleting = false
     @State private var errorMessage: String?
 
@@ -135,18 +133,16 @@ struct ProfileView: View {
                 KundliView(details: details, chart: chart, store: chartSets, selection: .constant(.birth))
             }
         }
-        .photosPicker(isPresented: $showPhotoPicker, selection: $photoItem, matching: .images, photoLibrary: .shared())
+        .sheet(isPresented: $choosingPicture) {
+            ChoosePictureView(profile: profile, isChange: true) { choosingPicture = false }
+        }
         .task {
             // Wait for the sheet to finish presenting: a picker asked for
             // during the transition is silently dropped. The sleep throws if
             // the sheet closes first, so nothing opens over nothing.
             guard startWithPhotoPicker else { return }
             do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
-            if photoPickerOnOpen.shouldOpen(requested: startWithPhotoPicker) { showPhotoPicker = true }
-        }
-        .onChange(of: photoItem) { _, item in
-            guard item != nil else { return }
-            Task { await uploadPickedPhoto() }
+            if photoPickerOnOpen.shouldOpen(requested: startWithPhotoPicker) { choosingPicture = true }
         }
         .legalSheet($legalPage)
         .alert(L10n.string("Delete your account?"), isPresented: $confirmDelete) {
@@ -203,19 +199,26 @@ struct ProfileView: View {
     }
 
     private func avatarPicker(_ details: BirthProfileDetails) -> some View {
-        // Changing the photo is its own one-tap action here. Routing it
-        // through the birth-details form would mean re-submitting a chart
-        // to swap a picture.
-        PhotosPicker(selection: $photoItem, matching: .images, photoLibrary: .shared()) {
+        // Changing the picture is its own one-tap action here, photo or
+        // avatar. Routing it through the birth-details form would mean
+        // re-submitting a chart to swap a picture.
+        Button { choosingPicture = true } label: {
             AvatarCircle(
                 image: nil,
                 url: details.avatarUrl.flatMap(URL.init(string:)),
-                isLoading: isUploadingPhoto
+                isLoading: false
             )
             .contentShape(Circle())
+            .overlay(alignment: .bottomTrailing) {
+                Image(systemName: "pencil")
+                    .font(.scaled(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.ink)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(Theme.accent))
+                    .overlay(Circle().strokeBorder(Theme.bg, lineWidth: 2))
+            }
         }
         .buttonStyle(DipButtonStyle())
-        .disabled(isUploadingPhoto)
         .accessibilityLabel(details.avatarUrl == nil ? L10n.string("Add a profile photo") : L10n.string("Change profile photo"))
     }
 
@@ -539,37 +542,6 @@ struct ProfileView: View {
             return L10n.string("\(details.birthDate) at \(details.birthTimeShort)")
         }
         return L10n.string("\(L10n.longDate(date)) at \(details.birthTimeShort)")
-    }
-
-    /// Sends the new photo with the birth details already on file, because the
-    /// route takes the profile as a whole and only replaces the avatar when a
-    /// photo part is present.
-    private func uploadPickedPhoto() async {
-        guard let item = photoItem, let details = profile.details else { return }
-        isUploadingPhoto = true
-        errorMessage = nil
-        defer {
-            isUploadingPhoto = false
-            photoItem = nil
-        }
-
-        guard
-            let data = try? await item.loadTransferable(type: Data.self),
-            let image = UIImage(data: data),
-            let jpeg = image.avatarJPEG()
-        else {
-            errorMessage = L10n.string("That image could not be read. Try another.")
-            return
-        }
-
-        do {
-            try await SancharaAPI.saveProfile(
-                BirthProfileInput(keeping: details, photoJPEG: jpeg)
-            )
-            await profile.load()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
     }
 
     private func prepareKundli() async {

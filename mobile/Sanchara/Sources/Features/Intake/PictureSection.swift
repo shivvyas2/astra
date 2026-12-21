@@ -164,6 +164,8 @@ struct ChoosePictureView: View {
     var onRefused: () -> Void = {}
     /// Called once the step is over for this launch: saved, or put off.
     var finish: () -> Void
+    /// Opened from You to change the picture: Cancel instead of Sign out.
+    var isChange = false
 
     @Environment(AuthStore.self) private var auth
     @State private var picture: PictureChoice
@@ -171,9 +173,10 @@ struct ChoosePictureView: View {
     @State private var failure: String?
 
     /// `choice` and `failure` start the step part-way, for pictures of it.
-    init(profile: ProfileStore, choice: ProfileAvatar? = nil, failure: String? = nil,
+    init(profile: ProfileStore, choice: ProfileAvatar? = nil, failure: String? = nil, isChange: Bool = false,
          onRefused: @escaping () -> Void = {}, finish: @escaping () -> Void) {
         self.profile = profile
+        self.isChange = isChange
         self.onRefused = onRefused
         self.finish = finish
         let picture = PictureChoice()
@@ -214,21 +217,28 @@ struct ChoosePictureView: View {
                         // Offered after any failed save, or when the photo could
                         // not be read, so no state leaves a person with nothing
                         // to press.
-                        if problem != nil {
+                        if problem != nil && !isChange {
                             Button("Continue for now", action: finish)
                                 .buttonStyle(BrutButtonStyle(kind: .quiet))
                                 .frame(minHeight: 44)
                         }
 
-                        // The same control, in the same place, as the sign-up
-                        // form: someone on the wrong account can leave.
-                        // Not while a save is on its way: it would land on an
-                        // account that is no longer signed in here.
-                        Button("Sign out") { Task { await auth.signOut() } }
-                            .buttonStyle(BrutButtonStyle(kind: .quiet))
-                            .frame(minHeight: 44)
-                            .disabled(isSaving)
-                            .opacity(isSaving ? 0.4 : 1)
+                        if isChange {
+                            Button("Cancel", action: finish)
+                                .buttonStyle(BrutButtonStyle(kind: .quiet))
+                                .frame(minHeight: 44)
+                                .disabled(isSaving)
+                        } else {
+                            // The same control, in the same place, as the sign-up
+                            // form: someone on the wrong account can leave.
+                            // Not while a save is on its way: it would land on an
+                            // account that is no longer signed in here.
+                            Button("Sign out") { Task { await auth.signOut() } }
+                                .buttonStyle(BrutButtonStyle(kind: .quiet))
+                                .frame(minHeight: 44)
+                                .disabled(isSaving)
+                                .opacity(isSaving ? 0.4 : 1)
+                        }
                     }
                 }
                 .padding(.horizontal, 24)

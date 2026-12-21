@@ -619,11 +619,14 @@ struct ChatView: View {
     private var header: some View {
         HStack(spacing: 12) {
             if chat.messages.isEmpty {
-                Text("Astrya")
-                    .font(.scaled(size: 17, weight: .semibold))
-                    .foregroundStyle(Theme.fg)
+                HStack(spacing: 10) {
+                    SkyMark(.moon, size: 30)
+                    Text("Ask")
+                        .brutHeading(28)
+                        .lineLimit(1)
+                }
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("Astrya")
+                .accessibilityLabel(L10n.string("Ask"))
                 .accessibilityAddTraits(.isHeader)
             } else {
                 CircleButton(systemImage: "chevron.left", label: L10n.string("Back to Ask"), size: 40) {
