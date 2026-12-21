@@ -6,17 +6,14 @@ import SwiftUI
 /// on a phone, being told "incorrect password" beats silently attempting to
 /// create a second account. A device that has never signed in opens on sign-up.
 struct AuthView: View {
+    let identity: Namespace.ID
+    @Namespace private var replayIdentity
     enum Mode: String, CaseIterable {
         case signUp
         case signIn
 
         var label: String { self == .signUp ? L10n.string("Create account") : L10n.string("Sign in") }
         var title: String { self == .signUp ? L10n.string("Create your account") : L10n.string("Welcome back") }
-        var subtitle: String {
-            self == .signUp
-                ? L10n.string("One email, one password, and we'll build your real birth chart next.")
-                : L10n.string("Your real birth chart, read by the stars.")
-        }
         var cta: String { self == .signUp ? L10n.string("Create account") : L10n.string("Sign in") }
     }
 
@@ -35,6 +32,7 @@ struct AuthView: View {
     @State private var phoneCountry: PhoneCountry = .preferred
     @State private var phoneNumber = ""
     @State private var legalPage: LegalPage?
+    @State private var replayIntro = false
     @Environment(\.accessibilityDifferentiateWithoutColor) private var shapeCues
     /// Set just before the store moves us to sign-in on its own, so the
     /// "you already have an account" message survives that switch. Every
@@ -46,33 +44,38 @@ struct AuthView: View {
 
     var body: some View {
         ZStack {
-            Atmosphere(mood: .dusk)
+            Theme.bg.ignoresSafeArea()
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    modePicker
-                        .padding(.top, 12)
-
-                    // The hero: an orbit to the right, above the headline,
-                    // never behind anything that has to be read.
-                    HStack {
-                        Spacer(minLength: 0)
-                        OrbitDecoration(color: Theme.fg.opacity(0.3))
-                            .frame(width: 150, height: 110)
+                    ZStack {
+                        OrbitDecoration(color: Theme.fg.opacity(0.19))
+                            .frame(width: 204, height: 112)
+                        Image("Logo").resizable().scaledToFit()
+                            .matchedGeometryEffect(id: "astrya", in: identity)
+                            .frame(width: 80)
+                            .foregroundStyle(Theme.accent)
+                            .accessibilityLabel("Astrya")
                     }
-                    .padding(.top, 8)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 10)
 
                     Text(mode.title)
-                        .brutHeading(40)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .font(.system(.largeTitle, design: .serif))
+                        .foregroundStyle(Theme.fg)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
                         .padding(.top, 4)
-
-                    Text(subtitle)
-                        .font(.brutBody(15))
-                        .foregroundStyle(Theme.muted)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
+                    Button {
+                        focus = nil
+                        replayIntro = true
+                    } label: {
+                        Label("How Astrya works", systemImage: "play.circle")
+                            .font(.brutBody(14)).foregroundStyle(Theme.accent)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(auth.isWorking)
 
                     if let error = auth.errorMessage {
                         BrutNotice(text: error)
@@ -99,47 +102,30 @@ struct AuthView: View {
                             emailFields
                         }
                     }
-                    .padding(.top, 28)
+                    .padding(.top, 12)
 
-                    // The way forward, as in the reference: the other path
-                    // on the left, the round arrow that submits on the right.
-                    HStack(alignment: .center, spacing: 16) {
-                        Button(action: switchMode) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(mode == .signUp ? L10n.string("Already have an account?") : L10n.string("New to Astrya?"))
-                                    .foregroundStyle(Theme.muted)
-                                Text(mode == .signUp ? L10n.string("Sign in") : L10n.string("Create one"))
-                                    .foregroundStyle(Theme.fg)
-                                    .underline()
-                            }
-                            .font(.scaled(size: 14, weight: .semibold))
-                            .frame(minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
+                    SancharaPrimaryButton(
+                        title: method == .phone ? L10n.string("Text me a code") : mode.cta,
+                        isLoading: auth.isWorking, kind: .accent, action: submit
+                    )
+                    .padding(.top, 24)
+
+                    Button(action: switchMode) {
+                        HStack(spacing: 5) {
+                            Text(mode == .signUp ? L10n.string("Already have an account?") : L10n.string("New to Astrya?"))
+                                .foregroundStyle(Theme.muted)
+                            Text(mode == .signUp ? L10n.string("Sign in") : L10n.string("Create one"))
+                                .foregroundStyle(Theme.fg).underline()
                         }
-                        .buttonStyle(.plain)
-
-                        Spacer(minLength: 0)
-
-                        if auth.isWorking {
-                            ProgressView()
-                                .tint(Theme.ink)
-                                .frame(width: 60, height: 60)
-                                .background(Circle().fill(Theme.accent))
-                                .accessibilityLabel("Working")
-                        } else {
-                            CircleButton(systemImage: "arrow.right", label: method == .phone ? L10n.string("Text me a code") : mode.cta, fill: .accent, size: 60) {
-                                submit()
-                            }
-                        }
+                        .font(.brutBody(15)).frame(maxWidth: .infinity, minHeight: 44)
                     }
-                    .padding(.top, 32)
-
+                    .buttonStyle(.plain).disabled(auth.isWorking)
                     if method == .email {
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 16) { quietLinks }
                             VStack(alignment: .leading, spacing: 0) { quietLinks }
                         }
-                        .padding(.top, 12)
+                        .frame(maxWidth: .infinity)
                     }
 
                     legalNote
@@ -153,6 +139,11 @@ struct AuthView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .legalSheet($legalPage)
+        }
+        // Present over the form to preserve the selected method and any
+        // details the person has already entered.
+        .fullScreenCover(isPresented: $replayIntro) {
+            AstryaIntroView(identity: replayIdentity) { replayIntro = false }
         }
         .onChange(of: auth.shouldSwitchToSignIn) { _, shouldSwitch in
             // Sign-up found an existing account: move them to the right form
@@ -173,13 +164,6 @@ struct AuthView: View {
                 auth.clearMessages()
             }
         }
-    }
-
-    private var subtitle: String {
-        guard method == .phone else { return mode.subtitle }
-        return mode == .signUp
-            ? L10n.string("Your number, one code, and we'll build your real birth chart next.")
-            : L10n.string("We'll text you a code. No password needed.")
     }
 
     private var emailFields: some View {
@@ -322,10 +306,6 @@ struct AuthView: View {
         }
         .buttonStyle(BrutButtonStyle(kind: .quiet, fullWidth: false))
         .frame(minHeight: 44)
-    }
-
-    private var modePicker: some View {
-        BrutSegmented(options: Mode.allCases.map { ($0, $0.label) }, selection: $mode)
     }
 
     private func switchMode() {

@@ -3,6 +3,8 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AuthStore.self) private var auth
+    @Namespace private var identity
+    @AppStorage("astrya.introSeen") private var introSeen = false
     /// Read here so a change of language redraws the whole app at once.
     private let language = AppLanguage.shared
 
@@ -12,9 +14,23 @@ struct RootView: View {
             case .loading:
                 LoadingScreen()
             case .signedOut:
-                AuthView()
+                // Let session restoration and any pending sign-in code take
+                // priority. Existing accounts go straight to the form.
+                if !introSeen && !AuthStore.hasSignedInBefore && auth.errorMessage == nil {
+                    AstryaIntroView(identity: identity, autoContinue: true) {
+                        withAnimation(Theme.ease) { introSeen = true }
+                    }
+                } else {
+                    AuthView(identity: identity)
+                        // A failed sign-in link also goes straight to the form.
+                        // Clearing that error must never reopen the intro.
+                        .onAppear { introSeen = true }
+                }
             case .awaitingCode(let destination):
                 VerifyCodeView(destination: destination)
+                    // A restored code can predate the intro. Back must return
+                    // to the form even if this device has never signed in.
+                    .onAppear { introSeen = true }
             case .signedIn:
                 if auth.mustChooseNewPassword {
                     NewPasswordView(canSkip: true)
