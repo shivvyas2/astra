@@ -97,9 +97,11 @@ struct ChartBlockView: View {
                         .font(.scaled(size: 14, weight: now ? .semibold : .regular))
                         .foregroundStyle(now ? Theme.accent : Theme.fg)
                     Spacer(minLength: 8)
-                    Text("\(period.start.prefix(7)) – \(period.end.prefix(7))")
-                        .font(.brutMono(12))
-                        .foregroundStyle(Theme.muted)
+                    if let range = period.rangeLabel {
+                        Text(verbatim: range)
+                            .font(.brutMono(12))
+                            .foregroundStyle(Theme.muted)
+                    }
                 }
                 // A longer period is a taller bar, as on the Life page.
                 .frame(minHeight: max(26, years(period) * 2.2))

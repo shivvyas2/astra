@@ -243,4 +243,23 @@ final class TimelineTests: XCTestCase {
             XCTAssertEqual(p.rangeLabel, "5 Mar 2027 to 21 Apr 2027", id)
         }
     }
+
+    // MARK: - The chat chart block's dasha range
+
+    @MainActor
+    func testChatDashaRangeReadsAsADate() {
+        let app = AppLanguage.shared
+        let startCode = app.code, startDevice = app.device
+        defer { app.apply(code: startCode); app.device = startDevice }
+        let period = ChartBlock.Period(lord: "Moon", start: "2027-03-05", end: "2027-09-01")
+        app.apply(code: "en")
+        app.device = Locale(identifier: "en_IN")
+        XCTAssertEqual(period.rangeLabel, "Mar 2027 to Sep 2027")
+        app.device = Locale(identifier: "en_US")
+        XCTAssertEqual(period.rangeLabel, "Mar 2027 to Sep 2027")
+        app.apply(code: "hi")
+        XCTAssertTrue((period.rangeLabel ?? "").hasSuffix(" तक"), period.rangeLabel ?? "")
+        XCTAssertFalse((period.rangeLabel ?? "").contains("2027-03"))
+        XCTAssertNil(ChartBlock.Period(lord: "Moon", start: "soon", end: "2027-09-01").rangeLabel)
+    }
 }

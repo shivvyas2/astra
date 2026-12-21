@@ -696,13 +696,14 @@ struct SubPeriodRow: View {
                     .fixedSize(horizontal: true, vertical: false)
                     .layoutPriority(1)
             }
-            if showsChevron {
-                Image(systemName: "chevron.down")
-                    .font(.scaled(size: 11, weight: .semibold))
-                    .foregroundStyle(Theme.muted)
-                    .rotationEffect(.degrees(isOpen ? 180 : 0))
-                    .accessibilityHidden(true)
-            }
+            // Drawn on every row, and hidden where there is nothing to open, so
+            // all the ranges end at the same edge.
+            Image(systemName: "chevron.down")
+                .font(.scaled(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .rotationEffect(.degrees(isOpen ? 180 : 0))
+                .opacity(showsChevron ? 1 : 0)
+                .accessibilityHidden(true)
         }
         .padding(.vertical, 10)
         .frame(minHeight: showsChevron ? 44 : 0)
