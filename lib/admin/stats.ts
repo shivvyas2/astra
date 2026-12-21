@@ -2,6 +2,7 @@ import "server-only";
 import { getPlan, type Plan } from "@/lib/billing/plan";
 import { loadAiHealth } from "@/lib/health/ai";
 import { isMissingRelation } from "@/lib/usage/record";
+import { personOf } from "./person";
 import type {
   AdminConversation,
   AdminUserDetail,
@@ -151,14 +152,13 @@ function daysBetween(start: Date, end: Date): string[] {
 }
 
 export function fullName(p: { first_name?: unknown; last_name?: unknown } | undefined): string {
-  if (!p) return "";
-  return [str(p.first_name), str(p.last_name)].filter(Boolean).join(" ").trim();
+  return personOf(p).name;
 }
 
 export type Conv = { id: string; user_id: string; tradition: string; title: string | null; created_at: string };
 export type Msg = { conversation_id: string; role: string; created_at: string; content?: string };
 export type Usage = { user_id: string | null; kind: string; model: string; cost_usd: number | string | null; created_at: string; conversation_id?: string | null };
-export type Profile = { user_id: string; first_name?: string; last_name?: string; place_name?: string };
+export type Profile = { user_id: string; first_name?: string; last_name?: string; place_name?: string; avatar_url?: string | null };
 
 /** Per-user spend and reading pattern over the last 30 days, and the "Heavy use" flag. */
 function heavyUse(convUser: Map<string, string>, msgs30: Msg[], usage30: Usage[]) {
@@ -203,7 +203,7 @@ export async function adminOverview(db: AdminDb, daysIn = 30, now: Date = new Da
   const [users, profiles, convs, msgs, usage, readings, facts, memories, pOpen, pHappened, pDidnt, daily, alerts, push, life] =
     await Promise.all([
       authUsers(db),
-      rows<Profile>(db, "birth_profiles", "user_id, first_name, last_name"),
+      rows<Profile>(db, "birth_profiles", "user_id, first_name, last_name, avatar_url"),
       rows<Conv>(db, "conversations", "id, user_id, tradition"),
       rows<Msg>(db, "messages", "conversation_id, role, created_at", (q) => q.gte("created_at", fetchFrom)),
       rows<Usage>(db, "model_usage", "user_id, kind, model, cost_usd, created_at", (q) => q.gte("created_at", fetchFrom)),
@@ -282,14 +282,14 @@ export async function adminOverview(db: AdminDb, daysIn = 30, now: Date = new Da
     usage.filter((u) => u.created_at >= since30.toISOString()),
   );
   const emails = new Map(users.map((u) => [u.id, u.email ?? ""]));
-  const names = new Map(profiles.map((p) => [p.user_id, fullName(p)]));
+  const people = new Map(profiles.map((p) => [p.user_id, personOf(p)]));
   const topUsers = [...heavy.entries()]
     .filter(([, v]) => v.cost30 > 0 || v.readings30 > 0)
     .sort((a, b) => b[1].cost30 - a[1].cost30 || b[1].readings30 - a[1].readings30)
     .slice(0, 10)
     .map(([id, v]) => ({
       id,
-      name: names.get(id) ?? "",
+      ...(people.get(id) ?? personOf(undefined)),
       email: emails.get(id) ?? "",
       costUsd30d: v.cost30,
       readings30d: v.readings30,
@@ -354,7 +354,7 @@ export async function adminUsers(
 
   const [users, profiles, convs, msgs, usage30, facts, openPredictions, devices, admins] = await Promise.all([
     authUsers(db),
-    rows<Profile>(db, "birth_profiles", "user_id, first_name, last_name, place_name"),
+    rows<Profile>(db, "birth_profiles", "user_id, first_name, last_name, avatar_url, place_name"),
     rows<Conv>(db, "conversations", "id, user_id"),
     rows<Msg>(db, "messages", "conversation_id, role, created_at"),
     rows<Usage>(db, "model_usage", "user_id, kind, model, cost_usd, created_at", (q) => q.gte("created_at", since30)),
@@ -399,7 +399,7 @@ export async function adminUsers(
       return {
         id: u.id,
         email: u.email ?? "",
-        name: fullName(p),
+        ...personOf(p),
         place: str(p?.place_name),
         createdAt: iso(u.created_at),
         lastActiveAt: later(later(r?.last ?? null, u.last_sign_in_at ? iso(u.last_sign_in_at) : null), opts.seen?.get(u.id) ?? null),
@@ -416,7 +416,7 @@ export async function adminUsers(
       } satisfies AdminUserRow as AdminUserRow;
     })
     .filter((u) => !opts.stage || u.stage === opts.stage)
-    .filter((u) => !q || u.email.toLowerCase().includes(q) || u.name.toLowerCase().includes(q))
+    .filter((u) => !q || [u.email, u.name, u.firstName, u.lastName].some((v) => v.toLowerCase().includes(q)))
     .sort((a, b) => (b.lastActiveAt ?? b.createdAt).localeCompare(a.lastActiveAt ?? a.createdAt));
 
   const page = all.slice(offset, offset + limit);
@@ -639,7 +639,7 @@ export async function adminUserDetail(db: AdminDb, id: string, now: Date = new D
     user: {
       id,
       email: authUser?.email ?? "",
-      name: fullName(b as Profile),
+      ...personOf(b),
       createdAt: iso(authUser?.created_at ?? b.updated_at),
       lastActiveAt: later(lastMessage, authUser?.last_sign_in_at ? iso(authUser.last_sign_in_at) : null),
       plan,
@@ -729,9 +729,12 @@ export async function adminConversation(db: AdminDb, id: string): Promise<AdminC
       .maybeSingle();
     if (error) soft("conversations", error);
     if (!conv) return null;
-    const messages = await rows<Msg>(db, "messages", "role, content, created_at, conversation_id", (q) =>
-      q.eq("conversation_id", id).order("created_at", { ascending: true }),
-    );
+    const [messages, profile] = await Promise.all([
+      rows<Msg>(db, "messages", "role, content, created_at, conversation_id", (q) =>
+        q.eq("conversation_id", id).order("created_at", { ascending: true }),
+      ),
+      rows<Profile>(db, "birth_profiles", "user_id, first_name, last_name, avatar_url", (q) => q.eq("user_id", str(conv.user_id))),
+    ]);
     return {
       conversation: {
         id: str(conv.id),
@@ -740,6 +743,7 @@ export async function adminConversation(db: AdminDb, id: string): Promise<AdminC
         mode: asMode(conv.tradition),
         createdAt: iso(conv.created_at),
       },
+      person: personOf(profile[0]),
       messages: messages.map((m) => ({
         role: m.role === "user" ? "user" : "assistant",
         content: str(m.content),

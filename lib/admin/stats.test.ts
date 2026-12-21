@@ -5,6 +5,8 @@ import { adminConversation, adminOverview, adminUserDetail, adminUsers, HEAVY_US
 const NOW = new Date("2026-10-05T12:00:00.000Z");
 const ago = (days: number, hour = 10) => new Date(Date.UTC(2026, 9, 5 - days, hour)).toISOString();
 
+const AVATAR = "https://project.supabase.co/storage/v1/object/public/avatars/u1/avatar.png?v=1";
+
 const users = [
   { id: "u1", email: "asha@example.com", created_at: ago(40), last_sign_in_at: ago(0, 9) },
   { id: "u2", email: "ravi@example.com", created_at: ago(2), last_sign_in_at: null },
@@ -27,6 +29,7 @@ function fullTables() {
         user_id: "u1",
         first_name: "Asha",
         last_name: "Rao",
+        avatar_url: "https://project.supabase.co/storage/v1/object/public/avatars/u1/avatar.png?v=1",
         place_name: "Pune",
         birth_date: "1995-03-14",
         birth_time: "06:30:00",
@@ -40,7 +43,7 @@ function fullTables() {
           },
         },
       },
-      { user_id: "u2", first_name: "Ravi", last_name: "", place_name: "Delhi" },
+      { user_id: "u2", first_name: "Ravi", last_name: "", avatar_url: "http://project.supabase.co/avatars/u2.png", place_name: "Delhi" },
     ],
     conversations: [
       { id: "c1", user_id: "u1", tradition: "vedic", title: "Career this year", created_at: ago(3) },
@@ -130,7 +133,7 @@ describe("adminOverview", () => {
     ]);
     expect(o.models[0]).toEqual({ model: "claude-opus-5-5", calls: 1, costUsd: 0.05 });
     expect(o.kinds.map((k) => k.kind).sort()).toEqual(["deep_reading", "memory", "reading"]);
-    expect(o.topUsers[0]).toEqual({ id: "u1", name: "Asha Rao", email: "asha@example.com", costUsd30d: 0.062, readings30d: 4, heavy: false });
+    expect(o.topUsers[0]).toEqual({ id: "u1", name: "Asha Rao", firstName: "Asha", lastName: "Rao", avatarUrl: AVATAR, email: "asha@example.com", costUsd30d: 0.062, readings30d: 4, heavy: false });
     expect(typeof o.generatedAt).toBe("string");
   });
 
@@ -197,6 +200,9 @@ describe("adminUsers", () => {
       id: "u1",
       email: "asha@example.com",
       name: "Asha Rao",
+      firstName: "Asha",
+      lastName: "Rao",
+      avatarUrl: AVATAR,
       place: "Pune",
       createdAt: ago(40),
       lastActiveAt: ago(0, 10).replace(":00:00.000Z", ":00:30.000Z"),
@@ -210,13 +216,17 @@ describe("adminUsers", () => {
       isAdmin: false,
       heavy: false,
     });
-    expect(list[2]).toMatchObject({ id: "u3", isAdmin: true, lastActiveAt: null, readings: 0, name: "" });
+    expect(list[2]).toMatchObject({ id: "u3", isAdmin: true, lastActiveAt: null, readings: 0, name: "", firstName: "", lastName: "", avatarUrl: null });
+    // One word, empty last name, and an address that is not https: shown as stored, no picture.
+    expect(list[1]).toMatchObject({ id: "u2", name: "Ravi", firstName: "Ravi", lastName: "", avatarUrl: null });
   });
 
   it("searches email and name, and pages", async () => {
     const db = memoryDb({ tables: fullTables(), users });
     expect((await adminUsers(db, { q: "RAVI" }, NOW)).users.map((u) => u.id)).toEqual(["u2"]);
     expect((await adminUsers(db, { q: "asha rao" }, NOW)).users.map((u) => u.id)).toEqual(["u1"]);
+    expect((await adminUsers(db, { q: "rao" }, NOW)).users.map((u) => u.id)).toEqual(["u1"]);
+    expect((await adminUsers(db, { q: "ASHA" }, NOW)).users.map((u) => u.id)).toEqual(["u1"]);
     const page = await adminUsers(db, { limit: 1, offset: 1 }, NOW);
     expect(page.total).toBe(3);
     expect(page.users.map((u) => u.id)).toEqual(["u2"]);
@@ -234,6 +244,9 @@ describe("adminUserDetail", () => {
       id: "u1",
       email: "asha@example.com",
       name: "Asha Rao",
+      firstName: "Asha",
+      lastName: "Rao",
+      avatarUrl: AVATAR,
       plan: "free",
       isAdmin: false,
       heavy: false,
@@ -287,7 +300,7 @@ describe("adminUserDetail", () => {
 
   it("degrades to zeros and empty lists when only auth knows the user", async () => {
     const d = (await adminUserDetail(memoryDb({ users, missing: ALL_TABLES }), "u2", NOW))!;
-    expect(d.user).toMatchObject({ id: "u2", birth: null, chart: null, isAdmin: false });
+    expect(d.user).toMatchObject({ id: "u2", birth: null, chart: null, isAdmin: false, name: "", firstName: "", lastName: "", avatarUrl: null });
     expect(Object.values(d.stats).every((v) => v === 0)).toBe(true);
     expect(d.timeline.map((e) => e.kind)).toEqual(["signup"]);
     expect(d.conversations).toEqual([]);
@@ -303,6 +316,9 @@ describe("adminConversation", () => {
   it("returns the transcript oldest first", async () => {
     const c = (await adminConversation(memoryDb({ tables: fullTables(), users }), "c2"))!;
     expect(c.conversation).toEqual({ id: "c2", userId: "u2", title: "Reading", mode: "numerology", createdAt: ago(1) });
+    expect(c.person).toEqual({ name: "Ravi", firstName: "Ravi", lastName: "", avatarUrl: null });
+    const c1 = (await adminConversation(memoryDb({ tables: fullTables(), users }), "c1"))!;
+    expect(c1.person).toEqual({ name: "Asha Rao", firstName: "Asha", lastName: "Rao", avatarUrl: AVATAR });
     expect(c.messages.map((m) => m.role)).toEqual(["user", "assistant"]);
   });
 

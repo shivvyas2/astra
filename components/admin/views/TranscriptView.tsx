@@ -1,11 +1,12 @@
 import type { AdminConversation } from "@/lib/admin/types";
 import { AdminShell } from "@/components/AdminShell";
 import { fmtDate } from "@/lib/admin/format";
+import { Avatar } from "@/components/admin/Avatar";
 
 const MODE_LABEL = { vedic: "Vedic", western: "Western", numerology: "Numerology" } as const;
 
 export function TranscriptView({ data }: { data: AdminConversation }) {
-  const { conversation: c, messages } = data;
+  const { conversation: c, messages, person } = data;
 
   return (
     <AdminShell title="Transcript" back={{ href: `/admin/users/${c.userId}?tab=conversations`, label: "Back to user" }}>
@@ -16,6 +17,10 @@ export function TranscriptView({ data }: { data: AdminConversation }) {
             <span className="adm-label">
               Started {fmtDate(c.createdAt, { time: true })} UTC · {messages.length} messages
             </span>
+          </div>
+          <div className="mt-3 flex items-center gap-3">
+            <Avatar name={person.name} email="" avatarUrl={person.avatarUrl} />
+            <span className="min-w-0 truncate text-sm">{person.name || "(no profile yet)"}</span>
           </div>
           <h2 className="mt-2 text-xl leading-snug" style={{ overflowWrap: "anywhere" }}>
             {c.title}

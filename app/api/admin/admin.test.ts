@@ -52,7 +52,7 @@ const authUsers = [
 ];
 const tables = {
   admins: [{ user_id: "admin-1" }],
-  birth_profiles: [{ user_id: "u1", first_name: "Asha", last_name: "Rao", place_name: "Pune" }],
+  birth_profiles: [{ user_id: "u1", first_name: "Asha", last_name: "Rao", avatar_url: "https://project.supabase.co/avatars/u1.png", place_name: "Pune" }],
   conversations: [{ id: "c1", user_id: "u1", tradition: "western", title: "Love", created_at: "2026-10-02T00:00:00.000Z" }],
   messages: [
     { conversation_id: "c1", role: "user", content: "When will I marry?", created_at: "2026-10-02T00:00:00.000Z" },
@@ -187,9 +187,9 @@ describe("admin API shapes", () => {
     const body = await (await users(req("users?q=asha&limit=10&offset=0"))).json();
     expect(body.total).toBe(1);
     expect(Object.keys(body.users[0]).sort()).toEqual(
-      ["id", "email", "name", "place", "createdAt", "lastActiveAt", "plan", "readings", "readings7d", "costUsd30d", "facts", "predictionsOpen", "hasPush", "isAdmin", "heavy"].sort(),
+      ["id", "email", "name", "firstName", "lastName", "avatarUrl", "place", "createdAt", "lastActiveAt", "plan", "readings", "readings7d", "costUsd30d", "facts", "predictionsOpen", "hasPush", "isAdmin", "heavy"].sort(),
     );
-    expect(body.users[0]).toMatchObject({ id: "u1", name: "Asha Rao", readings: 1, plan: "free", hasPush: false });
+    expect(body.users[0]).toMatchObject({ id: "u1", name: "Asha Rao", firstName: "Asha", lastName: "Rao", avatarUrl: "https://project.supabase.co/avatars/u1.png", readings: 1, plan: "free", hasPush: false });
   });
 
   it("user detail has the contract sections, and 404s for an unknown id", async () => {
@@ -198,6 +198,7 @@ describe("admin API shapes", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(Object.keys(body).sort()).toEqual(["conversations", "memory", "stats", "timeline", "usage", "user"]);
+    expect(body.user).toMatchObject({ name: "Asha Rao", firstName: "Asha", lastName: "Rao", avatarUrl: "https://project.supabase.co/avatars/u1.png" });
     expect(body.user.birth).toEqual({ date: "", time: "", timeKnown: true, place: "Pune", timezone: "" });
     expect(body.memory).toEqual({ facts: [], summaries: [], predictions: [] });
     expect(body.conversations[0]).toMatchObject({ id: "c1", mode: "western", messages: 2 });
@@ -211,6 +212,7 @@ describe("admin API shapes", () => {
     const body = await (await conversation(req("conversations/c1"), params("c1"))).json();
     expect(body).toEqual({
       conversation: { id: "c1", userId: "u1", title: "Love", mode: "western", createdAt: "2026-10-02T00:00:00.000Z" },
+      person: { name: "Asha Rao", firstName: "Asha", lastName: "Rao", avatarUrl: "https://project.supabase.co/avatars/u1.png" },
       messages: [
         { role: "user", content: "When will I marry?", createdAt: "2026-10-02T00:00:00.000Z" },
         { role: "assistant", content: "Venus says 2027.", createdAt: "2026-10-02T00:00:10.000Z" },

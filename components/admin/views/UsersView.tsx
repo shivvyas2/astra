@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { AdminShell } from "@/components/AdminShell";
 import { IconSearch } from "@/components/admin/icons";
-import { fmtAgo, fmtInt, fmtUsd, initials } from "@/lib/admin/format";
+import { fmtAgo, fmtInt, fmtUsd } from "@/lib/admin/format";
+import { Avatar } from "@/components/admin/Avatar";
+import { namePart } from "@/lib/admin/person";
 import { STAGES, type AdminUserRow, type Stage } from "@/lib/admin/types";
 import { STOPPED_AT } from "@/components/admin/stages";
 import { remindAllUnconfirmed } from "@/app/admin/actions";
@@ -17,6 +19,11 @@ function Badges({ u }: { u: AdminUserRow }) {
       {u.isAdmin && <span className="adm-chip adm-chip--outline">Admin</span>}
     </span>
   );
+}
+
+function Part({ value, hasProfile, className = "" }: { value: string; hasProfile: boolean; className?: string }) {
+  const p = namePart(value, hasProfile);
+  return <span className={`${p.muted ? "adm-label" : ""} ${className}`.trim()}>{p.text}</span>;
 }
 
 function Push({ on }: { on: boolean }) {
@@ -91,7 +98,8 @@ export function UsersView({ users, total, q, page, stage, reminded }: { users: A
             <table className="adm-table">
               <thead>
                 <tr>
-                  <th>User</th>
+                  <th>First name</th>
+                  <th>Last name</th>
                   <th>Plan</th>
                   <th className="num">Readings</th>
                   <th className="num">7 days</th>
@@ -107,14 +115,15 @@ export function UsersView({ users, total, q, page, stage, reminded }: { users: A
                   <tr key={u.id}>
                     <td>
                       <Link href={`/admin/users/${u.id}`} className="flex min-w-0 items-center gap-3">
-                        <span className="adm-avatar" aria-hidden="true">
-                          {initials(u.name, u.email)}
-                        </span>
+                        <Avatar name={u.name} email={u.email} avatarUrl={u.avatarUrl} />
                         <span className="min-w-0">
-                          <span className="block max-w-[260px] truncate">{u.name || "(no profile yet)"}</span>
-                          <span className="adm-label block max-w-[260px] truncate">{u.email}</span>
+                          <Part value={u.firstName} hasProfile={u.name !== ""} className="block max-w-[220px] truncate" />
+                          <span className="adm-label block max-w-[220px] truncate">{u.email}</span>
                         </span>
                       </Link>
+                    </td>
+                    <td>
+                      <Part value={u.lastName} hasProfile={u.name !== ""} className="block max-w-[200px] truncate" />
                     </td>
                     <td>
                       <Badges u={u} />
@@ -140,11 +149,9 @@ export function UsersView({ users, total, q, page, stage, reminded }: { users: A
               <li key={u.id}>
                 <Link href={`/admin/users/${u.id}`} className="adm-card block" style={{ padding: 16 }}>
                   <span className="flex items-center gap-3">
-                    <span className="adm-avatar" aria-hidden="true">
-                      {initials(u.name, u.email)}
-                    </span>
+                    <Avatar name={u.name} email={u.email} avatarUrl={u.avatarUrl} />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate">{u.name || "(no profile yet)"}</span>
+                      {u.name ? <span className="block truncate">{u.name}</span> : <Part value="" hasProfile={false} className="block truncate" />}
                       <span className="adm-label block truncate">{u.email}</span>
                     </span>
                     <Push on={u.hasPush} />

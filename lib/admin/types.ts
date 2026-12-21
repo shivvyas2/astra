@@ -8,6 +8,7 @@
  */
 
 import type { AiHealth } from "@/lib/health/ai";
+import type { Person } from "./person";
 
 export type Mode = "vedic" | "western" | "numerology";
 export type UsageKindName = "reading" | "deep_reading" | "memory" | "daily" | "alert" | "extraction" | "other";
@@ -51,14 +52,14 @@ export type Overview = {
   models: { model: string; calls: number; costUsd: number }[];
   kinds: { kind: UsageKindName; calls: number; costUsd: number }[];
   /** Top 10 by 30-day spend. `heavy` is extra to the original contract. */
-  topUsers: { id: string; name: string; email: string; costUsd30d: number; readings30d: number; heavy: boolean }[];
+  topUsers: (Person & { id: string; email: string; costUsd30d: number; readings30d: number; heavy: boolean })[];
 };
 
 /** The way in, in order. */
 export const STAGES = ["signed_up", "signed_in", "profile", "consented", "asked", "returned"] as const;
 export type Stage = (typeof STAGES)[number];
 
-export type Flagged = { id: string; name: string; email: string; reasons: string[] };
+export type Flagged = Person & { id: string; email: string; reasons: string[] };
 
 /** The web admin's growth, funnel, failures and flags. Not part of the iOS contract. */
 export type Pulse = {
@@ -74,7 +75,7 @@ export type Pulse = {
     questions: number;
     unanswered: number;
     people: number;
-    recent: { conversationId: string; userId: string; name: string; at: string }[];
+    recent: (Person & { conversationId: string; userId: string; at: string })[];
     neverConfirmed: number;
   };
   flags: { offTopic7: number; instructions7: number; abuse7: number; users: Flagged[] };
@@ -98,10 +99,9 @@ export type SponsorStats = {
   series: { day: string; views: number; clicks: number }[];
 };
 
-export type AdminUserRow = {
+export type AdminUserRow = Person & {
   id: string;
   email: string;
-  name: string;
   place: string;
   createdAt: string;
   lastActiveAt: string | null;
@@ -139,6 +139,11 @@ export type AdminUserDetail = {
     id: string;
     email: string;
     name: string;
+    /** "" when there is no profile or no such part. */
+    firstName: string;
+    lastName: string;
+    /** An https address, or null. */
+    avatarUrl: string | null;
     createdAt: string;
     lastActiveAt: string | null;
     plan: "free" | "plus";
@@ -191,5 +196,7 @@ export type AdminUserDetail = {
 
 export type AdminConversation = {
   conversation: { id: string; userId: string; title: string; mode: Mode; createdAt: string };
+  /** Who the conversation belongs to. */
+  person: Person;
   messages: { role: "user" | "assistant"; content: string; createdAt: string }[];
 };
