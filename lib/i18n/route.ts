@@ -3,6 +3,7 @@ import { isReadingLanguage } from "@/lib/astrology/language";
 import { LOCALE_COOKIE, resolveLocale, type Locale } from "./config";
 import type { I18n } from "./core";
 import { i18nFor } from "./dictionaries";
+import { regionFromHeaders } from "./region";
 
 type LanguageDb = { from(table: string): any }; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -29,5 +30,5 @@ export async function routeLocale(request: Request, db: LanguageDb): Promise<Loc
 }
 
 export async function routeI18n(request: Request, db: LanguageDb): Promise<I18n> {
-  return i18nFor(await routeLocale(request, db));
+  return i18nFor(await routeLocale(request, db), undefined, regionFromHeaders(request.headers).region);
 }

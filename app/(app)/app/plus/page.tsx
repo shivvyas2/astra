@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getPlan } from "@/lib/billing/plan";
 import { MANAGE_SUBSCRIPTIONS_URL, PLUS_ENABLED, PLUS_PRICES, PRIVACY_PATH, TERMS_URL } from "@/lib/billing/copy";
-import { getI18n } from "@/lib/i18n/server";
+import { getI18n, getRegion } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,8 @@ export default async function PlusPage() {
   if (user && plan === "plus") {
     const { data } = await db.from("subscriptions").select("expires_at").eq("user_id", user.id).maybeSingle();
     const at = (data as { expires_at?: string } | null)?.expires_at;
-    if (at) renews = i18n.date(at, { day: "numeric", month: "long", year: "numeric" });
+    // A moment: the day it falls on where the reader is, else UTC.
+    if (at) renews = i18n.date(at, { day: "numeric", month: "long", year: "numeric", timeZone: (await getRegion()).zone ?? "UTC" });
   }
 
   return (

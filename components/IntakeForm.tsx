@@ -4,6 +4,8 @@ import type { GeoResult } from "@/lib/geo";
 import { PlaceAutocomplete } from "./PlaceAutocomplete";
 import { resolveTimezone } from "@/lib/geo";
 import { useI18n } from "@/lib/i18n/client";
+import { checkOwnName, nameMessageKey, type NamePart } from "@/lib/profiles/name";
+import { NAME_ERROR_KEYS } from "@/lib/i18n/errors";
 
 export type IntakeInitial = {
   firstName?: string;
@@ -29,7 +31,8 @@ export type Approx = "morning" | "afternoon" | "evening" | "night";
  * Shared by the account's own intake and by saved people. `extra` renders
  * above the name fields (a person's label and relationship); `photo` hides
  * the avatar picker, which only the account itself has; `submitLabel`
- * replaces the button text.
+ * replaces the button text. `ownName` is the account's own form: its name
+ * has to look like a name (the server checks it again).
  */
 export function IntakeForm({
   action,
@@ -40,6 +43,8 @@ export function IntakeForm({
   lastNameOptional = false,
   someoneElse = false,
   anyAge = false,
+  ownName = false,
+  storedName,
 }: {
   action: (fd: FormData) => void;
   initial?: IntakeInitial;
@@ -51,6 +56,13 @@ export function IntakeForm({
   someoneElse?: boolean;
   /** No lower age: a free kundli may be for a child. */
   anyAge?: boolean;
+  /** The account's own name, held to lib/profiles/name.ts. */
+  ownName?: boolean;
+  /**
+   * The name already saved, when the form is not prefilled with it (the
+   * intake page): a part sent back as it is stored is not checked, as on the server.
+   */
+  storedName?: { firstName: string; lastName: string } | null;
 }) {
   const i18n = useI18n();
   const { t, f } = i18n;
@@ -63,6 +75,27 @@ export function IntakeForm({
   const [manual, setManual] = useState(false);
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? "");
   const [preview, setPreview] = useState<string | null>(initial?.avatarUrl ?? null);
+  const [nameErrors, setNameErrors] = useState<Partial<Record<NamePart, string>>>({});
+
+  // The same rule the server holds the account's own name to, shown under the
+  // field before anything is sent. An unchanged name is not checked again.
+  function checkNames(e: React.FormEvent<HTMLFormElement>) {
+    if (!ownName) return;
+    const fd = new FormData(e.currentTarget);
+    const errors: Partial<Record<NamePart, string>> = {};
+    for (const [part, field, before] of [
+      ["first", "first_name", storedName?.firstName ?? initial?.firstName],
+      ["last", "last_name", storedName?.lastName ?? initial?.lastName],
+    ] as const) {
+      const r = checkOwnName(part, String(fd.get(field) ?? ""), before);
+      if (!r.ok) errors[part] = t.intake.errors[NAME_ERROR_KEYS[nameMessageKey(part, r.reason)]];
+    }
+    setNameErrors(errors);
+    if (errors.first || errors.last) e.preventDefault();
+  }
+  const clearNameError = (part: NamePart) => () => {
+    if (nameErrors[part]) setNameErrors((prev) => ({ ...prev, [part]: undefined }));
+  };
 
   // MIN_AGE in lib/profiles/birth.ts: the account's own profile only.
   const latest = new Date();
@@ -83,7 +116,7 @@ export function IntakeForm({
   }
 
   return (
-    <form action={action} className="w-full max-w-md space-y-6">
+    <form action={action} onSubmit={checkNames} className="w-full max-w-md space-y-6">
       {extra}
       {photo && <div className="flex items-center gap-4">
         <label className="cursor-pointer">
@@ -107,11 +140,15 @@ export function IntakeForm({
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
           <span className="eyebrow block">{t.intake.firstName}</span>
-          <input name="first_name" required placeholder={t.intake.firstName} defaultValue={initial?.firstName ?? ""} className="brut-field" />
+          <input name="first_name" required placeholder={t.intake.firstName} defaultValue={initial?.firstName ?? ""} className="brut-field"
+            onInput={clearNameError("first")} aria-invalid={Boolean(nameErrors.first)} aria-describedby={nameErrors.first ? "first_name-error" : undefined} />
+          {nameErrors.first && <span id="first_name-error" role="alert" className="mt-1.5 block text-xs text-ember">{nameErrors.first}</span>}
         </label>
         <label className="block">
           <span className="eyebrow block">{t.intake.lastName}</span>
-          <input name="last_name" required={!lastNameOptional} placeholder={lastNameOptional ? t.common.optional : t.intake.lastName} defaultValue={initial?.lastName ?? ""} className="brut-field" />
+          <input name="last_name" required={!lastNameOptional} placeholder={lastNameOptional ? t.common.optional : t.intake.lastName} defaultValue={initial?.lastName ?? ""} className="brut-field"
+            onInput={clearNameError("last")} aria-invalid={Boolean(nameErrors.last)} aria-describedby={nameErrors.last ? "last_name-error" : undefined} />
+          {nameErrors.last && <span id="last_name-error" role="alert" className="mt-1.5 block text-xs text-ember">{nameErrors.last}</span>}
         </label>
       </div>
 

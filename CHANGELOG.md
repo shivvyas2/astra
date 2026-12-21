@@ -6,6 +6,22 @@ All notable changes to Sanchara are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Where you live now.** Profile takes the city you live in, the year you
+  moved there if you like, and the places before it. Your chart stays cast
+  for where you were born; today's sky, muhurat, panchang and the time of your
+  daily readings and alerts follow where you live. Readings know about the
+  move and can speak to it. Only the city and its time zone are kept.
+
+### Changed
+
+- **Readings cost less, and read the same.** A conversation keeps the memory
+  notes it started with, so its cached history is no longer written again
+  after every reply. Daily readings no longer use a prompt cache that was
+  almost never read, and are written ahead through the Message Batches API at
+  half price, with a live call whenever an answer is not back in time.
+
 ### Fixed
 
 - **The transcript no longer stutters, and you can scroll it.** The reading

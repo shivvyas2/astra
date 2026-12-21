@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { Notice } from "@/components/Notice";
 import { PHONE_COUNTRIES } from "@/lib/auth/phone";
 import { PRIVACY_PATH, TERMS_PATH } from "@/lib/billing/copy";
-import { getI18n } from "@/lib/i18n/server";
+import { getI18n, getRegion } from "@/lib/i18n/server";
 import { rich } from "@/lib/i18n/rich";
 
 export async function AuthForm({
@@ -34,7 +33,7 @@ export async function AuthForm({
 }) {
   const { t } = await getI18n();
   // US visitors start on +1; everyone else on +91, where most readers are.
-  const country = (await headers()).get("x-vercel-ip-country") === "US" ? "US" : "IN";
+  const country = (await getRegion()).region === "US" ? "US" : "IN";
   const phone = phoneAction && method === "phone";
   const path = from === "signup" ? "/signup" : "/login";
   const link = (href: string) => (s: string) => (

@@ -44,7 +44,7 @@ export type IcsWords = {
   text?: (e: TimingEvent) => { title: string; detail: string };
 };
 
-const ENGLISH: IcsWords = {
+export const ENGLISH_ICS: IcsWords = {
   calendarName: "Astrya key dates",
   tone: { supportive: "Supportive", challenging: "Challenging", mixed: "Mixed" },
   closes: (date) => `Window closes ${date}.`,
@@ -58,7 +58,7 @@ function nextDay(iso: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-export function timingIcs(events: TimingEvent[], stamp: Date = new Date(), words: IcsWords = ENGLISH): string {
+export function timingIcs(events: TimingEvent[], stamp: Date = new Date(), words: IcsWords = ENGLISH_ICS): string {
   const dtstamp = stamp.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const lines = [
     "BEGIN:VCALENDAR",

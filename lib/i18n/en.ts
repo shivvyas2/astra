@@ -160,6 +160,22 @@ export const en = {
     quiet: "Got it. You won't see it for a month.",
   },
 
+  residence: {
+    title: "Where you live now",
+    blurb:
+      "Your chart stays where you were born. Today's sky, muhurat and the time of your daily readings are worked out for where you live. Only the city is kept.",
+    search: "City",
+    placeholder: "Search your city",
+    since: "Living there since (year, optional)",
+    save: "Save",
+    saving: "Saving…",
+    current: "Now: {place}",
+    currentSince: "Now: {place}, since {year}",
+    none: "Not set. Today is read at your birthplace.",
+    before: "Before that",
+    remove: "Remove",
+    saveError: "Could not save where you live. Please try again.",
+  },
   language: {
     label: "Language",
     helper:
@@ -549,6 +565,10 @@ export const en = {
       firstName: "Enter a first name.",
       lastName: "Enter a last name.",
       nameLength: "Names must be 80 characters or fewer.",
+      nameLetters: "Use letters only for your name.",
+      notFirstName: "That doesn't look like a name. Please enter your real first name.",
+      notLastName: "That doesn't look like a name. Please enter your real last name.",
+      nameTooLong: "Keep your name to 40 characters or fewer.",
       birthDate: "Choose a birth date.",
       birthDatePast: "The birth date must be a real date in the past.",
       birthTime: "Choose a birth time, or tick that it isn't known.",

@@ -4,6 +4,7 @@ import { computeNumerology, computeNameNumber } from "@/lib/astrology/numerology
 import { ensureCurrentChart, type BirthProfileRow } from "@/lib/data/birthProfile";
 import type { Chart } from "@/lib/astrology/types";
 import { routeI18n } from "@/lib/i18n/route";
+import { regionFromHeaders } from "@/lib/i18n/region";
 
 export const runtime = "nodejs";
 
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
     timezone: String(p.timezone),
     chart,
     numerology: { mulank: num.mulank, bhagyank: num.bhagyank, namank: computeNameNumber(fullName) },
+    region: regionFromHeaders(request.headers).region,
   });
 
   return new Response(Buffer.from(pdf), {

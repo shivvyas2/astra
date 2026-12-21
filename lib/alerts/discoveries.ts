@@ -19,6 +19,7 @@ import { PUSH_VOICE, TENDER_VOICE } from "./voice";
 import { writeCopy } from "./write";
 import { AiUnavailable, GIVE_UP_AFTER } from "./unavailable";
 import { isWakingHour } from "./slots";
+import { livingAt, loadAllResidences } from "@/lib/profiles/residence";
 import { loadDeviceZones, resolveZone } from "./zones";
 import { languageRule, loadReadingLanguages, type ReadingLanguage } from "@/lib/astrology/language";
 import { consentAllows, loadConsentedUserIds } from "@/lib/billing/consent";
@@ -160,7 +161,9 @@ export async function runDiscoveries(options: { limit?: number } = {}): Promise<
     const consented = await loadConsentedUserIds(admin);
     const activity = await loadActivity(admin);
 
-    for (const profile of (data ?? []) as ProfileRow[]) {
+    // Today is read where they live now (migration 0029), the chart stays at birth.
+    const homes = await loadAllResidences(admin);
+    for (const profile of livingAt((data ?? []) as ProfileRow[], homes)) {
       summary.considered += 1;
       if (!consentAllows(consented, profile.user_id) || !isListening(activity, profile.user_id)) {
         summary.skipped += 1;

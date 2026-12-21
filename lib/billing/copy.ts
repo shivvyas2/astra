@@ -102,5 +102,5 @@ export const TERMS_PATH = "/terms";
 /** Where people reach the developer about their data or these terms. */
 export const CONTACT_EMAIL = "shivvyas0209@gmail.com";
 /** Shown at the top of both legal pages. Change it whenever either page changes. */
-export const LEGAL_UPDATED = "October 22, 2026";
+export const LEGAL_UPDATED = "December 21, 2026";
 export const MANAGE_SUBSCRIPTIONS_URL = "https://apps.apple.com/account/subscriptions";

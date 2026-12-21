@@ -10,6 +10,8 @@ import { saveIntake } from "../intake/actions";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { LanguagePicker } from "@/components/LanguagePicker";
 import { ChartNamesPicker } from "@/components/ChartNamesPicker";
+import { HomePlacePicker } from "@/components/HomePlacePicker";
+import { loadResidences } from "@/lib/profiles/residence";
 import { SponsorCard } from "@/components/SponsorCard";
 import { loadReadingLanguage } from "@/lib/astrology/language";
 import { getI18n } from "@/lib/i18n/server";
@@ -25,11 +27,12 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const db = await createServerSupabase();
   const i18n = await getI18n();
   const { t } = i18n;
-  const [{ facts }, { memories }, { predictions }, language] = await Promise.all([
+  const [{ facts }, { memories }, { predictions }, language, residences] = await Promise.all([
     loadFacts(db, 100),
     loadMemories(db, 50),
     loadPredictions(db, 100),
     loadReadingLanguage(db),
+    loadResidences(db),
   ]);
 
   return (
@@ -48,6 +51,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
           </a>
           <LanguagePicker initial={language} />
           <ChartNamesPicker />
+          <HomePlacePicker initial={residences.filter((r) => r.id).map((r) => ({ id: r.id!, place_name: r.placeName, since_year: r.sinceYear ?? null }))} />
           <form action={sendResetCodeForMe} className="mt-6 border-t border-rule pt-5">
             <p className="eyebrow">{t.profile.passwordTitle}</p>
             {sp.password === "changed" && <Notice tone="info" className="mt-3">{t.profile.passwordChanged}</Notice>}
@@ -60,6 +64,7 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
         <div className="brut-card p-5 sm:p-6">
           <IntakeForm
             action={saveIntake}
+            ownName
             initial={{
               firstName: p.first_name,
               lastName: p.last_name,

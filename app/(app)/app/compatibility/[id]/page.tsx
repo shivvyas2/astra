@@ -8,7 +8,6 @@ import { AskAboutUs } from "@/components/AskAboutUs";
 import { birthUtFrom, overTime, type StretchTone } from "@/lib/compat/overTime";
 import { DateTime } from "luxon";
 import { getI18n } from "@/lib/i18n/server";
-import { intlLocale } from "@/lib/i18n/config";
 import {
   aspectLine,
   compatAskPrompt,
@@ -48,7 +47,7 @@ export default async function CompatibilityPage({
   const i18n = await getI18n();
   const { t, f } = i18n;
   const c = t.compat;
-  const monthYear = (iso: string) => DateTime.fromISO(iso).setLocale(intlLocale(i18n.locale)).toFormat("LLL yyyy");
+  const monthYear = (iso: string) => DateTime.fromISO(iso).setLocale(i18n.intl).toFormat("LLL yyyy");
   const name = person.label || person.first_name;
   const groomSide = groom === "them" ? "them" : "you";
   const r = computeCompatibility({

@@ -5,6 +5,7 @@ import type { DoshaException, DoshaNote, MangalResult } from "@/lib/compat/ashta
 import type { ElementPair, SynastryAspect } from "@/lib/compat/synastry";
 import type { Stretch, StretchReason } from "@/lib/compat/overTime";
 import type { TimingEvent } from "@/lib/timing/engine";
+import { engineDate } from "@/lib/timing/engineDate";
 import type { Factor } from "@/lib/timing/compare";
 import type { Pattern } from "@/lib/mood/patterns";
 import type { Topic } from "@/lib/memory/types";
@@ -38,16 +39,70 @@ export function ordinal(i: I18n, n: number): string {
 export const vedicSign = (i: I18n, name: string) => signIn(i.names, name);
 export const vedicPlanet = (i: I18n, name: string) => planetIn(i.names, name);
 
-/** "12 Mar 2027", as the engine writes it. */
+// The dates below are calendar days, read at noon UTC and written in UTC, so
+// no zone moves them. English follows the reader's region and keeps the day
+// first, as these always were, when the region is unknown.
+
+/** "12 Mar 2027" ("Mar 12, 2027" in the United States). */
 export function shortDate(i: I18n, iso: string): string {
   return i.date(`${iso.slice(0, 10)}T12:00:00Z`, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }, "en-GB");
 }
 
+/** "Fri, 18 December 2026" ("Fri, December 18, 2026" in the United States). */
+export function longDate(i: I18n, iso: string): string {
+  return i.date(`${iso.slice(0, 10)}T12:00:00Z`, { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }, "en-GB");
+}
+
+/** A wall-clock time such as a birth time ("06:30") as the reader writes it: "6:30 AM", "6:30 am". */
+export function clockTime(i: I18n, hhmm: string): string {
+  const m = /^(\d{2}):(\d{2})/.exec(hhmm);
+  if (!m) return "";
+  // Built and read in UTC: a time of day, not a moment, so no zone applies.
+  return new Date(Date.UTC(2000, 0, 1, Number(m[1]), Number(m[2]))).toLocaleTimeString(i.intl, { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+}
+
 // --- Key dates -------------------------------------------------------------------
+
+/** One short-date formatter per locale tag, built once and reused. */
+const shortFormats = new Map<string, Intl.DateTimeFormat>();
+function shortFormat(tag: string): Intl.DateTimeFormat {
+  let format = shortFormats.get(tag);
+  if (!format) {
+    format = new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    shortFormats.set(tag, format);
+  }
+  return format;
+}
+
+/**
+ * The engine's English text with its dates in the reader's order. `regionTag`
+ * is englishForRegion's answer: null (region unknown) keeps the text exactly
+ * as the engine wrote it; otherwise each date the engine wrote ("12 Mar 2027",
+ * only ever an event's start or end) is written the region's way. The words,
+ * and the way a list of planets is joined, stay the engine's.
+ */
+export function engineText(regionTag: string | null, e: TimingEvent): { title: string; detail: string } {
+  if (!regionTag) return { title: e.title, detail: e.detail };
+  // The event's own dates as the engine wrote them, each mapped to the region's.
+  const regional = new Map<string, string>();
+  for (const iso of [e.date, e.end]) {
+    if (!iso) continue;
+    regional.set(engineDate(iso), shortFormat(regionTag).format(new Date(`${iso.slice(0, 10)}T12:00:00Z`)));
+  }
+  if (regional.size === 0) return { title: e.title, detail: e.detail };
+  // One pass, whole dates only: never preceded or followed by a digit, so
+  // "1 Mar 2027" cannot match inside "21 Mar 2027"; longest first; and what a
+  // replacement writes is never scanned again.
+  const tokens = [...regional.keys()].sort((a, b) => b.length - a.length).map((d) => d.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const pattern = new RegExp(`(?<!\\d)(?:${tokens.join("|")})(?!\\d)`, "g");
+  const rewrite = (text: string) => text.replace(pattern, (match) => regional.get(match) ?? match);
+  return { title: rewrite(e.title), detail: rewrite(e.detail) };
+}
 
 export function timingText(i: I18n, e: TimingEvent): { title: string; detail: string } {
   const facts = e.facts;
-  if (i.locale === "en" || !facts) return { title: e.title, detail: e.detail };
+  if (i.locale === "en") return engineText(i.regionTag, e);
+  if (!facts) return { title: e.title, detail: e.detail };
   const { t, f } = i;
   const where =
     e.houseFromAsc != null

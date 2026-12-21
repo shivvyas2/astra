@@ -4,6 +4,7 @@ import { IntakeForm } from "@/components/IntakeForm";
 import type { MatchCard as Card } from "@/lib/compat/matchCard";
 import { RELATIONSHIPS, type Relationship } from "@/lib/profiles/types";
 import { useI18n } from "@/lib/i18n/client";
+import { clockTime } from "@/lib/i18n/astro";
 
 /**
  * "Is this right?": the birth details Astrya understood, to confirm before
@@ -22,7 +23,8 @@ export function MatchCard({
   onMatched: (personId: string, question: string) => void;
   onDismiss: () => void;
 }) {
-  const { t, date } = useI18n();
+  const i18n = useI18n();
+  const { t, date } = i18n;
   const m = t.chat.match;
   const empty = !card.birthDate || card.places.length === 0;
   const [editing, setEditing] = useState(empty);
@@ -41,7 +43,7 @@ export function MatchCard({
   const pretty = (iso: string) => date(new Date(`${iso}T00:00:00`), { day: "numeric", month: "short", year: "numeric" });
   const time =
     card.timeKnown && card.birthTime
-      ? new Date(`2000-01-01T${card.birthTime}:00`).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+      ? clockTime(i18n, card.birthTime) || card.birthTime
       : t.people.timeUnknown;
 
   async function match(body: Record<string, unknown>) {

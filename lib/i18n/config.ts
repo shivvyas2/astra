@@ -67,12 +67,49 @@ export function resolveLocale(input: {
   return localeFromAcceptLanguage(input.acceptLanguage) ?? DEFAULT_LOCALE;
 }
 
+const englishTags = new Map<string, string | null>();
+
+/** World English: day first. For a country Intl has no English of its own for. */
+export const WORLD_ENGLISH = "en-001";
+
+/**
+ * The one rule for English dates by region, used by every English site:
+ * - no region (or not two capital letters): null, and each site writes dates
+ *   exactly as it did before regions existed;
+ * - a region Intl has English for: `en-<REGION>` (en-IN, en-US, en-GB);
+ * - a region Intl has no English for (CN, BR, KR): `en-001`, day first.
+ *   Left alone, Intl would quietly turn `en-CN` into plain "en", which writes
+ *   dates the American way.
+ *
+ * Worked out on the server and handed to the browser (I18nProvider), so both
+ * render the same tag whatever locale data the browser carries.
+ */
+export function englishForRegion(region: string | null | undefined): string | null {
+  if (!region || !/^[A-Z]{2}$/.test(region)) return null;
+  let tag = englishTags.get(region);
+  if (tag === undefined) {
+    const wanted = `en-${region}`;
+    tag = new Intl.DateTimeFormat(wanted).resolvedOptions().locale === wanted ? wanted : WORLD_ENGLISH;
+    englishTags.set(region, tag);
+  }
+  return tag;
+}
+
 /**
  * The Intl locale for dates: the language with Western digits, which is how
- * dates are written in everyday Hindi and Gujarati on screens.
+ * dates are written in everyday Hindi and Gujarati on screens. English
+ * follows the reader's region (lib/i18n/region.ts), so a reader in India gets
+ * "18 December 2026" and one in the United States "December 18, 2026";
+ * without a region it is `english`, as it always was. Hindi and Gujarati
+ * write the day first wherever the reader is.
  */
-export function intlLocale(locale: Locale, english = "en-US"): string {
+export function intlLocale(locale: Locale, region?: string | null, english = "en-US"): string {
+  return localeTag(locale, englishForRegion(region), english);
+}
+
+/** intlLocale with the region's English tag already resolved (see englishForRegion). */
+export function localeTag(locale: Locale, regionTag: string | null | undefined, english = "en-US"): string {
   if (locale === "hi") return "hi-IN-u-nu-latn";
   if (locale === "gu") return "gu-IN-u-nu-latn";
-  return english;
+  return regionTag ?? english;
 }

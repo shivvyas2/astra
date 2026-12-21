@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { intlLocale, languageForLocale, localeForLanguage, localeFromAcceptLanguage, resolveLocale } from "./config";
-import { format } from "./core";
+import { createI18n, format } from "./core";
+import { messagesFor } from "./dictionaries";
 
 describe("resolveLocale", () => {
   it("puts the stored language first", () => {
@@ -57,6 +58,62 @@ describe("language and locale", () => {
       expect(text).toContain("2026");
       expect(text).toMatch(/\b3\b/);
     }
+  });
+});
+
+describe("intlLocale and the reader's region", () => {
+  const d = new Date("2026-12-18T12:00:00Z");
+  const long = (tag: string) => d.toLocaleDateString(tag, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const numeric = (tag: string) => d.toLocaleDateString(tag, { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" });
+
+  it("writes English day first in India", () => {
+    expect(intlLocale("en", "IN")).toBe("en-IN");
+    expect(long(intlLocale("en", "IN"))).toBe("18 December 2026");
+    expect(numeric(intlLocale("en", "IN"))).toBe("18/12/2026");
+  });
+
+  it("writes English month first in the United States", () => {
+    expect(long(intlLocale("en", "US"))).toBe("December 18, 2026");
+    expect(numeric(intlLocale("en", "US"))).toBe("12/18/2026");
+  });
+
+  it("is as before with no region", () => {
+    expect(intlLocale("en")).toBe("en-US");
+    expect(intlLocale("en", null)).toBe("en-US");
+    expect(intlLocale("en", null, "en-GB")).toBe("en-GB");
+  });
+
+  it("uses world English, day first, for a country Intl has no English for", () => {
+    for (const region of ["CN", "BR", "KR", "ZZ"]) {
+      expect(intlLocale("en", region), region).toBe("en-001");
+      expect(intlLocale("en", region, "en-GB"), region).toBe("en-001");
+      expect(long(intlLocale("en", region)), region).toBe("18 December 2026");
+    }
+  });
+
+  it("leaves Hindi and Gujarati as they are for any region", () => {
+    for (const region of [undefined, null, "IN", "US", "GB"]) {
+      expect(intlLocale("hi", region)).toBe("hi-IN-u-nu-latn");
+      expect(intlLocale("gu", region)).toBe("gu-IN-u-nu-latn");
+    }
+  });
+
+  it("reaches i18n.date and list through createI18n", () => {
+    const at = "2026-12-18T12:00:00Z";
+    const opts = { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" } as const;
+    expect(createI18n("en", messagesFor("en"), undefined, "IN").date(at, opts)).toBe("18 December 2026");
+    expect(createI18n("en", messagesFor("en"), undefined, "US").date(at, opts)).toBe("December 18, 2026");
+    expect(createI18n("en", messagesFor("en")).date(at, opts)).toBe("December 18, 2026");
+    expect(createI18n("en", messagesFor("en"), undefined, "IN").region).toBe("IN");
+  });
+
+  it("uses the tag the server resolved, not the browser's own", () => {
+    // As I18nProvider builds it in the browser: the server's tag wins over a recomputation.
+    const i = createI18n("en", messagesFor("en"), undefined, "IN", "en-GB");
+    expect(i.intl).toBe("en-GB");
+    expect(i.date("2026-12-18T12:00:00Z", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })).toBe("18 December 2026");
+    expect(createI18n("en", messagesFor("en"), undefined, "CN").regionTag).toBe("en-001");
+    expect(createI18n("en", messagesFor("en")).regionTag).toBeNull();
   });
 });
 

@@ -1,4 +1,4 @@
-import { DateTime } from "luxon";
+import { engineDate } from "./engineDate";
 import { houseFrom, ORDINAL } from "@/lib/astrology/constants";
 import type { Chart } from "@/lib/astrology/types";
 import { TOPIC_HOUSES } from "@/lib/memory/topics";
@@ -94,10 +94,6 @@ const SADE_SATI: Record<number, string> = {
   3: "Sade Sati ends as Saturn moves on to the 3rd from your Moon.",
 };
 
-function longDate(iso: string): string {
-  return DateTime.fromISO(iso).toFormat("d LLL yyyy");
-}
-
 export function personalTiming(args: {
   natal: Chart;
   sky: SkyEvent[];
@@ -138,7 +134,7 @@ export function personalTiming(args: {
       }
       const sadeSati = e.body === "Saturn" && SADE_SATI[fromMoon] ? (fromMoon as 12 | 1 | 2 | 3) : null;
       if (sadeSati) parts.push(SADE_SATI[sadeSati]);
-      if (next) parts.push(`Until ${longDate(next.date)}.`);
+      if (next) parts.push(`Until ${engineDate(next.date)}.`);
       events.push({
         id: `${e.date}-${e.body}-ingress`,
         date: e.date,
@@ -186,7 +182,7 @@ export function personalTiming(args: {
         kind: "dasha",
         body: sub.lord,
         title: `${sub.lord} sub-period begins (${period.lord} major period)`,
-        detail: `Your ${period.lord}–${sub.lord} period runs ${longDate(sub.start)} to ${longDate(sub.end)}.${where ? ` ${sub.lord} is ${where}.` : ""}`,
+        detail: `Your ${period.lord}–${sub.lord} period runs ${engineDate(sub.start)} to ${engineDate(sub.end)}.${where ? ` ${sub.lord} is ${where}.` : ""}`,
         houseFromAsc: timeKnown ? lord?.house ?? null : null,
         houseFromMoon: lord ? houseFrom(natal.moonSign, lord.sign) : null,
         topics: topicsForHouse(house),

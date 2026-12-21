@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
   remembered: [] as { reply: string }[],
   flags: [] as { kind: string }[],
   block: null as unknown,
+  readings: { data: [] as unknown, error: null as unknown },
+  readCalls: [] as Call[],
 }));
 
 vi.mock("next/server", () => ({ after: (task: () => Promise<unknown>) => void task() }));
@@ -30,6 +32,10 @@ vi.mock("@/lib/supabase/route", () => ({
       if (call.table === "people") {
         const row = { id: KABIR, owner_id: ME, label: "Kabir", first_name: "Kabir", last_name: "", relationship: "spouse", birth_date: "1994-01-09", birth_time: "11:20:00", birth_time_known: true, place_name: "Indore", lat: 22.7, lng: 75.9, timezone: "Asia/Kolkata", chart: h.chart };
         return { data: call.ops.some((o) => o.op === "eq" && o.args[0] === "id") ? row : [row] };
+      }
+      if (call.table === "daily_readings") {
+        h.readCalls.push(call);
+        return h.readings;
       }
       return { data: [] };
     });
@@ -45,6 +51,7 @@ vi.mock("@/lib/memory/extract", () => ({ rememberTurn: async (a: { reply: string
 vi.mock("@/lib/timeline/load", () => ({ loadTimeline: async () => null }));
 vi.mock("@/lib/geo", async (orig) => ({ ...(await orig<object>()), geocodePlace: vi.fn(async () => []) }));
 vi.mock("@/lib/data/chat", () => ({
+  pinMemory: async (_id: string, fresh: string) => fresh,
   getOrCreateConversation: async () => "conv-1",
   getConversationPerson: async () => null,
   setConversationPerson: async () => {},
@@ -86,6 +93,7 @@ let spies: ReturnType<typeof vi.spyOn>[];
 beforeEach(async () => {
   h.chart = await computeChartPair();
   h.profile = {}; h.history = []; h.appended = []; h.remembered = []; h.flags = []; h.block = null;
+  h.readings = { data: [], error: null }; h.readCalls = [];
   h.stream.mockReset();
   resetAnswersForTests();
   spies = [vi.spyOn(console, "log"), vi.spyOn(console, "error")].map((s) => s.mockImplementation(() => {}));
@@ -137,6 +145,27 @@ describe("look_up", () => {
     script(calls("look_up", LOOK), says(""));
     expect(await ask("D9", { cards: true })).toContain("failed");
     expect(h.appended.some((m) => m.role === "assistant")).toBe(false);
+  });
+  it("looks up a day from their own stored readings and that day's sky", async () => {
+    const sent = { slot: "morning", title: "A slow start", body: "Keep the first hours for quiet work.", detail: "Moon in the 4th from your Moon." };
+    h.readings = { data: [sent], error: null };
+    script(calls("look_up", { ...LOOK, topics: ["day"], draw: false, from: "2026-11-20" }), says("It said: a slow start."));
+    expect(await ask("what did my reading say on 20 November?")).toBe("It said: a slow start.");
+    const content = result(1).content;
+    for (const v of Object.values(sent)) expect(content).toContain(v);
+    expect(content).toContain("SKY ON THAT DAY");
+    expect(h.readCalls).toHaveLength(1);
+    const ops = h.readCalls[0].ops;
+    expect(ops).toContainEqual({ op: "select", args: ["slot, title, body, detail"] });
+    expect(ops).toContainEqual({ op: "eq", args: ["user_id", ME] });
+    expect(ops).toContainEqual({ op: "eq", args: ["for_date", "2026-11-20"] });
+  });
+  it("tells the model a stored reading could not be read, not that none was sent", async () => {
+    h.readings = { data: null, error: { message: "down" } };
+    script(calls("look_up", { ...LOOK, topics: ["day"], draw: false, from: "2026-11-20" }), says("Sorry."));
+    await ask("yesterday's reading?");
+    expect(result(1).content).toContain("could not be read just now");
+    expect(result(1).content).not.toContain("No reading was sent");
   });
   it("stops calling tools after the last round", async () => {
     script(calls("look_up", LOOK), calls("look_up", LOOK), calls("look_up", LOOK), says("Done."));

@@ -4,7 +4,6 @@ import { scorecard } from "@/lib/memory/scorecard";
 import { useState, type ReactNode } from "react";
 import { groupFacts, type UserFact } from "@/lib/facts/types";
 import { useI18n } from "@/lib/i18n/client";
-import { intlLocale } from "@/lib/i18n/config";
 import {
   canCheck,
   orderPredictions,
@@ -173,7 +172,7 @@ export function KnowledgeList({
                     <Row key={m.conversation_id} onForget={() => forgetSummary(m)} label={m.summary} forgetLabel={f(k.forget, { label: m.summary })} forgetTitle={k.forgetThis}>
                       <span className="block text-sm leading-snug">{m.summary}</span>
                       <span className="mt-1 block text-xs text-muted">
-                        {[shortDate(m.last_message_at, i18n.locale), ...m.topics.map((topic) => t.topics[topic])].filter(Boolean).join(" · ")}
+                        {[shortDate(m.last_message_at, i18n.intl), ...m.topics.map((topic) => t.topics[topic])].filter(Boolean).join(" · ")}
                       </span>
                     </Row>
                   ))}
@@ -190,7 +189,7 @@ export function KnowledgeList({
                       <span className="block text-sm leading-snug">{p.claim}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted">
                         <span>
-                          {[t.topics[p.topic], windowLabel(p.window_start, p.window_end, intlLocale(i18n.locale)), k.confidence[p.confidence] ?? p.confidence].join(" · ")}
+                          {[t.topics[p.topic], windowLabel(p.window_start, p.window_end, i18n.intl), k.confidence[p.confidence] ?? p.confidence].join(" · ")}
                         </span>
                         {p.status !== "open" && <span className="brut-tag">{k.status[p.status]}</span>}
                       </span>
@@ -298,7 +297,8 @@ function Row({
   );
 }
 
-function shortDate(iso: string, locale: Parameters<typeof intlLocale>[0]): string {
+/** When a conversation last spoke: an instant, shown in the reader's (browser's) own zone. */
+function shortDate(iso: string, intl: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(intlLocale(locale), { day: "numeric", month: "short", year: "numeric" });
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(intl, { day: "numeric", month: "short", year: "numeric" });
 }

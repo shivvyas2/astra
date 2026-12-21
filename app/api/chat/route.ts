@@ -12,6 +12,7 @@ import {
   buildMemoryNote,
   systemBlocks,
   ageOn,
+  longDateFor,
 } from "@/lib/astrology/prompt";
 import {
   computeNumerology,
@@ -29,7 +30,7 @@ import {
 } from "@/lib/astrology/transits";
 import { factsFor } from "@/lib/astrology/derived";
 import type { Chart, Tradition, ChatMode } from "@/lib/astrology/types";
-import { getOrCreateConversation, getConversationPerson, setConversationPerson, appendMessage, getMessages } from "@/lib/data/chat";
+import { getOrCreateConversation, getConversationPerson, setConversationPerson, appendMessage, getMessages, pinMemory } from "@/lib/data/chat";
 import { createPerson, getPerson, listPeople, parsePersonInput } from "@/lib/profiles/store";
 import type { PersonRow } from "@/lib/profiles/types";
 import { FAILED_MARK } from "@/lib/compat/matchCard";
@@ -42,12 +43,15 @@ import { crisisRules, hasHelpline, helplineLine, isCrisis, localHelp } from "@/l
 import { recordFlag } from "@/lib/guard/flags";
 import { readScope, SCOPE_RULES, SCOPE_TOOL, type FlagKind } from "@/lib/guard/scope";
 import { withoutCharts } from "@/lib/lookups/chartBlock";
-import { readLookup, runLookup, type Subject } from "@/lib/lookups/run";
+import { readLookup, runLookup, type LookupContext, type StoredReading, type Subject } from "@/lib/lookups/run";
 import { LOOKUP_RULES, LOOKUP_TOOL } from "@/lib/lookups/tool";
 import { chatLanguageRule, isReadingLanguage, loadReadingLanguage, type ReadingLanguage } from "@/lib/astrology/language";
 import { localeForLanguage } from "@/lib/i18n/config";
+import { dateOrder as dateOrderFor, regionFromHeaders } from "@/lib/i18n/region";
 import { messagesFor } from "@/lib/i18n/dictionaries";
 import { selectHistory, HISTORY_BUDGET_CHARS } from "@/lib/data/history";
+import { describeHome, loadResidences, placeForToday } from "@/lib/profiles/residence";
+import { createHash } from "node:crypto";
 import { loadTimeline } from "@/lib/timeline/load";
 import type { Timeline } from "@/lib/timeline/build";
 import { describeTimelineForPrompt, describeUpcomingPeriods } from "@/lib/timeline/describe";
@@ -158,6 +162,9 @@ export async function POST(request: Request) {
   // they are now, which the connection says and the birthplace does not.
   const crisis = isCrisis(body.message);
   const country = request.headers.get("x-vercel-ip-country");
+  // The same header, validated, for the order the reply writes dates in:
+  // month first in the United States, day first elsewhere and when unknown.
+  const dateOrder = dateOrderFor(regionFromHeaders(request.headers).region);
 
   let conversationId: string;
   let messages: Anthropic.MessageParam[];
@@ -187,7 +194,7 @@ export async function POST(request: Request) {
   let attachPersonId: string | null = null;
   let replyLanguage: ReadingLanguage = "english";
   // What look_up may compute from (lib/lookups). Vedic only.
-  let lookups: { self: Subject; other: Subject | null } | null = null;
+  let lookups: Omit<LookupContext, "today" | "find"> | null = null;
 
   try {
     const { data: loaded, error: profileError } = await supabase
@@ -206,14 +213,18 @@ export async function POST(request: Request) {
     const profile = await ensureCurrentChart(loaded as unknown as BirthProfileRow, supabase);
     // Started now, awaited once the chart work is done. None of them reject.
     const memoryLoad = Promise.all([loadFacts(supabase), loadMemories(supabase), loadPredictions(supabase)]);
+    // Where they live now: "today" is read there, the chart stays at birth.
+    const residences = await loadResidences(supabase);
+    const home = placeForToday(profile, residences);
+    const homeLine = describeHome(String(profile.place_name ?? ""), residences);
 
     // "Today"/"now" framed in the USER's timezone (e.g. IST), not the server's,
     // and only to the part of day — a clock time would change the prompt every
     // minute and defeat the cache for no gain in accuracy.
-    const userTz = String(profile.timezone || "UTC");
+    const userTz = home.timezone;
     const nowLocal = DateTime.now().setZone(userTz);
     const today = describeToday({
-      weekdayLongDate: nowLocal.toFormat("cccc, LLLL d, yyyy"),
+      weekdayLongDate: longDateFor(nowLocal, dateOrder),
       hour: nowLocal.hour,
       zone: userTz,
     });
@@ -241,6 +252,7 @@ export async function POST(request: Request) {
         age,
         maxWords,
         personal: personalCycle(String(profile.birth_date), nowLocal.toFormat("yyyy-LL-dd")),
+        dateOrder,
       });
     } else {
       const tradition = body.tradition as Tradition;
@@ -249,7 +261,9 @@ export async function POST(request: Request) {
       // Western readings get no derived facts (no Vedic lordship, aspect,
       // dignity, or dosha technique). See lib/astrology/derived.ts.
       const derived = factsFor(chart);
-      const place = { lat: Number(profile.lat), lng: Number(profile.lng), tradition };
+      // Today's sky over where they live (houses and rising signs of the day
+      // depend on it); the birth chart is untouched.
+      const place = { lat: home.lat, lng: home.lng, tradition };
 
       // Live transits, computed once per day per neighbourhood and shared.
       let transits: string | undefined;
@@ -313,7 +327,18 @@ export async function POST(request: Request) {
       if (timeline) stableSystem += describeTimelineForPrompt(timeline, { tradition });
       if (tradition === "vedic") {
         stableSystem += LOOKUP_RULES;
-        lookups = { self: subjectOf({ ...profile, label: profile.first_name }, chart), other: null };
+        lookups = {
+          self: subjectOf({ ...profile, label: profile.first_name }, chart),
+          other: null,
+          skyPlace: place,
+          home,
+          // Their own readings only, through their own client: the table lets
+          // nobody else read them. An error is null, not an empty day.
+          readings: async (date) => {
+            const { data, error } = await supabase.from("daily_readings").select("slot, title, body, detail").eq("user_id", user.id).eq("for_date", date);
+            return error ? null : ((data ?? []) as StoredReading[]);
+          },
+        };
       }
 
       // A match reading: the other person's chart and the scores from the
@@ -362,7 +387,7 @@ export async function POST(request: Request) {
           : "";
       const upcoming = [upcomingTransits, upcomingPeriods].filter(Boolean).join("\n");
 
-      todaySystem = buildTodaySystem({ today, age, transits, upcoming, maxWords });
+      todaySystem = buildTodaySystem({ today, age, transits, upcoming, maxWords, dateOrder });
       // Saved people change, so they sit with the day, after the cached chart.
       const { people } = await listPeople(supabase);
       todaySystem += describeSavedPeople(people, personInPrompt);
@@ -378,6 +403,7 @@ export async function POST(request: Request) {
     // cached chart above it.
     const language = isReadingLanguage(body.language) ? body.language : await loadReadingLanguage(supabase);
     replyLanguage = language;
+    if (homeLine) todaySystem += `\n\n${homeLine}`;
     todaySystem += chatLanguageRule(language);
     streamError = messagesFor(localeForLanguage(language)).chat.streamError;
 
@@ -403,6 +429,10 @@ export async function POST(request: Request) {
       },
       supabase,
     );
+
+    // The memory block this conversation started with, kept turn to turn so
+    // the history cached behind it stays valid (lib/data/chat.ts pinMemory).
+    memorySystem = await pinMemory(conversationId, memorySystem, supabase);
 
     if (attachPersonId) await setConversationPerson({ userId: user.id, conversationId, personId: attachPersonId }, supabase);
 
@@ -459,6 +489,20 @@ export async function POST(request: Request) {
         : body.message,
     });
     if (!retrying) await appendMessage(conversationId, "user", body.message, supabase);
+    // Which prompt blocks changed since the last turn, as short hashes only
+    // (never the text): a changed block ahead of the history is what makes a
+    // turn rewrite the cache instead of reading it.
+    console.info(
+      JSON.stringify({
+        event: "prompt-shape",
+        conversation: conversationId.slice(0, 8),
+        stable: shortHash(stableSystem),
+        memory: shortHash(memorySystem),
+        today: shortHash(todaySystem),
+        turns: history.length,
+        firstTurn: shortHash(history[0]?.content ?? ""),
+      }),
+    );
   } catch (err) {
     console.error("chat pre-stream error", err);
     claim.settle(null);
@@ -702,7 +746,7 @@ function subjectOf(
 }
 
 /** Runs look_up. Never throws: a failure is told to the model. */
-async function lookUp(call: Anthropic.ToolUseBlock, people: { self: Subject; other: Subject | null }, today: string): Promise<MatchOutcome> {
+async function lookUp(call: Anthropic.ToolUseBlock, people: Omit<LookupContext, "today" | "find">, today: string): Promise<MatchOutcome> {
   const input = readLookup(call.input);
   if (!input) return { kind: "result", content: "That did not arrive in the right shape. Call look_up again.", error: true };
   try {
@@ -800,4 +844,9 @@ async function runMatchTool(
     console.error("chat match tool failed", call.name, err);
     return fail("That did not work just now. Say so plainly and answer what you can from their own chart.");
   }
+}
+
+/** Eight hex characters of a SHA-256: enough to tell two prompt blocks apart in a log. */
+function shortHash(text: string): string {
+  return createHash("sha256").update(text).digest("hex").slice(0, 8);
 }

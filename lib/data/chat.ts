@@ -107,3 +107,28 @@ export async function listConversations(db?: Db) {
     .order("created_at", { ascending: false });
   return data ?? [];
 }
+
+/**
+ * The memory block this conversation reads from (migration 0030): the one it
+ * started with. The block sits ahead of the history in the prompt, and the
+ * memory pass after each reply can add a fact or prediction; rebuilt each
+ * turn, it changed under the conversation and the cached history behind it
+ * had to be written again. Anything learned during the conversation is in
+ * its history already, so keeping the first block loses nothing.
+ *
+ * Returns `fresh` (and keeps it) when nothing is kept yet. Before the
+ * migration, or if the read fails, it is `fresh` every turn, as it was.
+ */
+export async function pinMemory(conversationId: string, fresh: string, db: Db): Promise<string> {
+  try {
+    const { data, error } = await db.from("conversations").select("memory_snapshot").eq("id", conversationId).maybeSingle();
+    if (error) return fresh;
+    const kept = (data as { memory_snapshot?: string | null } | null)?.memory_snapshot;
+    if (typeof kept === "string") return kept;
+    await db.from("conversations").update({ memory_snapshot: fresh }).eq("id", conversationId);
+  } catch (err) {
+    // Only the cache is lost: this turn reads today's notes, as it used to.
+    console.error("memory pin skipped", err);
+  }
+  return fresh;
+}

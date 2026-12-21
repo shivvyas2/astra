@@ -92,6 +92,13 @@ describe("recordUsage", () => {
     await expect(recordUsage({ kind: "daily", model: "claude-sonnet-5-5" })).resolves.toBeUndefined();
   });
 
+  it("records a batch call at half the listed price", () => {
+    const usage = { input_tokens: 1000, output_tokens: 500 };
+    const live = usageRow({ kind: "daily", model: "claude-sonnet-5-5", usage }).cost_usd;
+    expect(live).toBeGreaterThan(0);
+    expect(usageRow({ kind: "daily", model: "claude-sonnet-5-5", usage, batch: true }).cost_usd).toBeCloseTo(live / 2, 10);
+  });
+
   it("records a null user for jobs that have none", () => {
     expect(usageRow({ kind: "alert", model: "claude-opus-5-5" })).toMatchObject({ user_id: null, conversation_id: null, cost_usd: 0 });
   });
