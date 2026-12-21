@@ -16078,6 +16078,230 @@
           }
         }
       }
+    },
+    "Where you live": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "રહેવાની જગ્યા"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रहने की जगह"
+          }
+        }
+      }
+    },
+    "Where you live now": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમે હાલ ક્યાં રહો છો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी आप कहाँ रहते हैं"
+          }
+        }
+      }
+    },
+    "Today's sky and reading times follow your city. Your chart stays at birth.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "આજનું આકાશ અને રીડિંગનો સમય તમારા શહેર પ્રમાણે ચાલે છે. કુંડળી જન્મની જ રહે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आज का आकाश और रीडिंग का समय आपके शहर से चलता है। कुंडली जन्म की ही रहती है।"
+          }
+        }
+      }
+    },
+    "Your chart stays where you were born. Today's sky, muhurat and the time of your daily readings are worked out for where you live. Only the city is kept.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારી કુંડળી જન્મસ્થળની જ રહે છે. આજનું આકાશ, મુહૂર્ત અને રોજના રીડિંગનો સમય તમે જ્યાં રહો છો ત્યાંથી ગણાય છે. ફક્ત શહેર રાખવામાં આવે છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपकी कुंडली जन्मस्थान की ही रहती है। आज का आकाश, मुहूर्त और रोज़ की रीडिंग का समय आपके रहने की जगह से निकलता है। सिर्फ़ शहर रखा जाता है।"
+          }
+        }
+      }
+    },
+    "Not set. Today is read at your birthplace.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "સેટ નથી. આજનું રીડિંગ જન્મસ્થળથી થાય છે."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सेट नहीं है। आज का हाल जन्मस्थान से पढ़ा जाता है।"
+          }
+        }
+      }
+    },
+    "Now: %@, since %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "હાલ: %1$@, %2$@ થી"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी: %1$@, %2$@ से"
+          }
+        }
+      }
+    },
+    "Now: %@": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "હાલ: %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी: %@"
+          }
+        }
+      }
+    },
+    "Search your city": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "તમારું શહેર શોધો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपना शहर खोजें"
+          }
+        }
+      }
+    },
+    "City": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "શહેર"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शहर"
+          }
+        }
+      }
+    },
+    "Year (optional)": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "વર્ષ (જરૂરી નથી)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "साल (ज़रूरी नहीं)"
+          }
+        }
+      }
+    },
+    "Living there since": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ક્યારથી રહો છો"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कब से रह रहे हैं"
+          }
+        }
+      }
+    },
+    "Before that": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "એ પહેલાં"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उससे पहले"
+          }
+        }
+      }
+    },
+    "Could not save where you live. Please try again.": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "રહેવાની જગ્યા સેવ ન થઈ. ફરી પ્રયત્ન કરો."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रहने की जगह सेव नहीं हो पाई। फिर से कोशिश करें।"
+          }
+        }
+      }
+    },
+    "Profile": {
+      "localizations": {
+        "gu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "પ્રોફાઇલ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रोफ़ाइल"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

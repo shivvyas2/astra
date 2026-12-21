@@ -256,16 +256,18 @@ struct ChatView: View {
     // MARK: - Transcript
 
     /// The transcript follows the reading only while the reader is already at
-    /// the bottom. The previous version scrolled to the end on every streamed
-    /// chunk, which fought any attempt to scroll up mid-reading and, because
-    /// the last row kept growing after each jump landed, often left the final
-    /// lines just out of view. Growth is now handled by the scroll anchor, a
-    /// jump happens only on a new turn, and a reader who has scrolled away
-    /// gets a button back to the latest text instead of being dragged there.
+    /// the bottom; a reader who has scrolled away gets a button back to the
+    /// latest text instead of being dragged there.
+    ///
+    /// A plain VStack, not a lazy one. Rows vary from one line to a drawn
+    /// chart, so a lazy stack's estimated heights were wrong: jumping to the
+    /// end landed on empty space, and rows measured late while scrolling up
+    /// shifted the page under the reader's finger. A reading is tens of rows,
+    /// so measuring them all is cheap and every jump lands where it aims.
     private var transcript: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 24) {
                     ForEach(Array(chat.messages.enumerated()), id: \.element.id) { index, message in
                         row(for: message, isLast: index == chat.messages.count - 1)
                             .frame(maxWidth: .infinity, alignment: message.role == .user ? .trailing : .leading)
@@ -290,7 +292,8 @@ struct ChatView: View {
                 )
             }
             .coordinateSpace(name: Self.transcriptSpace)
-            .defaultScrollAnchor(.bottom)
+            .modifier(OpensAtBottom())
+            .modifier(TracksNearBottom(isNearBottom: $isNearBottom))
             .scrollDismissesKeyboard(.interactively)
             // Text scrolls out under the toolbar and into the composer; fade
             // it at both edges so no line is ever sliced in half.
@@ -331,8 +334,18 @@ struct ChatView: View {
             }
             .animation(Theme.motion(.easeInOut(duration: 0.2)), value: isNearBottom)
             .onChange(of: chat.messages.count) { _, _ in
-                // A new turn, which the reader either sent or asked for. One
-                // jump, not one per chunk.
+                // A new turn, which the reader either sent or asked for.
+                // Wait one pass so the new rows are laid out before jumping.
+                Task { @MainActor in
+                    await Task.yield()
+                    proxy.scrollTo(Self.bottomAnchor, anchor: .bottom)
+                }
+            }
+            .onChange(of: chat.messages.last?.content.count ?? 0) { _, _ in
+                // Keep the words arriving in view, but only for a reader who
+                // is following along; scrolling up more than a few lines
+                // stops it, and "Jump to latest" brings them back.
+                guard chat.isStreaming, isNearBottom else { return }
                 proxy.scrollTo(Self.bottomAnchor, anchor: .bottom)
             }
             .onChange(of: chat.isStreaming) { _, streaming in
@@ -351,6 +364,8 @@ struct ChatView: View {
     /// Flips the published flag only when it changes, so scrolling does not
     /// re-render the transcript on every frame.
     private func updateNearBottom() {
+        // iOS 18 and later read the scroll view itself (`TracksNearBottom`).
+        guard #unavailable(iOS 18.0) else { return }
         let distance = scrollMetrics.contentBottom - scrollMetrics.viewportHeight
         let near = distance < 80
         if near != isNearBottom { isNearBottom = near }
@@ -653,6 +668,41 @@ struct ChatView: View {
 final class TranscriptScrollMetrics {
     var contentBottom: CGFloat = 0
     var viewportHeight: CGFloat = 0
+}
+
+/// Opens a reading at its latest line. On iOS 18 and later the bottom anchor
+/// is used only for that first position: anchoring size changes too made
+/// growing text push the page up under a reader who had scrolled back.
+/// Following the stream is done by hand in `transcript` instead.
+private struct OpensAtBottom: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.defaultScrollAnchor(.bottom, for: .initialOffset)
+        } else {
+            content.defaultScrollAnchor(.bottom)
+        }
+    }
+}
+
+/// Whether the reader is within a few lines of the end, read from the scroll
+/// view's own geometry. Measuring the content from inside it (the iOS 17
+/// path) was not updated while scrolling on newer systems, so the transcript
+/// thought the reader was always at the bottom: it dragged them down when an
+/// answer arrived and never offered "Jump to latest".
+private struct TracksNearBottom: ViewModifier {
+    @Binding var isNearBottom: Bool
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollGeometryChange(for: Bool.self) { geo in
+                geo.contentSize.height - geo.visibleRect.maxY < 80
+            } action: { _, near in
+                if near != isNearBottom { isNearBottom = near }
+            }
+        } else {
+            content
+        }
+    }
 }
 
 /// A mask that is opaque except for a short fade at the top and bottom, so

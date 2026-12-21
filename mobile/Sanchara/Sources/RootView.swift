@@ -135,6 +135,10 @@ struct SignedInView: View {
     private let refusals: PictureRefusalMemory = UserDefaultsPictureRefusals()
     @State private var refusedAtLaunch = Set(UserDefaults.standard.stringArray(forKey: UserDefaultsPictureRefusals.key) ?? [])
 
+    /// Set when the picture step ends in this launch, so the main screen
+    /// that follows can ask for a rating (AppRating.takeTurnAfterPicture).
+    @State private var choseAPictureThisLaunch = false
+
     /// Set 8 seconds after the profile is ready, if the chart has not answered.
     @State private var chartWaitExpired = false
 
@@ -158,7 +162,10 @@ struct SignedInView: View {
             case .intake:
                 IntakeView { await profile.load() }
             case .step:
-                ChoosePictureView(profile: profile, onRefused: { refusals.insert(account) }) { pictureStep.finish(account) }
+                ChoosePictureView(profile: profile, onRefused: { refusals.insert(account) }) {
+                    choseAPictureThisLaunch = true
+                    pictureStep.finish(account)
+                }
             case .app:
                 MainTabView(profile: profile)
                     // From here on the step is never shown to this account
@@ -168,7 +175,9 @@ struct SignedInView: View {
                         // A moment after the main screen settles, not over the
                         // launch animation.
                         try? await Task.sleep(for: .seconds(2))
-                        if !Task.isCancelled, AppRating.takeTurnToAsk() { requestReview() }
+                        guard !Task.isCancelled else { return }
+                        let ask = choseAPictureThisLaunch ? AppRating.takeTurnAfterPicture() : AppRating.takeTurnToAsk()
+                        if ask { requestReview() }
                     }
             case .failed(let message):
                 ZStack {

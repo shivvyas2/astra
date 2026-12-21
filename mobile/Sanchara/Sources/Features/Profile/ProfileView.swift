@@ -88,6 +88,7 @@ struct ProfileView: View {
                         languageBlock
 
                         chartNamesBlock
+                        homeBlock
                         accessibilityBlock
                         memoryBlock
                         if PlusStore.isEnabled { PlanRow() }
@@ -309,6 +310,40 @@ struct ProfileView: View {
         chosenLanguage = option
         AppLanguage.shared.apply(code: option.uiCode)
         WidgetRefresh.reloadAll()
+    }
+
+    /// Where they live now: today's sky is read there, the chart stays at birth.
+    private var homeBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Where you live").eyebrow()
+                .padding(.bottom, 4)
+            BrutDivider()
+            NavigationLink {
+                HomePlaceView()
+            } label: {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Where you live now")
+                            .font(.scaled(size: 16, weight: .semibold))
+                            .foregroundStyle(Theme.fg)
+                        Text("Today's sky and reading times follow your city. Your chart stays at birth.")
+                            .font(.brutBody(13))
+                            .foregroundStyle(Theme.muted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.scaled(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityHidden(true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            BrutDivider()
+        }
     }
 
     /// Text size, motion, contrast and shape cues, on top of iOS's own.
