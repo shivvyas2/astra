@@ -221,7 +221,6 @@ struct KundliView: View {
         VStack(alignment: .leading, spacing: 14) {
             if embedded {
                 TabTitle(L10n.string("Charts"), mark: .jupiter) {
-                    namesMenu
                     ProfileAvatarButton()
                 }
             } else {
@@ -231,15 +230,20 @@ struct KundliView: View {
                         .foregroundStyle(Theme.accent)
                         .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 8)
-                    namesMenu
                 }
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(chart.isTimeKnown ? "Lagna (ascendant)" : "Chandra lagna (Moon sign)")
-                    .font(.scaled(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.muted)
-                    .padding(.bottom, 64)
+                // The names choice sits on this row, out of the title's way.
+                HStack(alignment: .center, spacing: 8) {
+                    Text(chart.isTimeKnown ? "Lagna (ascendant)" : "Chandra lagna (Moon sign)")
+                        .font(.scaled(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    namesMenu
+                }
+                .padding(.bottom, 52)
 
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     // Without a birth time the real lagna is a noon guess, so

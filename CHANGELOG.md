@@ -13,7 +13,8 @@ All notable changes to Sanchara are recorded here. The format follows
   Saturn) in a seventies-poster style, placed the same way on every tab, with
   the screen's buttons and your picture beside it. The tab bar uses the same
   marks, and the chosen tab glows in its colour like a neon sign. The planet
-  table under every chart shows each graha's mark beside its name. On You, tapping the picture opens the full picture sheet,
+  table under every chart shows each graha's mark beside its name, and Today's
+  readings and alerts carry the mark of the graha they are about. On You, tapping the picture opens the full picture sheet,
   photo or avatar, instead of the photo library alone.
 - **iPhone 1.3.0: a Charts tab.** Birth, Moon and Navamsa charts up front;
   under Explore more, every divisional chart, Ashtakavarga, Sudarshan Chakra,

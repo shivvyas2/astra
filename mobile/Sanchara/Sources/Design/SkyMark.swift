@@ -8,6 +8,22 @@ enum SkyBody: String, CaseIterable {
     init?(planet: String) {
         self.init(rawValue: planet.lowercased())
     }
+
+    /// The graha an alert is about, from its kinds: the first kind that
+    /// names one wins. Discoveries, and anything unknown, take Jupiter.
+    static func forAlert(kinds: [String]) -> SkyBody {
+        for kind in kinds {
+            switch kind {
+            case "sade_sati", "shani_dhaiya", "kantaka_shani", "shrapit_dosha": return .saturn
+            case "mangal_dosha", "angarak_transit": return .mars
+            case "kaal_sarp", "guru_chandal_transit", "pitru_dosha": return .rahu
+            case "kemadruma": return .moon
+            case "ashtama_surya": return .sun
+            default: continue
+            }
+        }
+        return .jupiter
+    }
 }
 
 /// The sky in a seventies-poster style: thick outlines, flat fills, a sun cut

@@ -786,10 +786,14 @@ struct BrutEmptyState: View {
     let message: String
     /// `nil` shows the Astra mark.
     var systemImage: String? = nil
+    /// A drawn sky mark, shown in place of either.
+    var mark: SkyBody? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let systemImage {
+            if let mark {
+                SkyMark(mark, size: 30)
+            } else if let systemImage {
                 Image(systemName: systemImage)
                     .font(.scaled(size: 20, weight: .medium))
                     .foregroundStyle(Theme.accent)

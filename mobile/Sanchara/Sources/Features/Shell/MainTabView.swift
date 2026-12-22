@@ -57,7 +57,7 @@ struct MainTabView: View {
             switch self {
             case .today: Theme.accent
             case .ask: Theme.ember
-            case .kundli: Theme.fg
+            case .kundli: Theme.cyan
             case .life: Theme.violet
             case .you: Theme.fg
             }

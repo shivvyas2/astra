@@ -36,6 +36,8 @@ enum Theme {
     static let ember = Color(hex: 0xFF6B3D)
     /// `--violet: #7c6cff` — cool. Western, the timeline, the cool colour field.
     static let violet = Color(hex: 0x7C6CFF)
+    /// Neon cyan: the Charts tab's light. Used only for the lit tab.
+    static let cyan = Color(hex: 0x4FE3E0)
     /// Text on a bright fill (lime, bone, ember). Same value as `bg`.
     static let ink = Color(hex: 0x0A0A0B)
 
