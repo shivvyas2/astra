@@ -2,7 +2,8 @@ import type { Locale } from "@/lib/i18n/config";
 
 /**
  * What changed in each App Store version of the iPhone and iPad app, in the
- * words of its App Store "What's New", for /changelog.
+ * words of its App Store "What's New", for /changelog. Versions that changed
+ * nothing in the app itself (1.1.1 had only new store pictures) are left out.
  *
  * Write a version here when it is submitted, without `released`; it stays off
  * the page until it is on the App Store. Then set `released` to the month it
@@ -15,12 +16,15 @@ export type Release = {
   version: string;
   /** The month it went live on the App Store, YYYY-MM. Unset: not live yet. */
   released?: string;
+  /** The version in one line: what it meant for the app. */
+  headline: Record<Locale, string>;
   notes: Record<Locale, ReleaseNote[]>;
 };
 
 export const RELEASES: Release[] = [
   {
     version: "1.3.1",
+    headline: { en: "A new look, drawn by hand", hi: "नया, हाथ से बना रूप", gu: "નવો, હાથે દોરેલો દેખાવ" },
     notes: {
       en: [
         { title: "A fresh look", body: "Today, Ask, Charts and Life each open on one bold title beside a hand-drawn sun, moon or planet, in a seventies-poster style. The tab bar uses the same marks, and the tab you are on glows like a neon sign." },
@@ -41,6 +45,8 @@ export const RELEASES: Release[] = [
   },
   {
     version: "1.3.0",
+    released: "2026-12",
+    headline: { en: "Every chart in one place", hi: "हर कुंडली एक जगह", gu: "દરેક કુંડળી એક જ જગ્યાએ" },
     notes: {
       en: [
         { title: "A Charts tab", body: "Your birth chart, Moon chart and Navamsa up front, and under Explore more: every divisional chart, Ashtakavarga, Sudarshan Chakra, Bhava Chalit, the Sun chart, the sky on any date, and a third level of dasha in Life. Each one says what it is for." },
@@ -65,6 +71,7 @@ export const RELEASES: Release[] = [
   {
     version: "1.2.1",
     released: "2026-11",
+    headline: { en: "Charts in words you know", hi: "कुंडली आपके अपने शब्दों में", gu: "કુંડળી તમારા પોતાના શબ્દોમાં" },
     notes: {
       en: [
         { title: "Chart names your way", body: "Charts in English, Sanskrit, Hindi or Gujarati names: choose in Profile or right on the chart. Full planet names wherever they fit, and \"How to read this chart\" under every one." },
@@ -83,6 +90,7 @@ export const RELEASES: Release[] = [
   {
     version: "1.2",
     released: "2026-11",
+    headline: { en: "Ask learns to read two charts", hi: "Ask अब दो कुंडलियां साथ पढ़ता है", gu: "Ask હવે બે કુંડળી સાથે વાંચે છે" },
     notes: {
       en: [
         { title: "Ask for more of your chart", body: "Ask for your D9, D7 or any divisional chart, every dasha date, Sade Sati, ashtakavarga, or a good day for something. Ask to see a chart and it's drawn right in the conversation. In Vedic readings." },
@@ -111,17 +119,9 @@ export const RELEASES: Release[] = [
     },
   },
   {
-    version: "1.1.1",
-    released: "2026-11",
-    notes: {
-      en: [{ title: "New App Store pictures", body: "The same app as 1.1, with new screenshots for iPhone and iPad on the App Store." }],
-      hi: [{ title: "App Store की नई तस्वीरें", body: "वही ऐप जो 1.1 में था, App Store पर iPhone और iPad की नई तस्वीरों के साथ।" }],
-      gu: [{ title: "App Store નાં નવાં ચિત્રો", body: "એ જ ઍપ જે 1.1 માં હતી, App Store પર iPhone અને iPad નાં નવાં ચિત્રો સાથે." }],
-    },
-  },
-  {
     version: "1.1",
     released: "2026-11",
+    headline: { en: "A bigger screen, an easier way in", hi: "बड़ी स्क्रीन, आसान साइन-इन", gu: "મોટી સ્ક્રીન, સરળ સાઇન-ઇન" },
     notes: {
       en: [
         { title: "Astrya on iPad", body: "A sidebar keeps Today, Ask, Kundli and Life in view, your kundli opens with the chart and its details side by side, and the app turns with your iPad in any orientation." },
@@ -139,7 +139,8 @@ export const RELEASES: Release[] = [
   },
   {
     version: "1.0",
-    released: "2026-10",
+    released: "2026-11",
+    headline: { en: "On the App Store for the first time", hi: "App Store पर पहली बार", gu: "App Store પર પહેલી વાર" },
     notes: {
       en: [{ title: "The first Astrya", body: "Your kundli, worked out from your birth details. A reading for each day on Today, Ask to talk through your chart, and Life, the timeline of your dashas." }],
       hi: [{ title: "पहला Astrya", body: "आपकी जन्म की जानकारी से बनी कुंडली। Today पर हर दिन की रीडिंग, अपनी कुंडली पर बात करने के लिए Ask, और Life, आपकी दशाओं की समयरेखा।" }],
@@ -147,6 +148,17 @@ export const RELEASES: Release[] = [
     },
   },
 ];
+
+/** Where the timeline begins: the website, before there was an app to download. */
+export const WEB_START: Omit<Release, "version"> & { released: string } = {
+  released: "2026-09",
+  headline: { en: "It starts on the web", hi: "शुरुआत वेब से", gu: "શરૂઆત વેબથી" },
+  notes: {
+    en: [{ title: "The first version", body: "A website that works out your birth chart, Vedic or Western, and lets you talk it through, with your dasha periods drawn as a life timeline." }],
+    hi: [{ title: "पहला वर्शन", body: "एक वेबसाइट जो आपकी वैदिक या पश्चिमी जन्म कुंडली बनाती है और उस पर बात करने देती है, आपकी दशाओं की जीवन समयरेखा के साथ।" }],
+    gu: [{ title: "પહેલું વર્ઝન", body: "એક વેબસાઇટ જે તમારી વૈદિક કે પશ્ચિમી જન્મ કુંડળી બનાવે છે અને તેના વિશે વાત કરવા દે છે, તમારી દશાઓની જીવન સમયરેખા સાથે." }],
+  },
+};
 
 /** The versions on the App Store, newest first: what /changelog shows. */
 export function releasedVersions(releases: readonly Release[] = RELEASES): Release[] {

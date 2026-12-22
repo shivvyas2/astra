@@ -10,7 +10,7 @@ export const gu: Messages = {
     termsTitle: "શરતો · Astrya",
     termsDescription: "Astrya વાપરવાની શરતો: તે શું છે, શું નથી, અને તમે શેના પર સંમત થાઓ છો.",
     changelogTitle: "નવું શું છે · Astrya",
-    changelogDescription: "iPhone અને iPad માટે Astrya નું દરેક અપડેટ, વર્ઝન પ્રમાણે.",
+    changelogDescription: "iPhone અને iPad માટે Astrya કેવી રીતે ઘડાયું, વર્ઝન પ્રમાણે.",
   },
 
   common: {
@@ -27,8 +27,9 @@ export const gu: Messages = {
     privacy: "ગોપનીયતા",
     terms: "શરતો",
     changelog: "નવું શું છે",
-    changelogIntro: "iPhone અને iPad ની Astrya ઍપનું દરેક અપડેટ, સૌથી નવું સૌથી ઉપર.",
+    changelogIntro: "Astrya કેવી રીતે ઘડાયું: ઍપને બદલનારું દરેક વર્ઝન, સૌથી નવું સૌથી ઉપર.",
     changelogVersion: "વર્ઝન {version}",
+    changelogWeb: "વેબ પર",
     getTheApp: "App Store પરથી Astrya મેળવો",
     privacyPolicy: "ગોપનીયતા નીતિ",
     termsOfUse: "ઉપયોગની શરતો",

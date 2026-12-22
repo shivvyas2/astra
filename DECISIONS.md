@@ -3,6 +3,24 @@
 Why the project is built the way it is. Newest first. Each entry says what
 changed, why, what else was possible, and what it costs.
 
+## 2026-12-22: The What's new page became a timeline
+
+**What changed.** `/changelog` is drawn as one line from the first website to
+the newest version. Each version has a one-line headline above its notes.
+1.3.0 is shown now that it is live, 1.0 is dated November (the App Store says
+5 November, not October), and 1.1.1 is left out because it only changed the
+store pictures. `CHANGELOG.md` opens with a table of every app version.
+
+**Why.** A list says what changed; the line also shows how the app grew, which
+is what a new visitor wants to know.
+
+**Alternatives.** A separate story page (it would repeat the changelog and go
+stale on its own). Building it from git history (no upkeep, but it reads like
+notes for developers).
+
+**Tradeoffs.** Each version needs one more line, in three languages, and
+someone has to decide whether a version is worth showing.
+
 ## 2026-12-21: A public What's new page, one entry per App Store version
 
 **What changed.** The website has `/changelog`, which lists every App Store

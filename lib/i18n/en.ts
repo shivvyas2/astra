@@ -23,7 +23,7 @@ export const en = {
     termsTitle: "Terms · Astrya",
     termsDescription: "The terms for using Astrya: what it is, what it is not, and what you agree to.",
     changelogTitle: "What's new · Astrya",
-    changelogDescription: "Every Astrya update for iPhone and iPad, version by version.",
+    changelogDescription: "How Astrya for iPhone and iPad took shape, version by version.",
   },
 
   common: {
@@ -40,8 +40,9 @@ export const en = {
     privacy: "Privacy",
     terms: "Terms",
     changelog: "What's new",
-    changelogIntro: "Every update to the Astrya app for iPhone and iPad, newest first.",
+    changelogIntro: "How Astrya took shape: every version that changed the app, newest first.",
     changelogVersion: "Version {version}",
+    changelogWeb: "On the web",
     getTheApp: "Get Astrya on the App Store",
     privacyPolicy: "Privacy policy",
     termsOfUse: "Terms of use",
