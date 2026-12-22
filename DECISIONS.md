@@ -3,6 +3,27 @@
 Why the project is built the way it is. Newest first. Each entry says what
 changed, why, what else was possible, and what it costs.
 
+## 2026-12-21: A public What's new page, one entry per App Store version
+
+**What changed.** The website has `/changelog`, which lists every App Store
+version of the iPhone and iPad app, newest first, in English, Hindi and
+Gujarati. The notes live in `lib/releases.ts` as typed data. A version is
+written there when it goes to App Review and appears on the page only once it
+has a release month.
+
+**Why.** The App Store shows only the latest "What's New", and `CHANGELOG.md`
+is written for developers: it mixes web and app work and talks about costs and
+internals. People deciding whether to update wanted one plain page per version.
+
+**Alternatives.** Rendering `CHANGELOG.md` (the wrong audience, and it has no
+per-version sections for the app). Fetching the notes live from App Store
+Connect (needs the API key on the server and a slow call on every visit, for
+text that changes a few times a month).
+
+**Tradeoffs.** One more file to update per release, by hand. A test checks
+every version has all three languages and that the months run newest first, so
+a missing translation fails CI instead of showing a blank section.
+
 ## 2026-12-21: Drawn sky marks and one-word tab titles (iPhone)
 
 **What changed.** The four tabs each had three stacked lines: a small label, a
