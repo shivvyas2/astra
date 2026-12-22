@@ -143,6 +143,10 @@ struct ChartPlanetTable: View {
     @ViewBuilder
     private func name(_ planet: ChartPlanet) -> some View {
         let line = HStack(alignment: .firstTextBaseline, spacing: 6) {
+            if let mark = SkyBody(planet: planet.name) {
+                SkyMark(mark, size: 18)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 }
+            }
             Text(planet.name(in: script) + (planet.retrograde ? " ℞" : ""))
                 .font(.scaled(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.fg)

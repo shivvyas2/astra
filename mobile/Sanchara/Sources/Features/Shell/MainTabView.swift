@@ -30,6 +30,17 @@ struct MainTabView: View {
             }
         }
 
+        /// The drawn mark: the tab bar, the sidebar and the tab's own title.
+        var mark: SkyBody {
+            switch self {
+            case .today: .sun
+            case .ask: .moon
+            case .kundli: .jupiter
+            case .life: .saturn
+            case .you: .venus
+            }
+        }
+
         var symbol: String {
             switch self {
             case .today: "sun.max.fill"
@@ -46,7 +57,7 @@ struct MainTabView: View {
             switch self {
             case .today: Theme.accent
             case .ask: Theme.ember
-            case .kundli: Theme.fg
+            case .kundli: Theme.cyan
             case .life: Theme.violet
             case .you: Theme.fg
             }
@@ -320,11 +331,9 @@ struct MainTabView: View {
                     Atmosphere(mood: .dusk)
                     ScrollView {
                         VStack(alignment: .leading, spacing: 20) {
-                            ScreenHeader(
-                                eyebrow: L10n.string("Birth chart"),
-                                title: L10n.string("Your kundli"),
-                                blurb: L10n.string("Where every planet sat the moment you were born.")
-                            )
+                            TabTitle(L10n.string("Charts"), mark: .jupiter) {
+                                ProfileAvatarButton()
+                            }
                             BrutEmptyState(
                                 title: L10n.string("Loading your chart"),
                                 message: L10n.string("Your kundli draws from the chart we computed at sign-up. If this stays empty, check your connection and pull down or tap Try again."),
@@ -334,13 +343,14 @@ struct MainTabView: View {
                                 Task { await profile.load() }
                             }
                         }
-                        .padding(20)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 20)
                     }
                     .refreshable { await profile.load() }
                 }
                 .clearsTabBar()
-                .navigationTitle("")
-                .toolbarBackground(.hidden, for: .navigationBar)
+                .toolbar(.hidden, for: .navigationBar)
             }
         }
     }
@@ -476,9 +486,7 @@ struct BrutTabBar: View {
                     withAnimation(Theme.snap) { selection = tab }
                 } label: {
                     VStack(spacing: 3) {
-                        Image(systemName: tab.symbol)
-                            .font(.scaled(size: 16, weight: .semibold))
-                            .frame(height: 20)
+                        NeonMark(tab: tab, selected: selected, size: 24)
                             .overlay(alignment: .topTrailing) {
                                 if count > 0 {
                                     Text(count > 9 ? "9+" : "\(count)")
@@ -498,13 +506,12 @@ struct BrutTabBar: View {
                             .minimumScaleFactor(0.7)
                     }
                     .padding(.horizontal, 2)
-                    .foregroundStyle(selected ? Theme.ink : Theme.muted)
+                    .foregroundStyle(selected ? tab.color : Theme.muted)
+                    .neonText(selected ? tab.color : nil)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
                     .background {
-                        if selected {
-                            Capsule().fill(tab.color)
-                        }
+                        if selected { NeonCapsule(color: tab.color) }
                     }
                     .contentShape(Capsule())
                 }
@@ -594,11 +601,10 @@ struct BrutSidebar: View {
             withAnimation(Theme.snap) { selection = tab }
         } label: {
             HStack(spacing: 12) {
-                Image(systemName: tab.symbol)
-                    .font(.scaled(size: 17, weight: .semibold))
-                    .frame(width: 24)
+                NeonMark(tab: tab, selected: selected, size: 26)
                 Text(tab.title)
                     .font(.scaled(size: 16, weight: .semibold))
+                    .neonText(selected ? tab.color : nil)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Spacer(minLength: 8)
@@ -608,17 +614,15 @@ struct BrutSidebar: View {
                         .foregroundStyle(Theme.ink)
                         .padding(.horizontal, 6)
                         .frame(minWidth: 20, minHeight: 20)
-                        .background(Capsule().fill(selected ? Theme.ink.opacity(0.18) : Theme.accent))
+                        .background(Capsule().fill(Theme.accent))
                         .accessibilityHidden(true)
                 }
             }
-            .foregroundStyle(selected ? Theme.ink : Theme.muted)
+            .foregroundStyle(selected ? tab.color : Theme.muted)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
             .background {
-                if selected {
-                    Capsule().fill(tab.color)
-                }
+                if selected { NeonCapsule(color: tab.color) }
             }
             .contentShape(Capsule())
         }
@@ -654,5 +658,45 @@ struct BrutSidebar: View {
         .hoverEffect(.highlight)
         .accessibilityLabel("You")
         .accessibilityHint("Birth details, photo, and your account")
+    }
+}
+
+// MARK: - Neon
+
+/// A tab's mark, lit when chosen: full colour with a halo in the tab's
+/// colour, like a sign switched on. The others stay unlit, dimmed and
+/// greyed, so the lit one is told apart by light as well as hue.
+struct NeonMark: View {
+    let tab: MainTabView.Tab
+    let selected: Bool
+    var size: CGFloat = 24
+
+    var body: some View {
+        SkyMark(tab.mark, size: size)
+            .saturation(selected ? 1 : 0.15)
+            .opacity(selected ? 1 : 0.55)
+            .shadow(color: selected ? tab.color.opacity(0.9) : .clear, radius: 3)
+            .shadow(color: selected ? tab.color.opacity(0.55) : .clear, radius: 9)
+            .animation(Theme.snap, value: selected)
+    }
+}
+
+/// The chosen tab's outline: a thin tube of light around a dark capsule.
+struct NeonCapsule: View {
+    let color: Color
+
+    var body: some View {
+        Capsule()
+            .fill(color.opacity(0.10))
+            .overlay(Capsule().strokeBorder(color, lineWidth: 1.5))
+            .shadow(color: color.opacity(0.75), radius: 6)
+            .shadow(color: color.opacity(0.35), radius: 14)
+    }
+}
+
+extension View {
+    /// A soft glow behind text in `color`; nil leaves the text unlit.
+    func neonText(_ color: Color?) -> some View {
+        shadow(color: (color ?? .clear).opacity(0.8), radius: 4)
     }
 }

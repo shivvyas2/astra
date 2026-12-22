@@ -136,14 +136,10 @@ struct InboxView: View {
     /// The date as a figure: "05" large, the month beside it on the
     /// baseline, the weekday under it — then what the screen is for.
     private var todayHeader: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Text("Today")
-                    .font(.scaled(size: 13, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
+        VStack(alignment: .leading, spacing: 14) {
+            TabTitle(L10n.string("Today"), mark: .sun) {
                 if embedded {
-                    Spacer(minLength: 8)
-                    // This tab hides its bar, so You sits beside the label.
+                    // This tab hides its bar, so You sits beside the title.
                     ProfileAvatarButton()
                 }
             }
@@ -154,16 +150,10 @@ struct InboxView: View {
                 size: 88,
                 unitColor: Theme.fg
             )
-            Text("A reading every morning and night, written from today's sky and your chart. Alerts come only when a dosha or hard transit starts or ends.")
-                .font(.brutBody(15))
-                .foregroundStyle(Theme.muted)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Self.todayTitle())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L10n.string("Today, \(Self.todayTitle()). A reading every morning and night, written from today's sky and your chart. Alerts come only when a dosha or hard transit starts or ends."))
-        .accessibilityAddTraits(.isHeader)
     }
 
     // MARK: - Picker
@@ -223,7 +213,7 @@ struct InboxView: View {
             BrutEmptyState(
                 title: L10n.string("Your first reading is on its way"),
                 message: L10n.string("A reading arrives every morning and every night, written from that day's sky and your chart. The next one lands here at the start of your morning or evening, and they collect by date."),
-                systemImage: "sun.max"
+                mark: .sun
             )
             // No dead end: the chart can be read right now.
             SancharaPrimaryButton(title: L10n.string("Ask about today now"), kind: .accent) {
@@ -302,10 +292,7 @@ struct InboxView: View {
 
     private func row(for reading: DailyReading) -> some View {
         HStack(alignment: .center, spacing: 14) {
-            iconCircle(
-                reading.isMorning ? "sun.max" : "moon.stars",
-                tint: reading.isMorning ? Theme.accent : Theme.violet
-            )
+            markCircle(reading.isMorning ? .sun : .moon)
             .opacity(reading.isUnread ? 1 : 0.6)
 
             VStack(alignment: .leading, spacing: 4) {
@@ -343,7 +330,7 @@ struct InboxView: View {
             BrutEmptyState(
                 title: L10n.string("Nothing flagged"),
                 message: L10n.string("When a dosha or a hard transit starts or ends in your chart, an alert lands here the same day. Until then, quiet is good news."),
-                systemImage: "bell"
+                mark: .saturn
             )
             ViewMoreRow(title: L10n.string("Ask what's ahead this month")) {
                 askNow(L10n.string("What transits are coming up for me this month, and what should I watch for?"))
@@ -364,6 +351,8 @@ struct InboxView: View {
 
     private func alertRow(_ alert: SancharaAlert) -> some View {
         HStack(alignment: .center, spacing: 14) {
+            markCircle(SkyBody.forAlert(kinds: alert.kinds))
+                .opacity(alert.isUnread ? 1 : 0.6)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
                     BrutTag(text: severityLabel(alert.severity), fill: severityColor(alert.severity), textColor: Theme.ink)
@@ -400,12 +389,10 @@ struct InboxView: View {
 
     // MARK: - Pieces
 
-    /// A round, outlined tile for a row's icon.
-    private func iconCircle(_ systemImage: String, tint: Color) -> some View {
-        Image(systemName: systemImage)
-            .font(.scaled(size: 14, weight: .semibold))
-            .foregroundStyle(tint)
-            .frame(width: 36, height: 36)
+    /// A round, outlined tile holding a row's sky mark.
+    private func markCircle(_ mark: SkyBody) -> some View {
+        SkyMark(mark, size: 24)
+            .frame(width: 40, height: 40)
             .background {
                 Circle().fill(Theme.fg.opacity(0.04))
                 Circle().strokeBorder(Theme.line, lineWidth: Theme.lineWidth)
@@ -442,10 +429,7 @@ struct DailyReadingView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         HStack(spacing: 8) {
-                            Image(systemName: reading.isMorning ? "sun.max" : "moon.stars")
-                                .font(.scaled(size: 12, weight: .bold))
-                                .foregroundStyle(reading.isMorning ? Theme.accent : Theme.violet)
-                                .accessibilityHidden(true)
+                            SkyMark(reading.isMorning ? .sun : .moon, size: 18)
                             Text(verbatim: "\(reading.slotLabel) · \(DailyReadingDay(date: reading.forDate, readings: []).label)")
                                 .eyebrow()
                         }

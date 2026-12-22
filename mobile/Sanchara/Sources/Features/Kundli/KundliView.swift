@@ -70,8 +70,10 @@ struct KundliView: View {
                             chartColumn
                             detailColumn
                         }
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 24)
+                        // As a tab, the title row sits where Today's does.
+                        .padding(.horizontal, embedded ? 16 : 20)
+                        .padding(.top, embedded ? 8 : 24)
+                        .padding(.bottom, 24)
                         .readableColumn(480)
                     }
                 }
@@ -93,15 +95,15 @@ struct KundliView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    if embedded {
-                        ProfileAvatarButton()
-                    } else {
+                    if !embedded {
                         Button("Done") { dismiss() }
                             .font(.scaled(size: 14, weight: .bold))
                             .foregroundStyle(Theme.fg)
                     }
                 }
             }
+            // As a tab the title row carries You, as on Today.
+            .toolbar(embedded ? .hidden : .automatic, for: .navigationBar)
             .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
         }
         .presentationBackground(Theme.bg)
@@ -217,32 +219,31 @@ struct KundliView: View {
     /// leads.
     private var hero: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    HStack(spacing: 8) {
-                        Text("Birth chart")
-                            .font(.scaled(size: 13, weight: .semibold))
-                            .foregroundStyle(Theme.accent)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.isHeader)
-                    Spacer(minLength: 8)
-                    namesMenu
+            if embedded {
+                TabTitle(L10n.string("Charts"), mark: .jupiter) {
+                    ProfileAvatarButton()
                 }
-                if embedded {
-                    Text("Where every planet sat the moment you were born. Tap a house to see what it holds.")
-                        .font(.brutBody(15))
-                        .foregroundStyle(Theme.muted)
-                        .lineSpacing(2)
-                        .fixedSize(horizontal: false, vertical: true)
+            } else {
+                HStack(spacing: 8) {
+                    Text("Birth chart")
+                        .font(.scaled(size: 13, weight: .semibold))
+                        .foregroundStyle(Theme.accent)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 8)
                 }
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                Text(chart.isTimeKnown ? "Lagna (ascendant)" : "Chandra lagna (Moon sign)")
-                    .font(.scaled(size: 13, weight: .medium))
-                    .foregroundStyle(Theme.muted)
-                    .padding(.bottom, 64)
+                // The names choice sits on this row, out of the title's way.
+                HStack(alignment: .center, spacing: 8) {
+                    Text(chart.isTimeKnown ? "Lagna (ascendant)" : "Chandra lagna (Moon sign)")
+                        .font(.scaled(size: 13, weight: .medium))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                    namesMenu
+                }
+                .padding(.bottom, 52)
 
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     // Without a birth time the real lagna is a noon guess, so

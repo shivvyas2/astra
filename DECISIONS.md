@@ -3,6 +3,40 @@
 Why the project is built the way it is. Newest first. Each entry says what
 changed, why, what else was possible, and what it costs.
 
+## 2026-12-21: Drawn sky marks and one-word tab titles (iPhone)
+
+**What changed.** The four tabs each had three stacked lines: a small label, a
+title and a grey sentence. Each now opens on one bold word (Today, Ask,
+Charts, Life) beside a drawn mark: sun, moon, Jupiter, Saturn, placed
+identically on each tab (navigation bar hidden, the screen's buttons and the
+picture on the right of the title). The grey sentence was dropped; the tab
+bar's VoiceOver hint still says what each tab is for. The tab bar uses the same
+marks; the chosen tab is lit in its colour (a glowing outline, not a solid
+fill) and the others are dimmed and greyed, so the choice reads by light as
+well as hue. The nine grahas got marks in one style (thick
+outline, flat fill, stripes, crater dots), shown beside each name in the
+planet table. Tapping the picture on You opens the full picture sheet (photo
+or one of the twelve avatars) instead of the photo library alone.
+
+**Why.** The headers repeated what the tab bar already says and pushed content
+down. The avatars could only be reached through Edit birth details.
+
+**How the marks are drawn.** In code, with `Canvas` on a 100 by 100 grid that
+is scaled to the requested size, using the app's four theme colours. One
+drawing stays sharp from a 44 pt title down to an 18 pt table row, needs no
+image assets, and changes colour with the theme.
+
+**Alternatives.** Image assets per size (more files, blurry if scaled, a
+redraw for every colour change). SF Symbols (no sun with stripes or crescent
+with craters, and the same look as every other app). Marks inside the chart
+houses themselves: the houses are tight kite shapes that already shrink text
+to fit, so the marks went to the planet table, where there is room, and the
+names stay beside them for people who know the letters.
+
+**Tradeoffs.** A first-time user sees less guidance on each screen; the
+welcome tour and the empty states still explain them. Glow is drawn with
+stacked shadows, which cost a little rendering on the bar. The twelve avatar portraits are not redrawn yet.
+
 ## 2026-12-21: Where you live now, and cheaper prompts without lowering quality
 
 **What changed.** Users can save the city they live in now (web Profile, iPhone Profile ›
