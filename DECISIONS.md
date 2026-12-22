@@ -18,7 +18,10 @@ is what a new visitor wants to know.
 stale on its own). Building it from git history (no upkeep, but it reads like
 notes for developers).
 
-**Tradeoffs.** Each version needs one more line, in three languages, and
+**English only.** The notes were in three languages at first. Translating each
+release was work nobody needed, so the page has English and no language switch.
+
+**Tradeoffs.** Hindi and Gujarati readers get an English page here, and
 someone has to decide whether a version is worth showing.
 
 ## 2026-12-21: A public What's new page, one entry per App Store version

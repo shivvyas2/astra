@@ -9,8 +9,6 @@ export const gu: Messages = {
     privacyDescription: "Astrya શું માહિતી રાખે છે, રીડિંગ લખવા Anthropic ને શું મોકલે છે, અને તેને કેવી રીતે કાઢી નાખવી.",
     termsTitle: "શરતો · Astrya",
     termsDescription: "Astrya વાપરવાની શરતો: તે શું છે, શું નથી, અને તમે શેના પર સંમત થાઓ છો.",
-    changelogTitle: "નવું શું છે · Astrya",
-    changelogDescription: "iPhone અને iPad માટે Astrya કેવી રીતે ઘડાયું, વર્ઝન પ્રમાણે.",
   },
 
   common: {
@@ -27,9 +25,6 @@ export const gu: Messages = {
     privacy: "ગોપનીયતા",
     terms: "શરતો",
     changelog: "નવું શું છે",
-    changelogIntro: "Astrya કેવી રીતે ઘડાયું: ઍપને બદલનારું દરેક વર્ઝન, સૌથી નવું સૌથી ઉપર.",
-    changelogVersion: "વર્ઝન {version}",
-    changelogWeb: "વેબ પર",
     getTheApp: "App Store પરથી Astrya મેળવો",
     privacyPolicy: "ગોપનીયતા નીતિ",
     termsOfUse: "ઉપયોગની શરતો",

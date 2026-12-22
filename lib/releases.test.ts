@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { LOCALES } from "@/lib/i18n/config";
 import { RELEASES, WEB_START, releasedVersions } from "./releases";
 
 describe("releases", () => {
-  it("has every version in every language, with no empty or em-dashed note", () => {
+  it("has a headline and notes for every version, with no empty or em-dashed text", () => {
     for (const r of [...RELEASES, { ...WEB_START, version: "web" }]) {
-      const counts = LOCALES.map((l) => r.notes[l].length);
-      expect(new Set(counts).size, `${r.version} has a different number of notes per language`).toBe(1);
-      for (const l of LOCALES) {
-        expect(r.headline[l].trim(), `${r.version} ${l} headline`).toBeTruthy();
-        expect(r.headline[l], `${r.version} ${l} headline`).not.toContain("—");
-        for (const n of r.notes[l]) {
-          expect(n.title.trim() && n.body.trim(), `${r.version} ${l}`).toBeTruthy();
-          expect(`${n.title} ${n.body}`, `${r.version} ${l}`).not.toContain("—");
-        }
+      expect(r.notes.length, r.version).toBeGreaterThan(0);
+      for (const text of [r.headline, ...r.notes.flatMap((n) => [n.title, n.body])]) {
+        expect(text.trim(), r.version).toBeTruthy();
+        expect(text, r.version).not.toContain("—");
       }
     }
   });
@@ -26,10 +20,9 @@ describe("releases", () => {
   });
 
   it("keeps versions that are not on the App Store off the page", () => {
-    const headline = { en: "", hi: "", gu: "" };
     const shown = releasedVersions([
-      { version: "2.0", headline, notes: { en: [], hi: [], gu: [] } },
-      { version: "1.9", released: "2027-01", headline, notes: { en: [], hi: [], gu: [] } },
+      { version: "2.0", headline: "", notes: [] },
+      { version: "1.9", released: "2027-01", headline: "", notes: [] },
     ]);
     expect(shown.map((r) => r.version)).toEqual(["1.9"]);
   });
