@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { CITIES } from "@/lib/tools/cities";
 import { SITE, TOOL_LOCALES, TOOLS, toolPath } from "@/lib/tools/paths";
 
-/** The pages worth finding: the landing page, the legal pages and every free tool in every language. */
+/** The pages worth finding: the landing page, the changelog, the legal pages and every free tool in every language. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   const alternates = (path: (l: (typeof TOOL_LOCALES)[number]) => string) => ({ languages: Object.fromEntries(TOOL_LOCALES.map((l) => [l, `${SITE}${path(l)}`])) });
@@ -16,6 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: SITE, lastModified: now, changeFrequency: "weekly", priority: 1 },
     ...tools,
     ...cities,
+    { url: `${SITE}/changelog`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${SITE}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE}/terms`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
   ];

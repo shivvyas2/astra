@@ -8,6 +8,10 @@ All notable changes to Sanchara are recorded here. The format follows
 
 ### Added
 
+- **A What's new page on the web.** `/changelog` lists every App Store version
+  of the iPhone and iPad app, newest first, in English, Hindi and Gujarati,
+  linked from the landing page footer. A version is written in
+  `lib/releases.ts` when it is submitted and shows once it has a release month.
 - **iPhone: drawn sky marks and one-word tab titles.** Today, Ask, Charts and
   Life each open on one bold title beside a drawn mark (sun, moon, Jupiter,
   Saturn) in a seventies-poster style, placed the same way on every tab, with

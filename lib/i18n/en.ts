@@ -22,6 +22,8 @@ export const en = {
     privacyDescription: "What Astrya collects, what it sends to Anthropic to write readings, and how to delete it.",
     termsTitle: "Terms · Astrya",
     termsDescription: "The terms for using Astrya: what it is, what it is not, and what you agree to.",
+    changelogTitle: "What's new · Astrya",
+    changelogDescription: "Every Astrya update for iPhone and iPad, version by version.",
   },
 
   common: {
@@ -37,6 +39,10 @@ export const en = {
     optional: "Optional",
     privacy: "Privacy",
     terms: "Terms",
+    changelog: "What's new",
+    changelogIntro: "Every update to the Astrya app for iPhone and iPad, newest first.",
+    changelogVersion: "Version {version}",
+    getTheApp: "Get Astrya on the App Store",
     privacyPolicy: "Privacy policy",
     termsOfUse: "Terms of use",
     signOut: "Sign out",

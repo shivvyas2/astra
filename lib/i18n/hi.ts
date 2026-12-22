@@ -9,6 +9,8 @@ export const hi: Messages = {
     privacyDescription: "Astrya क्या जानकारी रखता है, रीडिंग लिखने के लिए Anthropic को क्या भेजता है, और उसे कैसे मिटाएं।",
     termsTitle: "शर्तें · Astrya",
     termsDescription: "Astrya इस्तेमाल करने की शर्तें: यह क्या है, क्या नहीं है, और आप किस बात पर सहमत होते हैं।",
+    changelogTitle: "नया क्या है · Astrya",
+    changelogDescription: "iPhone और iPad के लिए Astrya का हर अपडेट, वर्शन दर वर्शन।",
   },
 
   common: {
@@ -24,6 +26,10 @@ export const hi: Messages = {
     optional: "वैकल्पिक",
     privacy: "निजता",
     terms: "शर्तें",
+    changelog: "नया क्या है",
+    changelogIntro: "iPhone और iPad के Astrya ऐप का हर अपडेट, सबसे नया सबसे ऊपर।",
+    changelogVersion: "वर्शन {version}",
+    getTheApp: "App Store से Astrya लें",
     privacyPolicy: "निजता नीति",
     termsOfUse: "उपयोग की शर्तें",
     signOut: "साइन आउट",
