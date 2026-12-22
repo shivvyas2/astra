@@ -37,6 +37,8 @@ export const en = {
     optional: "Optional",
     privacy: "Privacy",
     terms: "Terms",
+    changelog: "What's new",
+    getTheApp: "Get Astrya on the App Store",
     privacyPolicy: "Privacy policy",
     termsOfUse: "Terms of use",
     signOut: "Sign out",

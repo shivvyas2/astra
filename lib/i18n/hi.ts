@@ -24,6 +24,8 @@ export const hi: Messages = {
     optional: "वैकल्पिक",
     privacy: "निजता",
     terms: "शर्तें",
+    changelog: "नया क्या है",
+    getTheApp: "App Store से Astrya लें",
     privacyPolicy: "निजता नीति",
     termsOfUse: "उपयोग की शर्तें",
     signOut: "साइन आउट",

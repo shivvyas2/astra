@@ -173,6 +173,7 @@ export default function CosmicHero() {
           <span className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <LocaleSwitcher />
             <span className="flex gap-4">
+              <Link href="/changelog" className="underline underline-offset-4 hover:text-fg">{t.common.changelog}</Link>
               <Link href="/privacy" className="underline underline-offset-4 hover:text-fg">{t.common.privacy}</Link>
               <Link href="/terms" className="underline underline-offset-4 hover:text-fg">{t.common.terms}</Link>
             </span>

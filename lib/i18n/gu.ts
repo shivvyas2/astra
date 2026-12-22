@@ -24,6 +24,8 @@ export const gu: Messages = {
     optional: "વૈકલ્પિક",
     privacy: "ગોપનીયતા",
     terms: "શરતો",
+    changelog: "નવું શું છે",
+    getTheApp: "App Store પરથી Astrya મેળવો",
     privacyPolicy: "ગોપનીયતા નીતિ",
     termsOfUse: "ઉપયોગની શરતો",
     signOut: "સાઇન આઉટ",

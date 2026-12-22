@@ -4,10 +4,31 @@ All notable changes to Sanchara are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## App versions
+
+Every version of the iPhone and iPad app. The website shows the same history
+at [/changelog](https://astra.shivvyas.com/changelog), from `lib/releases.ts`.
+
+| Version | App Store | What it brought |
+| --- | --- | --- |
+| 1.3.1 | Not yet, on TestFlight | Drawn sky marks, neon tab bar, one-word titles, picture sheet from You |
+| 1.3.0 | December 2026 | Charts tab with every divisional chart, where you live now, avatars, new introduction |
+| 1.2.1 | November 2026 | Chart names in English, Sanskrit, Hindi or Gujarati |
+| 1.2 | November 2026 | Matching in chat, chart look-ups, hand-drawn kundli, sign-in codes, retry |
+| 1.1.1 | November 2026 | New App Store pictures only |
+| 1.1 | November 2026 | iPad layout, phone number sign-in |
+| 1.0 | November 2026 | First App Store version |
+
+The detailed entries below cover the website, the server and the app together.
+
 ## [Unreleased]
 
 ### Added
 
+- **A What's new page on the web.** `/changelog` lists every App Store version
+  of the iPhone and iPad app, newest first, in English, Hindi and Gujarati,
+  linked from the landing page footer. A version is written in
+  `lib/releases.ts` when it is submitted and shows once it has a release month.
 - **iPhone: drawn sky marks and one-word tab titles.** Today, Ask, Charts and
   Life each open on one bold title beside a drawn mark (sun, moon, Jupiter,
   Saturn) in a seventies-poster style, placed the same way on every tab, with

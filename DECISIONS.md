@@ -3,6 +3,48 @@
 Why the project is built the way it is. Newest first. Each entry says what
 changed, why, what else was possible, and what it costs.
 
+## 2026-12-22: The What's new page became a timeline
+
+**What changed.** `/changelog` is drawn as one line from the first website to
+the newest version. Each version has a one-line headline above its notes.
+1.3.0 is shown now that it is live, 1.0 is dated November (the App Store says
+5 November, not October), and 1.1.1 is left out because it only changed the
+store pictures. `CHANGELOG.md` opens with a table of every app version.
+
+**Why.** A list says what changed; the line also shows how the app grew, which
+is what a new visitor wants to know.
+
+**Alternatives.** A separate story page (it would repeat the changelog and go
+stale on its own). Building it from git history (no upkeep, but it reads like
+notes for developers).
+
+**English only.** The notes were in three languages at first. Translating each
+release was work nobody needed, so the page has English and no language switch.
+
+**Tradeoffs.** Hindi and Gujarati readers get an English page here, and
+someone has to decide whether a version is worth showing.
+
+## 2026-12-21: A public What's new page, one entry per App Store version
+
+**What changed.** The website has `/changelog`, which lists every App Store
+version of the iPhone and iPad app, newest first, in English, Hindi and
+Gujarati. The notes live in `lib/releases.ts` as typed data. A version is
+written there when it goes to App Review and appears on the page only once it
+has a release month.
+
+**Why.** The App Store shows only the latest "What's New", and `CHANGELOG.md`
+is written for developers: it mixes web and app work and talks about costs and
+internals. People deciding whether to update wanted one plain page per version.
+
+**Alternatives.** Rendering `CHANGELOG.md` (the wrong audience, and it has no
+per-version sections for the app). Fetching the notes live from App Store
+Connect (needs the API key on the server and a slow call on every visit, for
+text that changes a few times a month).
+
+**Tradeoffs.** One more file to update per release, by hand. A test checks
+every version has all three languages and that the months run newest first, so
+a missing translation fails CI instead of showing a blank section.
+
 ## 2026-12-21: Drawn sky marks and one-word tab titles (iPhone)
 
 **What changed.** The four tabs each had three stacked lines: a small label, a
