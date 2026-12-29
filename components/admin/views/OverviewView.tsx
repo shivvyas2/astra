@@ -9,7 +9,8 @@ import { AdminShell } from "@/components/AdminShell";
 import { AreaChart } from "@/components/admin/AreaChart";
 import { Bars, Ring, Stat } from "@/components/admin/Figures";
 import { IconCalendar } from "@/components/admin/icons";
-import { fmtCompact, fmtInt, fmtPct, fmtUsd, initials } from "@/lib/admin/format";
+import { fmtCompact, fmtInt, fmtPct, fmtUsd } from "@/lib/admin/format";
+import { Avatar } from "@/components/admin/Avatar";
 
 export const RANGES = [7, 30, 90];
 const MODE_LABEL = { vedic: "Vedic", western: "Western", numerology: "Numerology" } as const;
@@ -188,9 +189,7 @@ export function OverviewView({ o, pulse, sponsor, limits, limitsStatus }: { o: O
                 <li key={u.id} style={{ borderTop: i ? "1px solid var(--adm-hair)" : undefined }}>
                   <Link href={`/admin/users/${u.id}`} className="flex items-center gap-3 rounded-2xl px-1 py-2.5 hover:bg-white/60">
                     <span className="adm-label w-5 text-right tabular-nums">{i + 1}</span>
-                    <span className="adm-avatar" aria-hidden="true">
-                      {initials(u.name, u.email)}
-                    </span>
+                    <Avatar name={u.name} email={u.email} avatarUrl={u.avatarUrl} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm">{u.name || u.email || u.id}</span>
                       <span className="adm-label block truncate">{u.email}</span>

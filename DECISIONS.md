@@ -3,6 +3,23 @@
 Why the project is built the way it is. Newest first. Each entry says what
 changed, why, what else was possible, and what it costs.
 
+## 2026-12-29: profile pictures in the web admin
+
+**What changed.** The admin's lists, user page and transcripts show each
+person's first name, last name and profile picture. Without a picture, or when
+it fails to load, they show initials.
+
+**Why.** Initials made people hard to tell apart. A picture is only loaded from
+the project's own storage: a person can write their own picture address, and an
+outside one would make the admin's browser contact a stranger's server.
+
+**Alternatives.** Load any https address, which is simpler but leaks the
+admin's visit. Or copy every picture through our server, which is safe but adds
+cost for small files that are already public.
+
+**Trade-off.** Only the profile picture is shown. The app has no photo gallery
+and never receives a person's other photos, so there is nothing more to show.
+
 ## 2026-12-22: The What's new page became a timeline
 
 **What changed.** `/changelog` is drawn as one line from the first website to

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { en } from "@/lib/i18n/en";
 import { adminPulse, BURST, burstsOf, loadPeople, stageOf } from "./pulse";
 import { memoryDb } from "./testDb";
+import { vi } from "vitest";
+
+vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
 
 const NOW = new Date("2026-11-25T12:00:00.000Z");
 const ago = (days: number, hours = 0) => new Date(NOW.getTime() - days * 86_400_000 - hours * 3_600_000).toISOString();
@@ -21,7 +24,7 @@ function db(extra: Record<string, unknown[]> = {}, missing: string[] = []) {
     ],
     tables: {
       admins: [{ user_id: "boss" }],
-      birth_profiles: ["boss", "detailed", "agreed", "once", "back"].map((user_id) => ({ user_id, first_name: user_id, last_name: "" })),
+      birth_profiles: ["boss", "detailed", "agreed", "once", "back"].map((user_id) => ({ user_id, first_name: user_id, last_name: user_id === "back" ? "Mehta" : "", avatar_url: user_id === "back" ? "https://project.supabase.co/storage/v1/object/public/avatars/back.png" : "http://project.supabase.co/storage/v1/object/public/avatars/x.png" })),
       ai_consents: ["agreed", "once", "back"].map((user_id) => ({ user_id })),
       conversations: [{ id: "c1", user_id: "once" }, { id: "c2", user_id: "back" }, { id: "c3", user_id: "boss" }, { id: "c4", user_id: "agreed" }],
       messages: [
@@ -64,13 +67,16 @@ describe("the pulse", () => {
   it("lists what went unanswered, with no words from it", async () => {
     const p = await adminPulse(db(), 30, NOW);
     expect(p.failures).toMatchObject({ unanswered: 1, people: 1, neverConfirmed: 1 });
-    expect(p.failures.recent[0]).toMatchObject({ conversationId: "c2", name: "back" });
+    expect(p.failures.recent[0]).toMatchObject({ conversationId: "c2", name: "back Mehta", firstName: "back", lastName: "Mehta", avatarUrl: "https://project.supabase.co/storage/v1/object/public/avatars/back.png" });
     expect(JSON.stringify(p)).not.toContain("q2");
   });
   it("flags repeats, not a single slip, and forgets after a week", async () => {
     const flags = (user_id: string, kind: string, n: number, days = 1) => Array.from({ length: n }, () => ({ user_id, kind, created_at: ago(days) }));
     const p = await adminPulse(db({ chat_flags: [...flags("once", "off_topic", 4), ...flags("back", "off_topic", 5), ...flags("bare", "abuse", 1), ...flags("detailed", "instructions", 9, 8), ...flags("boss", "abuse", 3)] }), 30, NOW);
     expect(p.flags.users.map((u) => u.id).sort()).toEqual(["back", "bare"]);
+    expect(p.flags.users.find((u) => u.id === "back")).toMatchObject({ name: "back Mehta", firstName: "back", lastName: "Mehta", avatarUrl: "https://project.supabase.co/storage/v1/object/public/avatars/back.png" });
+    // No profile row: empty names, no picture.
+    expect(p.flags.users.find((u) => u.id === "bare")).toMatchObject({ name: "", firstName: "", lastName: "", avatarUrl: null });
     expect(p.flags).toMatchObject({ offTopic7: 9, abuse7: 1, instructions7: 0 });
   });
   it("works before its migration", async () => {

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AreaChart } from "@/components/admin/AreaChart";
+import { Avatar } from "@/components/admin/Avatar";
 import { Stat } from "@/components/admin/Figures";
 import { STAGE_LABEL } from "@/components/admin/stages";
 import { fmtAgo, fmtInt, fmtPct } from "@/lib/admin/format";
@@ -98,7 +99,10 @@ export function PulseCards({ p }: { p: Pulse }) {
               {p.failures.recent.map((r, i) => (
                 <li key={`${r.conversationId}${r.at}`} style={{ borderTop: i ? "1px solid var(--adm-hair)" : undefined }}>
                   <Link href={`/admin/conversations/${r.conversationId}`} className="flex min-h-[44px] items-center justify-between gap-3 text-sm">
-                    <span className="min-w-0 truncate">{r.name}</span>
+                    <span className="flex min-w-0 items-center gap-3">
+                      <Avatar name={r.name} email="" avatarUrl={r.avatarUrl} />
+                      <span className="min-w-0 truncate">{r.name}</span>
+                    </span>
                     <span className="adm-label whitespace-nowrap">{fmtAgo(r.at)}</span>
                   </Link>
                 </li>
@@ -122,6 +126,7 @@ export function PulseCards({ p }: { p: Pulse }) {
             {p.flags.users.map((u, i) => (
               <li key={u.id} style={{ borderTop: i ? "1px solid var(--adm-hair)" : undefined }}>
                 <Link href={`/admin/users/${u.id}`} className="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <Avatar name={u.name} email={u.email} avatarUrl={u.avatarUrl} />
                   <span className="min-w-0 flex-1 truncate text-sm">{u.name || u.email || u.id}</span>
                   {u.reasons.map((r) => (
                     <span key={r} className="adm-chip adm-chip--outline">{r}</span>

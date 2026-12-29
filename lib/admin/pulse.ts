@@ -3,7 +3,8 @@ import { en } from "@/lib/i18n/en";
 import { gu } from "@/lib/i18n/gu";
 import { hi } from "@/lib/i18n/hi";
 import { isMissingRelation } from "@/lib/usage/record";
-import { authUsers, dayKey, DAY_MS, fullName, iso, later, rows, utcDayStart, type AdminDb, type AuthUser, type Conv, type Msg, type Profile } from "./stats";
+import { personOf } from "./person";
+import { authUsers, dayKey, DAY_MS, iso, later, rows, utcDayStart, type AdminDb, type AuthUser, type Conv, type Msg, type Profile } from "./stats";
 import { STAGES, type Flagged, type Pulse, type Stage } from "./types";
 
 /**
@@ -48,7 +49,7 @@ export async function loadPeople(db: AdminDb): Promise<People & { convUser: Map<
   const [all, admins, profiles, consents, convs, msgs, seen, openings] = await Promise.all([
     authUsers(db),
     rows<{ user_id: string }>(db, "admins", "user_id"),
-    rows<Profile>(db, "birth_profiles", "user_id, first_name, last_name"),
+    rows<Profile>(db, "birth_profiles", "user_id, first_name, last_name, avatar_url"),
     rows<{ user_id: string }>(db, "ai_consents", "user_id"),
     rows<Conv>(db, "conversations", "id, user_id"),
     rows<Msg>(db, "messages", "conversation_id, role, created_at"),
@@ -145,7 +146,8 @@ export async function adminPulse(db: AdminDb, daysIn = 30, now: Date = new Date(
   unanswered.sort((a, b) => b.at.localeCompare(a.at));
 
   // ---- who to look at
-  const names = new Map(people.profiles.map((p) => [p.user_id, fullName(p)]));
+  const persons = new Map(people.profiles.map((p) => [p.user_id, personOf(p)]));
+  const personFor = (id: string) => persons.get(id) ?? personOf(undefined);
   const emails = new Map(users.map((u) => [u.id, u.email ?? ""]));
   const tally = new Map<string, Record<string, number>>();
   for (const f of flags) {
@@ -164,7 +166,7 @@ export async function adminPulse(db: AdminDb, daysIn = 30, now: Date = new Date(
     if ((t.instructions ?? 0) >= FLAG_AFTER.instructions) reasons.push(`${t.instructions} tried to change its rules`);
     if ((t.off_topic ?? 0) >= FLAG_AFTER.off_topic) reasons.push(`${t.off_topic} off topic`);
     if (bursts.has(id)) reasons.push(`${bursts.get(id)} questions in ${BURST.minutes} minutes`);
-    if (reasons.length) flagged.push({ id, name: names.get(id) ?? "", email: emails.get(id) ?? "", reasons });
+    if (reasons.length) flagged.push({ id, ...personFor(id), email: emails.get(id) ?? "", reasons });
   }
 
   return {
@@ -185,7 +187,7 @@ export async function adminPulse(db: AdminDb, daysIn = 30, now: Date = new Date(
       questions,
       unanswered: unanswered.length,
       people: new Set(unanswered.map((u) => u.userId)).size,
-      recent: unanswered.slice(0, UNANSWERED_SHOWN).map((u) => ({ ...u, name: names.get(u.userId) || emails.get(u.userId) || "Unnamed" })),
+      recent: unanswered.slice(0, UNANSWERED_SHOWN).map((u) => ({ ...u, ...personFor(u.userId), name: personFor(u.userId).name || emails.get(u.userId) || "Unnamed" })),
       neverConfirmed: users.filter((u) => stage.get(u.id) === "signed_up").length,
     },
     flags: {

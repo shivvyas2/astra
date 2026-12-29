@@ -9,7 +9,9 @@ import { AreaChart } from "@/components/admin/AreaChart";
 import { Stat } from "@/components/admin/Figures";
 import { Timeline } from "@/components/admin/Timeline";
 import { IconChat, IconCoins, IconMemory, IconTimeline } from "@/components/admin/icons";
-import { fmtAgo, fmtDate, fmtInt, fmtPct, fmtUsd, initials } from "@/lib/admin/format";
+import { fmtAgo, fmtDate, fmtInt, fmtPct, fmtUsd } from "@/lib/admin/format";
+import { Avatar } from "@/components/admin/Avatar";
+import { namePart } from "@/lib/admin/person";
 import { sendPasswordReset, generateLoginLink, sendSetupReminder, confirmEmailNow } from "@/app/admin/actions";
 
 const TABS = [
@@ -96,17 +98,23 @@ export function UserView({ d, sp, limits, plus, unconfirmed }: {
       {/* profile card + stat strip, as the reference's patient card and vitals */}
       <section className="mb-5 grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div className="adm-card flex gap-4">
-          <span className="adm-avatar adm-avatar--lg" aria-hidden="true">
-            {initials(user.name, user.email)}
-          </span>
+          <Avatar name={user.name} email={user.email} avatarUrl={user.avatarUrl} size="lg" />
           <div className="min-w-0 flex-1">
             <div className="adm-label">
               {birth?.place || "No birth place"}
               {birth?.timezone ? ` · ${birth.timezone}` : ""}
             </div>
-            <div className="mt-1 text-lg leading-tight" style={{ overflowWrap: "anywhere" }}>
-              {user.name || "(no profile yet)"}
-            </div>
+            {(["First name", "Last name"] as const).map((label) => {
+              const part = namePart(label === "First name" ? user.firstName : user.lastName, user.hasProfile);
+              return (
+                <div key={label} className="mt-1">
+                  <div className="adm-label">{label}</div>
+                  <div className={part.muted ? "adm-label" : "text-lg leading-tight"} style={{ overflowWrap: "anywhere" }}>
+                    {part.text}
+                  </div>
+                </div>
+              );
+            })}
             <div className="adm-label mt-0.5 truncate">{user.email}</div>
             <div className="mt-3 flex flex-wrap gap-1.5">
               <span className={`adm-chip ${user.plan === "plus" ? "adm-chip--dark" : "adm-chip--white"}`}>{user.plan === "plus" ? "Plus" : "Free"}</span>
