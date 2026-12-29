@@ -3,6 +3,20 @@
 Why the project is built the way it is. Newest first. Each entry says what
 changed, why, what else was possible, and what it costs.
 
+## 2026-12-29: tap a picture in the admin to see it full screen
+
+**What changed.** On a person's page and at the top of a chat, tapping the
+profile picture opens it full screen. A tap, the Close button or Esc closes it.
+
+**Why.** An 84 px picture is too small to look at properly.
+
+**Alternatives.** A photo viewer library, for one picture with no zooming or
+swiping. The browser's own `<dialog>` already keeps keyboard focus inside,
+handles Esc and sits above everything.
+
+**Trade-off.** In lists a tap still opens the person, because the whole row is
+a link and a button cannot sit inside one. The picture is one tap further away.
+
 ## 2026-12-29: profile pictures in the web admin
 
 **What changed.** The admin's lists, user page and transcripts show each

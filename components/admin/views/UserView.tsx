@@ -98,7 +98,7 @@ export function UserView({ d, sp, limits, plus, unconfirmed }: {
       {/* profile card + stat strip, as the reference's patient card and vitals */}
       <section className="mb-5 grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div className="adm-card flex gap-4">
-          <Avatar name={user.name} email={user.email} avatarUrl={user.avatarUrl} size="lg" />
+          <Avatar name={user.name} email={user.email} avatarUrl={user.avatarUrl} size="lg" zoom />
           <div className="min-w-0 flex-1">
             <div className="adm-label">
               {birth?.place || "No birth place"}

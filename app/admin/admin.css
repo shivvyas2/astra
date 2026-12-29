@@ -251,6 +251,24 @@ a.adm-round:hover { transform: scale(1.04); }
 .adm-avatar img { width: 100%; height: 100%; object-fit: cover; }
 .adm-avatar--lg { width: 84px; height: 84px; border-radius: 26px; font-size: 1.5rem; }
 
+/* A picture that opens full screen: the button hugs the circle, 44px to tap. */
+.adm-zoom { position: relative; flex: none; align-self: flex-start; padding: 0; border: 0; border-radius: 999px; background: none; cursor: zoom-in; }
+.adm-zoom--lg { border-radius: 26px; }
+.adm-zoom::after { content: ""; position: absolute; inset: -2px; }
+.adm-photo {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; border: 0;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: rgb(20 20 19 / 0.94); cursor: zoom-out;
+}
+.adm-photo::backdrop { background: none; }
+.adm-photo img { width: 100%; height: 100%; object-fit: contain; }
+.adm-photo-close {
+  position: absolute; top: max(16px, env(safe-area-inset-top)); right: 16px; min-height: 44px; padding: 0 20px;
+  border: 0; border-radius: 999px; background: #fff; color: var(--adm-ink); font-size: 0.875rem; cursor: pointer;
+}
+.adm-photo :focus-visible { outline: 3px solid var(--adm-lime); }
+body:has(.adm-photo[open]) { overflow: hidden; }
+
 /* ---------------------------------------------------------------- charts */
 
 .adm-chart { position: relative; width: 100%; touch-action: pan-y; }

@@ -19,7 +19,7 @@ export function TranscriptView({ data }: { data: AdminConversation }) {
             </span>
           </div>
           <div className="mt-3 flex items-center gap-3">
-            <Avatar name={person.name} email="" avatarUrl={person.avatarUrl} />
+            <Avatar name={person.name} email="" avatarUrl={person.avatarUrl} zoom />
             <span className="min-w-0 truncate text-sm">{person.name || "(no profile yet)"}</span>
           </div>
           <h2 className="mt-2 text-xl leading-snug" style={{ overflowWrap: "anywhere" }}>
