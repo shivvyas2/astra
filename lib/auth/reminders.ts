@@ -77,6 +77,19 @@ export function reminderEmail(): Mail {
   });
 }
 
+/** From the admin, to someone whose account works but who never entered birth details. */
+export function birthDetailsEmail(): Mail {
+  return card({
+    subject: "Add your birth details to see your chart",
+    heading: "Your chart needs one more step.",
+    body: "Your Astrya account is ready, but it has no birth details yet. Add your birth date, place and time, and you can see your chart and ask about it. If you don't know the time, you can say so.",
+    button: "Add birth details",
+    link: `${SITE}/app/intake`,
+    note: "You can also open Astrya on your iPhone and carry on there.",
+    footer: "You are getting this because you have an Astrya account. If you don't want to use it, ignore this email.",
+  });
+}
+
 /** From the admin's "Send password reset": the code is asked for in their own browser. */
 export function resetInviteEmail(): Mail {
   return card({

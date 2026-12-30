@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { asksForReview } from "./reviewAsk";
 
 /**
  * A note one person on the team writes to one user. It lands in their Alerts
@@ -20,22 +21,26 @@ export function parseTeamMessage(v: unknown): string | null {
   return text && text.length <= TEAM_MAX ? text : null;
 }
 
+/** A note as read: a link shows its words, not its address. */
+export const plainNote = (text: string) => text.replace(/\[([^\]]+)\]\([^)\s]+\)/g, "$1");
+
 /** What the lock screen and the list show. */
 export function teamPreview(text: string): string {
-  const line = text.replace(/\s+/g, " ").trim();
+  const line = plainNote(text).replace(/\s+/g, " ").trim();
   return line.length <= PREVIEW ? line : `${line.slice(0, PREVIEW - 1).trimEnd()}…`;
 }
 
 /**
- * Saves the note, then notifies. Returns how many devices were reached, or
- * null when it was not saved. A failed notification does not lose the note.
+ * Saves the note, then notifies. Returns how many devices were reached,
+ * "quiet" for a review request (saved, never notified), or null when it was
+ * not saved. A failed notification does not lose the note.
  */
 export async function sendTeamMessage(
   db: SupabaseClient,
   userId: string,
   text: string,
   push: (p: { title: string; body: string; alertId: string; kind: "alert"; threadId: string }) => Promise<number>,
-): Promise<number | null> {
+): Promise<number | "quiet" | null> {
   const body = teamPreview(text);
   const { data, error } = await db
     .from("alerts")
@@ -46,6 +51,7 @@ export async function sendTeamMessage(
     console.error("team message: not saved", error?.message);
     return null;
   }
+  if (asksForReview(text)) return "quiet";
   try {
     return await push({ title: TEAM_TITLE, body, alertId: String(data.id), kind: "alert", threadId: "sanchara-team" });
   } catch (err) {
