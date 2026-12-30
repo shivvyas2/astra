@@ -6,6 +6,7 @@ import { TOPIC_LABEL, windowLabel, type Topic } from "@/lib/memory/types";
 import { personalTiming } from "@/lib/timing/engine";
 import { skyEvents } from "@/lib/timing/sky";
 import { isTender, namesIn } from "./voice";
+import { TEAM_KIND } from "@/lib/admin/teamMessage";
 
 /**
  * What a notification can be about for one person: their own history in
@@ -59,14 +60,15 @@ export async function loadPushContext(db: SupabaseClient, args: { userId: string
 
   const [readings, alerts, facts, memories, predictions, asked] = await Promise.all([
     rows(db.from("daily_readings").select("title, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(RECENT)),
-    rows(db.from("alerts").select("title, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(RECENT)),
+    rows(db.from("alerts").select("title, kinds, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(RECENT)),
     rows(db.from("user_facts").select("fact, category, updated_at").eq("user_id", userId).order("updated_at", { ascending: false }).limit(12)),
     rows(db.from("conversation_memories").select("summary, topics, last_message_at").eq("user_id", userId).gte("last_message_at", monthAgo).order("last_message_at", { ascending: false }).limit(4)),
     rows(db.from("predictions").select("topic, claim, window_start, window_end, confidence").eq("user_id", userId).eq("status", "open").lte("window_start", soon).gte("window_end", weekAgo).order("window_start", { ascending: true }).limit(4)),
     rows(db.from("messages").select("content, created_at, conversations!inner(user_id)").eq("conversations.user_id", userId).eq("role", "user").gte("created_at", monthAgo).order("created_at", { ascending: false }).limit(12)),
   ]);
 
-  const recent = [...readings, ...alerts]
+  // A note the team wrote by hand is not one of Astrya's own titles.
+  const recent = [...readings, ...alerts.filter((a) => !(Array.isArray(a.kinds) && a.kinds.includes(TEAM_KIND)))]
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
     .map((r) => String(r.title))
     .slice(0, RECENT);
