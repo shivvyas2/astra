@@ -11,10 +11,11 @@ import { Timeline } from "@/components/admin/Timeline";
 import { IconChat, IconCoins, IconMemory, IconTimeline } from "@/components/admin/icons";
 import { fmtAgo, fmtDate, fmtInt, fmtPct, fmtUsd } from "@/lib/admin/format";
 import { Avatar } from "@/components/admin/Avatar";
+import { missingParts } from "@/lib/admin/completeness";
 import { MessageCard } from "@/components/admin/MessageCard";
 import type { TeamMessage } from "@/lib/admin/teamMessage";
 import { namePart } from "@/lib/admin/person";
-import { sendPasswordReset, generateLoginLink, sendSetupReminder, confirmEmailNow } from "@/app/admin/actions";
+import { sendPasswordReset, generateLoginLink, sendSetupReminder, sendBirthDetailsEmail, confirmEmailNow } from "@/app/admin/actions";
 
 const TABS = [
   { id: "timeline", label: "Timeline", icon: <IconTimeline /> },
@@ -35,6 +36,8 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 const SETUP_NOTES: Record<string, string> = {
   sent: "Finish-setting-up email sent.",
   confirmed: "Email marked as confirmed. They can sign in with their password now.",
+  detailssent: "Email sent, asking them to add their birth details.",
+  hasdetails: "Not sent: they have added their birth details already.",
   already: "This email is already confirmed.",
   nokey: "Not sent: RESEND_API_KEY is not set in Vercel.",
   failed: "That did not work. Try again in a minute.",
@@ -67,6 +70,24 @@ function UnconfirmedCard({ userId, codeSentAt, reminderSentAt }: { userId: strin
         The email links to sign-in, which sends a fresh code. Confirm only for someone you have heard from at
         this address. Or generate a login link below and send it to them yourself.
       </p>
+    </section>
+  );
+}
+
+/** The account works but has no birth details: only an email can reach them. */
+function NoDetailsCard({ userId, email }: { userId: string; email: string }) {
+  return (
+    <section className="adm-card mb-5">
+      <h2 className="font-medium">No birth details yet</h2>
+      <p className="adm-label mt-1">
+        They cannot open Alerts until they add them, so a message would not be seen. {email ? "An email can ask them instead." : "They have no email address on their account."}
+      </p>
+      {email && (
+        <form action={sendBirthDetailsEmail} className="mt-3">
+          <input type="hidden" name="user_id" value={userId} />
+          <button className="adm-pill adm-pill--sm adm-pill--dark" type="submit">Email them to add birth details</button>
+        </form>
+      )}
     </section>
   );
 }
@@ -175,7 +196,16 @@ export function UserView({ d, sp, limits, plus, unconfirmed, history }: {
       </section>
 
       {unconfirmed && <UnconfirmedCard userId={id} {...unconfirmed} />}
-      <MessageCard userId={id} name={user.firstName || "them"} sent={sp.sent} history={history} />
+      {!unconfirmed && !user.hasProfile && <NoDetailsCard userId={id} email={user.email} />}
+      {user.hasProfile && (
+        <MessageCard
+          userId={id}
+          firstName={user.firstName}
+          sent={sp.sent}
+          history={history}
+          missing={missingParts({ ...user, place: birth?.place ?? "", timeKnown: birth?.timeKnown ?? false })}
+        />
+      )}
 
       {plus && <PlusCard userId={id} state={plus} status={sp.plus} />}
 

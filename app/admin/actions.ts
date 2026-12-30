@@ -9,7 +9,7 @@ import { grantPlus, isGrantDuration, revokePlus } from "@/lib/admin/plus";
 import { parseTeamMessage, sendTeamMessage } from "@/lib/admin/teamMessage";
 import { ApnsClient } from "@/lib/push/apns";
 import { pushToUserDevices } from "@/lib/push/devices";
-import { reminderEmail, resetInviteEmail, runSignupReminders, sendWithResend } from "@/lib/auth/reminders";
+import { birthDetailsEmail, reminderEmail, resetInviteEmail, runSignupReminders, sendWithResend } from "@/lib/auth/reminders";
 
 // Generate a one-time login link for a user (impersonate for testing) WITHOUT
 // their password. Open it in a private window to sign in as that user.
@@ -121,6 +121,21 @@ export async function sendSetupReminder(formData: FormData) {
   redirect(`/admin/users/${userId}?setup=sent`);
 }
 
+/** Emails someone whose account works but who never entered birth details. They cannot open Alerts yet, so a note would not reach them. */
+export async function sendBirthDetailsEmail(formData: FormData) {
+  await requireAdmin();
+  const userId = String(formData.get("user_id"));
+  const db = createAdminSupabase();
+  const [{ data }, profile] = await Promise.all([
+    db.auth.admin.getUserById(userId),
+    db.from("birth_profiles").select("user_id").eq("user_id", userId).maybeSingle(),
+  ]);
+  if (profile.data) redirect(`/admin/users/${userId}?setup=hasdetails`);
+  if (profile.error || !data?.user?.email) redirect(`/admin/users/${userId}?setup=failed`);
+  const why = await sendWithResend(data.user.email, birthDetailsEmail());
+  redirect(`/admin/users/${userId}?setup=${why === "no key" ? "nokey" : why ? "failed" : "detailssent"}`);
+}
+
 /**
  * Marks the email as confirmed without a code, so they can sign in with their
  * password straight away. Only for someone you have heard from at that
@@ -151,7 +166,7 @@ export async function messageUser(formData: FormData) {
   if (!text) redirect(`${back}?sent=invalid#message`);
   const db = createAdminSupabase();
   const apns = new ApnsClient();
-  let reached: number | null;
+  let reached: Awaited<ReturnType<typeof sendTeamMessage>>;
   try {
     reached = await sendTeamMessage(db, userId, text, (p) => pushToUserDevices(db, apns, userId, p));
   } finally {

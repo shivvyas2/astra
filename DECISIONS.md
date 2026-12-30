@@ -3,6 +3,38 @@
 Why the project is built the way it is. Newest first. Each entry says what
 changed, why, what else was possible, and what it costs.
 
+## 2026-12-29: asking one person to complete their profile
+
+**What changed.** On a person's page the admin can fill in a note that names
+what they are missing, in English, Hindi or Gujarati, and edit it before
+sending. Someone with no birth details at all gets an email instead.
+
+**Why.** Without birth details the app opens on the setup form, so a note in
+Alerts would never be read. The channel follows what the person can reach.
+
+**Alternatives.** Reminding everyone automatically. The app already asks for a
+photo by itself; a person writing to a person should stay a choice.
+
+**Trade-off.** The admin picks the language by hand. The email is in English
+only, like the other account emails, and can be sent more than once.
+
+## 2026-12-29: asking one person for an App Store review
+
+**What changed.** The admin's message box can fill in a review request in
+English, Hindi or Gujarati, with the App Store link and a feedback address. It
+can be edited before sending. It goes to the person's Alerts without a
+notification.
+
+**Why.** Apple does not allow notifications for promotion or custom rating
+prompts. A quiet note with a link does not interrupt anyone. The server decides
+from the link in the text, so an edited or hand-written request is quiet too.
+
+**Alternatives.** A pop-up the admin can trigger: seen more, but it is the
+custom prompt Apple rejects. The app already shows Apple's own rating sheet.
+
+**Trade-off.** Fewer people will see it, and Apple never says who left a review.
+Everyone gets the same wording and nothing is offered for a review.
+
 ## 2026-12-29: messages from the team go to Alerts, not into the chat
 
 **What changed.** From a person's page or one of their chats, an admin can

@@ -55,7 +55,7 @@ export function TranscriptView({ data, sent, history }: { data: AdminConversatio
           {messages.at(-1)?.role === "user" && <li className="text-sm text-ember">This question was never answered.</li>}
         </ol>
 
-        <MessageCard userId={c.userId} name={person.firstName || "them"} conversationId={c.id} sent={sent} history={history} />
+        <MessageCard userId={c.userId} firstName={person.firstName} conversationId={c.id} sent={sent} history={history} />
       </div>
     </AdminShell>
   );

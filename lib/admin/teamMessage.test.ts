@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { REVIEW_LANGUAGES, reviewDraft } from "./reviewAsk";
 import { parseTeamMessage, sendTeamMessage, TEAM_MAX, teamPreview } from "./teamMessage";
 
 function fakeDb(error: { message: string } | null = null) {
@@ -33,6 +34,19 @@ describe("a note from the team", () => {
     expect(await sendTeamMessage(db, "u1", "Your chart is fixed.", push)).toBe(2);
     expect(inserted).toEqual([{ table: "alerts", user_id: "u1", severity: "info", kinds: ["team"], title: "From the Astrya team", body: "Your chart is fixed.", detail: "Your chart is fixed." }]);
     expect(push).toHaveBeenCalledWith({ title: "From the Astrya team", body: "Your chart is fixed.", alertId: "a1", kind: "alert", threadId: "sanchara-team" });
+  });
+  it("saves a review request in every language, but never notifies about it", async () => {
+    for (const { key } of REVIEW_LANGUAGES) {
+      const text = parseTeamMessage(reviewDraft(key, "Mira", "help@example.com"))!;
+      expect(text).toContain("Mira");
+      expect(teamPreview(text)).not.toContain("http");
+      const { db, inserted } = fakeDb();
+      const push = vi.fn(async () => 1);
+      expect(await sendTeamMessage(db, "u1", text, push)).toBe("quiet");
+      expect(inserted).toHaveLength(1);
+      expect(push).not.toHaveBeenCalled();
+    }
+    expect(reviewDraft("en", "", "help@example.com")).toMatch(/^Hi,/);
   });
   it("does not notify about a note that was not saved", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
