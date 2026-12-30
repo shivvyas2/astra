@@ -454,9 +454,14 @@ a.adm-ev:hover { background: #fff; }
 
 /* ---------------------------------------------------------------- transcript */
 
-.adm-bubble { max-width: min(680px, 88%); border-radius: 22px; padding: 12px 16px; font-size: 0.875rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.adm-bubble--user { margin-left: auto; background: #fff; border-bottom-right-radius: 8px; }
-.adm-bubble--assistant { background: var(--adm-panel); border-bottom-left-radius: 8px; }
+/* A window on the user's app inside the light admin: app/globals.css's colours again. */
+.adm-as-seen {
+  --bg: #0a0a0b; --surface: #151518; --surface-raised: #1d1d21; --fg: #f4f1ea; --muted: #9a978f; --accent: #dfee6b; --ink: #0a0a0b;
+  padding: 24px 16px; border-radius: 24px; background: var(--bg); color: var(--fg); font-family: var(--font-sans);
+}
+@media (min-width: 640px) { .adm-as-seen { padding: 28px 24px; } }
+.adm-as-seen :focus-visible { outline-color: var(--accent); }
+.adm-textarea { width: 100%; padding: 12px 16px; border: 1px solid #8b8880; border-radius: 18px; background: #fff; color: var(--adm-ink); font-size: 1rem; line-height: 1.5; resize: vertical; }
 
 /* ---------------------------------------------------------------- notices */
 

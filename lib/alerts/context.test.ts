@@ -41,6 +41,10 @@ describe("what a notification can be about", () => {
   it("is not fixed by something shared long ago", async () => {
     expect((await load({ user_facts: [{ fact: "Father passed away", category: "family", updated_at: "2026-01-01" }] })).tender).toBe(false);
   });
+  it("leaves out a note the team wrote by hand", async () => {
+    const c = await load({ alerts: [{ title: "From the Astrya team", kinds: ["team"], created_at: "2026-11-24T09:00:00Z" }, { title: "Saturn turns", kinds: ["saturn"], created_at: "2026-11-23T09:00:00Z" }] });
+    expect(c.recent).toEqual(["Saturn turns"]);
+  });
   it("works for someone brand new", async () => {
     expect((await load({})).recent).toEqual([]);
   });

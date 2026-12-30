@@ -11,6 +11,8 @@ import { Timeline } from "@/components/admin/Timeline";
 import { IconChat, IconCoins, IconMemory, IconTimeline } from "@/components/admin/icons";
 import { fmtAgo, fmtDate, fmtInt, fmtPct, fmtUsd } from "@/lib/admin/format";
 import { Avatar } from "@/components/admin/Avatar";
+import { MessageCard } from "@/components/admin/MessageCard";
+import type { TeamMessage } from "@/lib/admin/teamMessage";
 import { namePart } from "@/lib/admin/person";
 import { sendPasswordReset, generateLoginLink, sendSetupReminder, confirmEmailNow } from "@/app/admin/actions";
 
@@ -69,12 +71,13 @@ function UnconfirmedCard({ userId, codeSentAt, reminderSentAt }: { userId: strin
   );
 }
 
-export function UserView({ d, sp, limits, plus, unconfirmed }: {
+export function UserView({ d, sp, limits, plus, unconfirmed, history }: {
   d: AdminUserDetail;
-  sp: { tab?: string; reset?: string; login_link?: string; limits?: string; plus?: string; setup?: string };
+  sp: { tab?: string; reset?: string; login_link?: string; limits?: string; plus?: string; setup?: string; sent?: string };
   limits?: UserLimitsState;
   plus?: PlusState;
   unconfirmed?: { codeSentAt: string | null; reminderSentAt: string | null };
+  history: TeamMessage[];
 }) {
   const id = d.user.id;
   const tab: Tab = (TABS.find((t) => t.id === sp.tab)?.id ?? "timeline") as Tab;
@@ -172,6 +175,7 @@ export function UserView({ d, sp, limits, plus, unconfirmed }: {
       </section>
 
       {unconfirmed && <UnconfirmedCard userId={id} {...unconfirmed} />}
+      <MessageCard userId={id} name={user.firstName || "them"} sent={sp.sent} history={history} />
 
       {plus && <PlusCard userId={id} state={plus} status={sp.plus} />}
 

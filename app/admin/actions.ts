@@ -6,6 +6,9 @@ import { createAdminSupabase } from "@/lib/supabase/admin";
 import { isAdminUser, requireAdmin } from "@/lib/admin/guard";
 import { parseLimit, saveLimits, saveUserLimits } from "@/lib/admin/limits";
 import { grantPlus, isGrantDuration, revokePlus } from "@/lib/admin/plus";
+import { parseTeamMessage, sendTeamMessage } from "@/lib/admin/teamMessage";
+import { ApnsClient } from "@/lib/push/apns";
+import { pushToUserDevices } from "@/lib/push/devices";
 import { reminderEmail, resetInviteEmail, runSignupReminders, sendWithResend } from "@/lib/auth/reminders";
 
 // Generate a one-time login link for a user (impersonate for testing) WITHOUT
@@ -136,4 +139,23 @@ export async function remindAllUnconfirmed() {
   const run = await runSignupReminders(createAdminSupabase(), { minAgeHours: 0 });
   const result = !run.available ? "unavailable" : run.dryRun ? "nokey" : `${run.sent}-${run.failed}`;
   redirect(`/admin/users?stage=signed_up&reminded=${result}`);
+}
+
+/** Sends one person a note from the team (lib/admin/teamMessage.ts), then returns to the page it was written on. */
+export async function messageUser(formData: FormData) {
+  await requireAdmin();
+  const userId = String(formData.get("user_id"));
+  const conversationId = formData.get("conversation_id");
+  const back = conversationId ? `/admin/conversations/${encodeURIComponent(String(conversationId))}` : `/admin/users/${encodeURIComponent(userId)}`;
+  const text = parseTeamMessage(formData.get("message"));
+  if (!text) redirect(`${back}?sent=invalid#message`);
+  const db = createAdminSupabase();
+  const apns = new ApnsClient();
+  let reached: number | null;
+  try {
+    reached = await sendTeamMessage(db, userId, text, (p) => pushToUserDevices(db, apns, userId, p));
+  } finally {
+    apns.close();
+  }
+  redirect(`${back}?sent=${reached ?? "failed"}#message`);
 }

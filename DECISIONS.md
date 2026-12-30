@@ -3,6 +3,49 @@
 Why the project is built the way it is. Newest first. Each entry says what
 changed, why, what else was possible, and what it costs.
 
+## 2026-12-29: messages from the team go to Alerts, not into the chat
+
+**What changed.** From a person's page or one of their chats, an admin can
+write them a note. It lands in their Alerts on the web and iPhone, with a
+notification, always titled "From the Astrya team".
+
+**Why.** The chat only knows two speakers, the person and the AI. A note stored
+there would look like a reading, and the model would later read it back as its
+own words. Alerts already reach both apps, so this needed no database change
+and no app update. The notification writer skips these notes when it looks at
+what a person was sent before.
+
+**Alternatives.** A third speaker in the chat: the best place for a two-way
+conversation, but it needs a migration and a new iPhone build. Email: works for
+people who left, but is easy to miss.
+
+**Trade-off.** It is one-way. The iPhone app also shows its usual "Ask Astrya
+about this" button under the note, which asks the AI, not the team.
+
+## 2026-12-29: the admin draws a chat with the app's own component
+
+**What changed.** An admin opening a chat sees formatted answers, drawn charts
+and the "In simple words" box, in the app's colours, instead of raw text. The
+answer component moved out of `Chat.tsx` so both screens use it.
+
+**Why.** A copy made for the admin would drift from the real one, and then the
+admin would be checking something nobody sees.
+
+**Trade-off.** It matches the website. The iPhone draws the same parts natively,
+so spacing and type differ there. Match cards are never stored, so they are
+missing from old chats.
+
+## 2026-12-29: sort people by how complete their profile is
+
+**What changed.** The user list sorts by most or least complete and says what is
+missing: picture, first name, last name, birth place, birth time.
+
+**Why.** Each part counts the same, so "4 of 5" can be checked by eye. Ties keep
+the usual order, newest active first.
+
+**Alternatives.** Weights, since birth time matters most to a chart. More
+accurate, but a score of 72 would need explaining.
+
 ## 2026-12-29: tap a picture in the admin to see it full screen
 
 **What changed.** On a person's page and at the top of a chat, tapping the

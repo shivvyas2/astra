@@ -218,6 +218,7 @@ describe("adminUsers", () => {
       hasPush: true,
       isAdmin: false,
       heavy: false,
+      missing: [],
     });
     expect(list[2]).toMatchObject({ id: "u3", isAdmin: true, lastActiveAt: null, readings: 0, name: "", firstName: "", lastName: "", hasProfile: false, avatarUrl: null });
     // One word, empty last name, and an address that is not https: shown as stored, no picture.
@@ -232,6 +233,21 @@ describe("adminUsers", () => {
     expect(list.find((u) => u.id === "u1")?.hasProfile).toBe(true);
     const d = (await adminUserDetail(memoryDb({ tables: t, users }), "u3", NOW))!;
     expect(d.user).toMatchObject({ name: "", hasProfile: true });
+  });
+
+  it("sorts by how complete the profile is, before paging", async () => {
+    const t = fullTables();
+    // u2 has a name and a place only; u3 has no profile. u4 is as complete as u1 but quieter.
+    Object.assign(t.birth_profiles[1], { birth_time_known: false });
+    t.birth_profiles.push({ ...t.birth_profiles[0], user_id: "u4" });
+    const db = memoryDb({ tables: t, users: [...users, { id: "u4", email: "dev@example.com", created_at: ago(9), last_sign_in_at: null }] });
+    const ids = async (o: Parameters<typeof adminUsers>[1]) => (await adminUsers(db, o, NOW)).users.map((u) => u.id);
+    expect(await ids({ sort: "complete" })).toEqual(["u1", "u4", "u2", "u3"]);
+    expect(await ids({ sort: "incomplete" })).toEqual(["u3", "u2", "u1", "u4"]);
+    expect(await ids({ sort: "incomplete", limit: 1, offset: 1 })).toEqual(["u2"]);
+    const { users: list } = await adminUsers(db, {}, NOW);
+    expect(list.find((u) => u.id === "u2")?.missing).toEqual(["picture", "last name", "birth time"]);
+    expect(list.find((u) => u.id === "u3")?.missing).toHaveLength(5);
   });
 
   it("searches email and name, and pages", async () => {

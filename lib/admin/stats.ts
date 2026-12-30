@@ -3,6 +3,7 @@ import { getPlan, type Plan } from "@/lib/billing/plan";
 import { loadAiHealth } from "@/lib/health/ai";
 import { isMissingRelation } from "@/lib/usage/record";
 import { personOf } from "./person";
+import { missingParts, type UserSort } from "./completeness";
 import type {
   AdminConversation,
   AdminUserDetail,
@@ -158,7 +159,7 @@ export function fullName(p: { first_name?: unknown; last_name?: unknown } | unde
 export type Conv = { id: string; user_id: string; tradition: string; title: string | null; created_at: string };
 export type Msg = { conversation_id: string; role: string; created_at: string; content?: string };
 export type Usage = { user_id: string | null; kind: string; model: string; cost_usd: number | string | null; created_at: string; conversation_id?: string | null };
-export type Profile = { user_id: string; first_name?: string; last_name?: string; place_name?: string; avatar_url?: string | null };
+export type Profile = { user_id: string; first_name?: string; last_name?: string; place_name?: string; avatar_url?: string | null; birth_time_known?: boolean };
 
 /** Per-user spend and reading pattern over the last 30 days, and the "Heavy use" flag. */
 function heavyUse(convUser: Map<string, string>, msgs30: Msg[], usage30: Usage[]) {
@@ -344,7 +345,7 @@ export async function adminOverview(db: AdminDb, daysIn = 30, now: Date = new Da
 
 export async function adminUsers(
   db: AdminDb,
-  opts: { q?: string; limit?: number; offset?: number; stage?: Stage; stages?: Map<string, Stage>; seen?: Map<string, string> } = {},
+  opts: { q?: string; limit?: number; offset?: number; sort?: UserSort; stage?: Stage; stages?: Map<string, Stage>; seen?: Map<string, string> } = {},
   now: Date = new Date(),
 ): Promise<AdminUsers> {
   const limit = Math.min(200, Math.max(1, Math.floor(opts.limit ?? 50)));
@@ -354,7 +355,7 @@ export async function adminUsers(
 
   const [users, profiles, convs, msgs, usage30, facts, openPredictions, devices, admins] = await Promise.all([
     authUsers(db),
-    rows<Profile>(db, "birth_profiles", "user_id, first_name, last_name, avatar_url, place_name"),
+    rows<Profile>(db, "birth_profiles", "user_id, first_name, last_name, avatar_url, place_name, birth_time_known"),
     rows<Conv>(db, "conversations", "id, user_id"),
     rows<Msg>(db, "messages", "conversation_id, role, created_at"),
     rows<Usage>(db, "model_usage", "user_id, kind, model, cost_usd, created_at", (q) => q.gte("created_at", since30)),
@@ -390,6 +391,7 @@ export async function adminUsers(
   }
   const heavy = heavyUse(convUser, msgs.filter((m) => m.created_at >= since30), usage30);
 
+  const bySort = opts.sort === "complete" ? 1 : opts.sort === "incomplete" ? -1 : 0;
   const q = (opts.q ?? "").trim().toLowerCase();
   const all = users
     .map((u) => {
@@ -412,12 +414,14 @@ export async function adminUsers(
         hasPush: pushSet.has(u.id),
         isAdmin: adminSet.has(u.id),
         heavy: h?.heavy ?? false,
+        missing: missingParts({ ...personOf(p), place: str(p?.place_name), timeKnown: p?.birth_time_known !== false }),
         ...(opts.stages?.has(u.id) ? { stage: opts.stages.get(u.id)! } : {}),
       } satisfies AdminUserRow as AdminUserRow;
     })
     .filter((u) => !opts.stage || u.stage === opts.stage)
     .filter((u) => !q || [u.email, u.name, u.firstName, u.lastName].some((v) => v.toLowerCase().includes(q)))
-    .sort((a, b) => (b.lastActiveAt ?? b.createdAt).localeCompare(a.lastActiveAt ?? a.createdAt));
+    // Equally complete people keep the usual order, newest active first.
+    .sort((a, b) => bySort * (a.missing.length - b.missing.length) || (b.lastActiveAt ?? b.createdAt).localeCompare(a.lastActiveAt ?? a.createdAt));
 
   const page = all.slice(offset, offset + limit);
   await Promise.all(

@@ -8,6 +8,7 @@
  */
 
 import type { AiHealth } from "@/lib/health/ai";
+import type { ProfilePart } from "./completeness";
 import type { Person } from "./person";
 
 export type Mode = "vedic" | "western" | "numerology";
@@ -115,6 +116,8 @@ export type AdminUserRow = Person & {
   isAdmin: boolean;
   /** Extra to the original contract: flagged "Heavy use". */
   heavy: boolean;
+  /** Extra to the original contract: the profile parts still to fill in. */
+  missing: ProfilePart[];
   /** Extra to the original contract: how far they got. Absent for admins. */
   stage?: Stage;
 };

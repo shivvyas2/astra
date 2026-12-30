@@ -189,7 +189,7 @@ describe("admin API shapes", () => {
     const body = await (await users(req("users?q=asha&limit=10&offset=0"))).json();
     expect(body.total).toBe(1);
     expect(Object.keys(body.users[0]).sort()).toEqual(
-      ["id", "email", "name", "firstName", "lastName", "avatarUrl", "hasProfile", "place", "createdAt", "lastActiveAt", "plan", "readings", "readings7d", "costUsd30d", "facts", "predictionsOpen", "hasPush", "isAdmin", "heavy"].sort(),
+      ["id", "email", "name", "firstName", "lastName", "avatarUrl", "hasProfile", "place", "createdAt", "lastActiveAt", "plan", "readings", "readings7d", "costUsd30d", "facts", "predictionsOpen", "hasPush", "isAdmin", "heavy", "missing"].sort(),
     );
     expect(body.users[0]).toMatchObject({ id: "u1", name: "Asha Rao", firstName: "Asha", lastName: "Rao", avatarUrl: "https://project.supabase.co/storage/v1/object/public/avatars/u1.png", readings: 1, plan: "free", hasPush: false });
   });

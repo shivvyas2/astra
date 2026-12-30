@@ -9,6 +9,7 @@ import { SponsorCard } from "@/components/SponsorCard";
 import { getI18n, getRegion } from "@/lib/i18n/server";
 import { alertDay } from "@/lib/i18n/region";
 import type { I18n } from "@/lib/i18n/core";
+import { TEAM_KIND } from "@/lib/admin/teamMessage";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +91,7 @@ export default async function TodayPage() {
                       {t.today.severity[a.severity]}, {when(a.created_at)}
                     </span>
                     <span className="mt-1 block text-[17px] font-semibold">{a.title}</span>
-                    <span className="mt-1 block text-[15px] text-muted">{a.body}</span>
+                    <span className={`mt-1 block text-[15px] text-muted${a.kinds?.includes(TEAM_KIND) ? " group-open:hidden" : ""}`}>{a.body}</span>
                   </span>
                   <span aria-hidden className="mt-1 text-muted transition-transform group-open:rotate-45">+</span>
                 </summary>
